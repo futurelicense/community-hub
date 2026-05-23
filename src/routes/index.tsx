@@ -1,26 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
+import ThumbItLanding from "@/components/ThumbItLanding";
 
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "ThumbIt — The Operating System for Modern Residential Communities" },
+      {
+        name: "description",
+        content:
+          "ThumbIt unifies estate operations, resident life, secure access, commerce, artisans, delivery, payments and real estate intelligence into one ecosystem.",
+      },
+      { property: "og:title", content: "ThumbIt — Connected living. Smarter communities." },
+      {
+        property: "og:description",
+        content:
+          "One platform for residents, estate admins, security, vendors, artisans and delivery agents.",
+      },
+    ],
+  }),
+  component: ThumbItLanding,
 });
-
-// IMPORTANT: Replace this placeholder. For sites with multiple pages (About, Services, Contact, etc.),
-// create separate route files (about.tsx, services.tsx, contact.tsx) — don't put all pages in this file.
-function PlaceholderIndex() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
-}
-
-function Index() {
-  return <PlaceholderIndex />;
-}
