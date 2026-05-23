@@ -71,10 +71,10 @@ function Nav() {
           <a href="#mvp" className="hover:text-foreground transition">MVP</a>
         </nav>
         <Link
-          to="/"
+          to="/app"
           className="inline-flex items-center gap-1.5 rounded-full bg-gold-gradient px-4 py-2 text-sm font-medium text-primary-foreground shadow-glow hover:brightness-110 transition"
         >
-          Request access <ArrowRight className="h-3.5 w-3.5" />
+          Launch app <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>
     </header>
@@ -102,18 +102,18 @@ function Hero() {
             into one seamless ecosystem.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <a
-              href="#modules"
+            <Link
+              to="/app"
               className="inline-flex items-center gap-2 rounded-full bg-gold-gradient px-5 py-3 text-sm font-medium text-primary-foreground shadow-glow hover:brightness-110 transition"
             >
-              Explore the platform <ArrowRight className="h-4 w-4" />
-            </a>
-            <a
-              href="#workflows"
+              Open resident app <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              to="/onboarding/estate"
               className="inline-flex items-center gap-2 rounded-full hairline px-5 py-3 text-sm text-foreground hover:bg-card transition"
             >
-              See how it works
-            </a>
+              Onboard your estate
+            </Link>
           </div>
           <div className="mt-10 grid max-w-md grid-cols-3 gap-6">
             {[
@@ -369,12 +369,12 @@ function MVP() {
                 Eight production-ready flows that turn any estate into a fully operational
                 digital community.
               </p>
-              <a
-                href="#"
+              <Link
+                to="/onboarding/estate"
                 className="mt-6 inline-flex items-center gap-2 rounded-full bg-gold-gradient px-5 py-3 text-sm font-medium text-primary-foreground shadow-glow hover:brightness-110 transition"
               >
                 Onboard your estate <ArrowRight className="h-4 w-4" />
-              </a>
+              </Link>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-2">
               {items.map((it, i) => (
