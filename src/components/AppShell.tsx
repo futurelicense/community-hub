@@ -12,9 +12,7 @@ import {
   X,
   ChevronsUpDown,
   LogOut,
-  Bell,
   ClipboardList,
-  Megaphone,
 } from "lucide-react";
 import { useState } from "react";
 import { ROLES, useRole, type Role, roleMeta } from "@/lib/role";
