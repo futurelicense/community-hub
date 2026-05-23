@@ -1,0 +1,164 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import type { Session, User } from "@supabase/supabase-js";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase/client";
+import { queryKeys } from "@/lib/query-keys";
+import type { Estate, EstateMember, MemberRole, Profile } from "@/lib/supabase/database.types";
+import { roleMeta, type Role } from "@/lib/role";
+
+export type Membership = EstateMember & { estates: Estate };
+
+type AuthContextValue = {
+  session: Session | null;
+  user: User | null;
+  profile: Profile | null;
+  membership: Membership | null;
+  role: MemberRole | null;
+  estate: Estate | null;
+  loading: boolean;
+  isConfigured: boolean;
+  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signUp: (email: string, password: string, fullName: string) => Promise<{ error: string | null }>;
+  signOut: () => Promise<void>;
+  refreshMembership: () => Promise<void>;
+};
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+async function fetchMembership(userId: string): Promise<Membership | null> {
+  const { data, error } = await supabase
+    .from("estate_members")
+    .select("*, estates(*)")
+    .eq("user_id", userId)
+    .eq("status", "active")
+    .maybeSingle();
+
+  if (error) throw error;
+  if (!data) return null;
+  return data as unknown as Membership;
+}
+
+async function fetchProfile(userId: string): Promise<Profile | null> {
+  const { data, error } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
+  const [session, setSession] = useState<Session | null>(null);
+  const [bootstrapping, setBootstrapping] = useState(true);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) {
+      setBootstrapping(false);
+      return;
+    }
+
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setBootstrapping(false);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, next) => {
+      setSession(next);
+      queryClient.invalidateQueries({ queryKey: queryKeys.membership });
+    });
+
+    return () => subscription.unsubscribe();
+  }, [queryClient]);
+
+  const userId = session?.user?.id;
+
+  const { data: profile, isLoading: profileLoading } = useQuery({
+    queryKey: ["profile", userId],
+    queryFn: () => fetchProfile(userId!),
+    enabled: Boolean(userId),
+  });
+
+  const {
+    data: membership,
+    isLoading: membershipLoading,
+    refetch: refetchMembership,
+  } = useQuery({
+    queryKey: queryKeys.membership,
+    queryFn: () => fetchMembership(userId!),
+    enabled: Boolean(userId),
+  });
+
+  const signIn = useCallback(async (email: string, password: string) => {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    return { error: error?.message ?? null };
+  }, []);
+
+  const signUp = useCallback(async (email: string, password: string, fullName: string) => {
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { full_name: fullName } },
+    });
+    return { error: error?.message ?? null };
+  }, []);
+
+  const signOut = useCallback(async () => {
+    await supabase.auth.signOut();
+    queryClient.clear();
+  }, [queryClient]);
+
+  const refreshMembership = useCallback(async () => {
+    await refetchMembership();
+  }, [refetchMembership]);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      session,
+      user: session?.user ?? null,
+      profile: profile ?? null,
+      membership: membership ?? null,
+      role: membership?.role ?? null,
+      estate: membership?.estates ?? null,
+      loading: bootstrapping || (Boolean(userId) && (profileLoading || membershipLoading)),
+      isConfigured: isSupabaseConfigured,
+      signIn,
+      signUp,
+      signOut,
+      refreshMembership,
+    }),
+    [
+      session,
+      profile,
+      membership,
+      bootstrapping,
+      userId,
+      profileLoading,
+      membershipLoading,
+      signIn,
+      signUp,
+      signOut,
+      refreshMembership,
+    ],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
+  return ctx;
+}
+
+/** Role home path from membership (replaces localStorage role). */
+export function membershipHome(role: MemberRole | Role) {
+  return roleMeta(role as Role).home;
+}

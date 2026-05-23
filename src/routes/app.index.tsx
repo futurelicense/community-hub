@@ -1,56 +1,61 @@
 import { createFileRoute, redirect, Link } from "@tanstack/react-router";
 import { AppShell, Card } from "@/components/AppShell";
-import { ROLES, getStoredRole, setStoredRole, type Role } from "@/lib/role";
-import { ArrowRight, Building2, ShieldCheck, Users } from "lucide-react";
+import { ArrowRight, Building2, Users } from "lucide-react";
+import { requireAuth } from "@/lib/guards";
+import { membershipHome } from "@/contexts/AuthContext";
+import type { MemberRole } from "@/lib/supabase/database.types";
+import { supabase } from "@/lib/supabase/client";
 
 export const Route = createFileRoute("/app/")({
-  beforeLoad: () => {
-    const r = getStoredRole();
-    if (r) throw redirect({ to: ROLES.find((x) => x.id === r)!.home });
+  beforeLoad: async () => {
+    const session = await requireAuth();
+    const { data } = await supabase
+      .from("estate_members")
+      .select("role")
+      .eq("user_id", session.user.id)
+      .eq("status", "active")
+      .maybeSingle();
+
+    if (data?.role) throw redirect({ to: membershipHome(data.role as MemberRole) });
   },
   component: RolePicker,
 });
 
-const iconFor: Record<Role, React.ComponentType<{ className?: string }>> = {
-  resident: Users,
-  guard: ShieldCheck,
-  manager: Building2,
-};
-
 function RolePicker() {
-  const pick = (r: Role) => {
-    setStoredRole(r);
-    window.location.href = ROLES.find((x) => x.id === r)!.home;
-  };
-
   return (
-    <AppShell title="Choose your workspace" subtitle="Pick the dashboard that matches your role in the estate.">
-      <div className="mx-auto grid max-w-4xl gap-4 sm:grid-cols-3">
-        {ROLES.map((r) => {
-          const Icon = iconFor[r.id];
-          return (
-            <button
-              key={r.id}
-              onClick={() => pick(r.id)}
-              className="group text-left"
+    <AppShell title="Choose your workspace" subtitle="Complete onboarding or join an estate to access your dashboard.">
+      <div className="mx-auto max-w-lg text-center">
+        <Card className="!p-8">
+          <p className="text-sm text-muted-foreground">
+            Your account is not linked to an estate yet. Set up a new estate as a manager, or join an existing one as a
+            resident.
+          </p>
+          <div className="mt-6 grid gap-3">
+            <Link
+              to="/onboarding/estate"
+              className="flex items-center gap-3 rounded-xl hairline bg-background/60 p-4 transition hover:-translate-y-0.5"
             >
-              <Card className="h-full transition hover:-translate-y-0.5 hover:shadow-card">
-                <div className="grid h-11 w-11 place-items-center rounded-xl bg-gold-gradient text-primary-foreground shadow-glow">
-                  <Icon className="h-5 w-5" />
-                </div>
-                <div className="mt-4 font-display text-xl">{r.label}</div>
-                <p className="mt-1 text-sm text-muted-foreground">{r.tagline}</p>
-                <div className="mt-6 inline-flex items-center gap-1.5 text-sm text-gold">
-                  Enter dashboard <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
-                </div>
-              </Card>
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="mx-auto mt-8 max-w-4xl text-center text-xs text-muted-foreground">
-        Need to set up an estate first? <Link to="/onboarding/estate" className="text-gold hover:underline">Start onboarding →</Link>
+              <div className="grid h-10 w-10 place-items-center rounded-lg bg-gold-gradient text-primary-foreground shadow-glow">
+                <Building2 className="h-4 w-4" />
+              </div>
+              <div className="flex-1 text-left text-sm font-medium">Set up estate (manager)</div>
+              <ArrowRight className="h-4 w-4 text-muted-foreground" />
+            </Link>
+            <Link
+              to="/onboarding/resident"
+              className="flex items-center gap-3 rounded-xl hairline bg-background/60 p-4 transition hover:-translate-y-0.5"
+            >
+              <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary/15 text-gold">
+                <Users className="h-4 w-4" />
+              </div>
+              <div className="flex-1 text-left text-sm font-medium">Join as resident</div>
+              <ArrowRight className="h-4 w-4 text-muted-foreground" />
+            </Link>
+          </div>
+        </Card>
+        <p className="mt-6 text-xs text-muted-foreground">
+          Demo estate slug: <span className="font-mono text-gold">verdant-heights</span>
+        </p>
       </div>
     </AppShell>
   );

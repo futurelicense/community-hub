@@ -71,7 +71,7 @@ function Nav() {
           <a href="#mvp" className="hover:text-foreground transition">MVP</a>
         </nav>
         <Link
-          to="/app"
+          to="/login"
           className="inline-flex items-center gap-1.5 rounded-full bg-gold-gradient px-4 py-2 text-sm font-medium text-primary-foreground shadow-glow hover:brightness-110 transition"
         >
           Launch app <ArrowRight className="h-3.5 w-3.5" />
@@ -103,10 +103,10 @@ function Hero() {
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
-              to="/app"
+              to="/login"
               className="inline-flex items-center gap-2 rounded-full bg-gold-gradient px-5 py-3 text-sm font-medium text-primary-foreground shadow-glow hover:brightness-110 transition"
             >
-              Open resident app <ArrowRight className="h-4 w-4" />
+              Sign in <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               to="/onboarding/estate"

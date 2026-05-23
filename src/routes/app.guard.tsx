@@ -1,32 +1,42 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, Card, Badge, Button } from "@/components/AppShell";
-import { useStore, timeAgo } from "@/lib/store";
+import { timeAgo } from "@/lib/format";
 import { ArrowRight, ScanLine, ClipboardList, ShieldAlert, Users, LogIn, LogOut } from "lucide-react";
+import { requireRole } from "@/lib/guards";
+import { useVisitors } from "@/hooks/useVisitors";
+import { useEntries } from "@/hooks/useEntries";
+import { useIncidents } from "@/hooks/useIncidents";
 
 export const Route = createFileRoute("/app/guard")({
+  beforeLoad: () => requireRole("guard"),
   component: GuardHome,
 });
 
 function GuardHome() {
-  const { store } = useStore();
+  const { data: visitors = [] } = useVisitors();
+  const { data: entries = [] } = useEntries();
+  const { data: incidents = [] } = useIncidents();
+  const openIncidents = incidents.filter((i) => i.status === "open").length;
+
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const todayEntries = store.entries.filter((e) => e.at >= today.getTime());
+  const todayMs = today.getTime();
+  const todayEntries = entries.filter((e) => e.at >= todayMs);
   const ins = todayEntries.filter((e) => e.direction === "in").length;
   const outs = todayEntries.filter((e) => e.direction === "out").length;
-  const pendingVisitors = store.visitors.filter((v) => v.status === "pending");
+  const pendingVisitors = visitors.filter((v) => v.status === "pending");
 
   const stats = [
     { label: "Entries today", value: ins.toString(), icon: LogIn },
     { label: "Exits today", value: outs.toString(), icon: LogOut },
     { label: "Pending visitors", value: pendingVisitors.length.toString(), icon: Users },
-    { label: "Incidents", value: "0", icon: ShieldAlert },
+    { label: "Open incidents", value: openIncidents.toString(), icon: ShieldAlert },
   ];
 
   return (
     <AppShell
       title="Gatehouse · Gate 1"
-      subtitle="Officer Bello · Shift 06:00–18:00"
+      subtitle="Security dashboard"
       actions={
         <Link to="/app/security">
           <Button>
@@ -68,7 +78,9 @@ function GuardHome() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium">{v.name}</div>
-                    <div className="text-xs text-muted-foreground">{v.hostUnit} · code {v.code}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {v.host_unit} · code {v.code}
+                    </div>
                   </div>
                   <Badge tone="gold">Pending</Badge>
                 </li>
@@ -112,7 +124,9 @@ function GuardHome() {
                 <Badge tone={e.direction === "in" ? "success" : "muted"}>{e.direction === "in" ? "IN" : "OUT"}</Badge>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm">{e.who}</div>
-                  <div className="text-xs text-muted-foreground">{e.unit} · {e.type}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {e.unit} · {e.entry_type}
+                  </div>
                 </div>
                 <div className="text-xs text-muted-foreground">{timeAgo(e.at)}</div>
               </li>

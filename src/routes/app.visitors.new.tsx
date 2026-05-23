@@ -2,16 +2,21 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { AppShell, Card, Button, Input, Label, Badge } from "@/components/AppShell";
-import { useStore, genCode } from "@/lib/store";
 import { Check, Copy, Download, Share2 } from "lucide-react";
+import { requireRole } from "@/lib/guards";
+import { useCreateVisitor } from "@/hooks/useVisitors";
+import { useAuth } from "@/contexts/AuthContext";
+import { shareVisitorInvite } from "@/lib/share";
 
 export const Route = createFileRoute("/app/visitors/new")({
+  beforeLoad: () => requireRole("resident"),
   component: NewVisitor,
 });
 
 function NewVisitor() {
   const navigate = useNavigate();
-  const { update } = useStore();
+  const { membership, estate } = useAuth();
+  const createVisitor = useCreateVisitor();
   const [form, setForm] = useState({
     name: "",
     phone: "",
@@ -22,13 +27,25 @@ function NewVisitor() {
   const [code, setCode] = useState<string | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [shareDone, setShareDone] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const generate = async () => {
     if (!form.name || !form.phone) return;
-    const c = genCode(6);
+
+    const result = await createVisitor.mutateAsync({
+      name: form.name,
+      phone: form.phone,
+      vehicle: form.vehicle || undefined,
+      validFrom: form.validFrom,
+      validTo: form.validTo,
+    });
+
+    const c = result.code;
     setCode(c);
-    const payload = JSON.stringify({ t: "visitor", code: c, name: form.name, host: "14B", v: form.vehicle });
+    const unit = membership?.unit_label ?? "14B";
+    // Plain code scans fastest; JSON kept for backward compatibility with parseVisitorQrPayload
+    const payload = c;
     const url = await QRCode.toDataURL(payload, {
       width: 480,
       margin: 1,
@@ -36,25 +53,6 @@ function NewVisitor() {
       errorCorrectionLevel: "M",
     });
     setQrDataUrl(url);
-
-    update((s) => ({
-      ...s,
-      visitors: [
-        {
-          id: crypto.randomUUID(),
-          name: form.name,
-          phone: form.phone,
-          vehicle: form.vehicle || undefined,
-          validFrom: form.validFrom,
-          validTo: form.validTo,
-          code: c,
-          status: "pending",
-          createdAt: Date.now(),
-          hostUnit: "Block C · 14B",
-        },
-        ...s.visitors,
-      ],
-    }));
   };
 
   useEffect(() => {
@@ -76,6 +74,24 @@ function NewVisitor() {
     navigator.clipboard.writeText(code);
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
+  };
+
+  const share = async () => {
+    if (!code) return;
+    try {
+      const result = await shareVisitorInvite({
+        guestName: form.name,
+        code,
+        estateName: estate?.name ?? "Estate",
+        hostUnit: membership?.unit_label ?? "—",
+        validFrom: new Date(form.validFrom).toLocaleString(),
+        validTo: new Date(form.validTo).toLocaleString(),
+      });
+      setShareDone(result === "shared" ? "Shared" : "Copied invite");
+      setTimeout(() => setShareDone(null), 2000);
+    } catch {
+      /* user cancelled share sheet */
+    }
   };
 
   return (
@@ -110,11 +126,16 @@ function NewVisitor() {
             </div>
           </div>
           <div className="mt-6 flex items-center justify-between border-t border-border pt-5">
-            <button onClick={() => navigate({ to: "/app/visitors" })} className="text-sm text-muted-foreground hover:text-foreground">Cancel</button>
-            <Button onClick={generate} disabled={!form.name || !form.phone}>
-              {code ? "Regenerate QR" : "Generate QR"}
+            <button onClick={() => navigate({ to: "/app/visitors" })} className="text-sm text-muted-foreground hover:text-foreground">
+              Cancel
+            </button>
+            <Button onClick={generate} disabled={!form.name || !form.phone || createVisitor.isPending}>
+              {createVisitor.isPending ? "Saving…" : code ? "Regenerate QR" : "Generate QR"}
             </Button>
           </div>
+          {createVisitor.isError && (
+            <p className="mt-3 text-sm text-destructive">{(createVisitor.error as Error).message}</p>
+          )}
         </Card>
 
         <Card className="flex flex-col items-center text-center">
@@ -138,13 +159,17 @@ function NewVisitor() {
                 </Button>
                 {qrDataUrl && (
                   <a href={qrDataUrl} download={`thumbit-visitor-${code}.png`}>
-                    <Button variant="outline"><Download className="h-4 w-4" /> Download</Button>
+                    <Button variant="outline">
+                      <Download className="h-4 w-4" /> Download
+                    </Button>
                   </a>
                 )}
-                <Button variant="outline"><Share2 className="h-4 w-4" /> Share</Button>
+                <Button variant="outline" onClick={share}>
+                  <Share2 className="h-4 w-4" /> {shareDone ?? "Share"}
+                </Button>
               </div>
               <p className="mt-5 max-w-xs text-xs text-muted-foreground">
-                Single-use. Security will be notified. You'll get a ping the moment your guest arrives.
+                Single-use. Security will verify this code at the gate. Validity window is enforced server-side.
               </p>
             </>
           )}

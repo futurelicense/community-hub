@@ -1,10 +1,14 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell, Card, Button, Input, Label, Badge } from "@/components/AppShell";
-import { useStore } from "@/lib/store";
 import { Building2, MapPin, Shield, Receipt, Check, ChevronRight, ChevronLeft, Plus, Trash2 } from "lucide-react";
+import { requireAuth } from "@/lib/guards";
+import { supabase } from "@/lib/supabase/client";
+import { slugify } from "@/lib/format";
+import { useAuth, membershipHome } from "@/contexts/AuthContext";
 
 export const Route = createFileRoute("/onboarding/estate")({
+  beforeLoad: () => requireAuth(),
   component: EstateOnboarding,
 });
 
@@ -17,8 +21,10 @@ const steps = [
 
 function EstateOnboarding() {
   const navigate = useNavigate();
-  const { update } = useStore();
+  const { refreshMembership } = useAuth();
   const [step, setStep] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState({
     name: "",
     address: "",
@@ -39,9 +45,39 @@ function EstateOnboarding() {
   const next = () => setStep((s) => Math.min(s + 1, steps.length - 1));
   const back = () => setStep((s) => Math.max(s - 1, 0));
 
-  const finish = () => {
-    update((s) => ({ ...s, estateProfile: data as unknown as Record<string, unknown> }));
-    navigate({ to: "/app" });
+  const finish = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      const slug = slugify(data.name) || "my-estate";
+      const { data: estateId, error: rpcError } = await supabase.rpc("create_estate_with_manager", {
+        p_name: data.name,
+        p_slug: slug,
+        p_city: data.city,
+        p_address: data.address,
+        p_layout: { blocks: Number(data.blocks), units: Number(data.units) },
+        p_security_rules: { rules: data.rules, securityTeam: data.securityTeam },
+        p_levy_config: { levies: data.levies },
+      });
+      if (rpcError) throw rpcError;
+
+      for (const l of data.levies) {
+        if (!l.name || !l.amount) continue;
+        await supabase.from("levies").insert({
+          estate_id: estateId,
+          name: l.name,
+          amount: Number(l.amount),
+          period: l.frequency,
+        });
+      }
+
+      await refreshMembership();
+      navigate({ to: membershipHome("manager") });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -226,16 +262,17 @@ function EstateOnboarding() {
               Continue <ChevronRight className="h-4 w-4" />
             </Button>
           ) : (
-            <Button onClick={finish}>
-              Activate estate <Check className="h-4 w-4" />
+            <Button onClick={finish} disabled={saving || !data.name}>
+              {saving ? "Activating…" : "Activate estate"} <Check className="h-4 w-4" />
             </Button>
           )}
         </div>
       </Card>
 
+      {error && <p className="mt-4 max-w-3xl text-sm text-destructive">{error}</p>}
       <div className="mt-6 max-w-3xl">
-        <Badge tone="gold">Demo</Badge>
-        <span className="ml-2 text-xs text-muted-foreground">Saved locally for this preview. Connect Lovable Cloud to persist real data.</span>
+        <Badge tone="gold">Supabase</Badge>
+        <span className="ml-2 text-xs text-muted-foreground">Estate and manager membership are saved to your project database.</span>
       </div>
     </AppShell>
   );

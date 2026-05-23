@@ -13,9 +13,12 @@ import {
   ChevronsUpDown,
   LogOut,
   ClipboardList,
+  Megaphone,
+  Package,
 } from "lucide-react";
 import { useState } from "react";
-import { ROLES, useRole, type Role, roleMeta } from "@/lib/role";
+import { roleMeta, type Role } from "@/lib/role";
+import { useAuth } from "@/contexts/AuthContext";
 
 type NavItem = { to: string; label: string; icon: React.ComponentType<{ className?: string }> };
 
@@ -25,7 +28,9 @@ const navByRole: Record<Role, NavItem[]> = {
     { to: "/app/visitors", label: "Visitors", icon: Users },
     { to: "/app/wallet", label: "Wallet & Levies", icon: Wallet },
     { to: "/app/marketplace", label: "Marketplace", icon: ShoppingBag },
+    { to: "/app/orders", label: "Orders", icon: Package },
     { to: "/app/artisans", label: "Artisans", icon: Wrench },
+    { to: "/app/complaints", label: "Complaints", icon: Megaphone },
   ],
   guard: [
     { to: "/app/guard", label: "Overview", icon: LayoutDashboard },
@@ -35,6 +40,7 @@ const navByRole: Record<Role, NavItem[]> = {
   manager: [
     { to: "/app/manager", label: "Overview", icon: LayoutDashboard },
     { to: "/app/wallet", label: "Levies", icon: Wallet },
+    { to: "/app/complaints", label: "Complaints", icon: Megaphone },
     { to: "/app/visitors", label: "Access Log", icon: ClipboardList },
     { to: "/app/artisans", label: "Artisan Network", icon: Wrench },
     { to: "/app/marketplace", label: "Marketplace", icon: ShoppingBag },
@@ -60,17 +66,16 @@ export function AppShell({
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
   const [roleMenu, setRoleMenu] = useState(false);
-  const { role, setRole } = useRole();
+  const { role, estate, profile, signOut, loading } = useAuth();
   const navigate = useNavigate();
 
-  const activeRole: Role = role ?? "resident";
+  const activeRole: Role = (role ?? "resident") as Role;
   const nav = navByRole[activeRole];
 
-  const switchRole = (r: Role) => {
-    setRole(r);
+  const handleSignOut = async () => {
+    await signOut();
     setRoleMenu(false);
-    setOpen(false);
-    navigate({ to: roleMeta(r).home });
+    navigate({ to: "/login" });
   };
 
   return (
@@ -132,32 +137,16 @@ export function AppShell({
           <div className="relative">
             {roleMenu && (
               <div className="absolute bottom-full left-0 right-0 mb-2 overflow-hidden rounded-xl hairline bg-background/95 shadow-card backdrop-blur-xl">
-                {ROLES.map((r) => (
-                  <button
-                    key={r.id}
-                    onClick={() => switchRole(r.id)}
-                    className={
-                      "flex w-full items-start gap-2 px-3 py-2.5 text-left text-sm transition hover:bg-card " +
-                      (r.id === activeRole ? "text-foreground" : "text-muted-foreground")
-                    }
-                  >
-                    <div className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold opacity-0 transition-opacity"
-                      style={{ opacity: r.id === activeRole ? 1 : 0 }} />
-                    <div>
-                      <div className="font-medium">{r.label}</div>
-                      <div className="text-xs text-muted-foreground/80">{r.tagline}</div>
-                    </div>
-                  </button>
-                ))}
+                {role && (
+                  <div className="border-b border-border px-3 py-2.5 text-xs text-muted-foreground">
+                    Signed in as {profile?.full_name ?? profile?.id?.slice(0, 8)}
+                  </div>
+                )}
                 <button
-                  onClick={() => {
-                    setRole(null);
-                    setRoleMenu(false);
-                    navigate({ to: "/app" });
-                  }}
-                  className="flex w-full items-center gap-2 border-t border-border px-3 py-2.5 text-left text-sm text-muted-foreground hover:bg-card"
+                  onClick={handleSignOut}
+                  className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-muted-foreground hover:bg-card"
                 >
-                  <LogOut className="h-3.5 w-3.5" /> Switch workspace
+                  <LogOut className="h-3.5 w-3.5" /> Sign out
                 </button>
               </div>
             )}
@@ -169,8 +158,10 @@ export function AppShell({
                 {activeRole === "guard" ? <ShieldCheck className="h-4 w-4" /> : activeRole === "manager" ? <Building2 className="h-4 w-4" /> : <Users className="h-4 w-4" />}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="truncate font-medium text-foreground">{roleMeta(activeRole).label}</div>
-                <div className="truncate text-muted-foreground">Verdant Heights · Demo</div>
+                <div className="truncate font-medium text-foreground">
+                  {loading ? "…" : roleMeta(activeRole).label}
+                </div>
+                <div className="truncate text-muted-foreground">{estate?.name ?? "No estate"}</div>
               </div>
               <ChevronsUpDown className="h-3.5 w-3.5 text-muted-foreground" />
             </button>

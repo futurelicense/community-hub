@@ -1,10 +1,15 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell, Card, Button, Input, Label, Badge } from "@/components/AppShell";
-import { useStore } from "@/lib/store";
 import { Home, Users, Car, BadgeCheck, Check, ChevronRight, ChevronLeft, Plus, Trash2 } from "lucide-react";
+import { requireAuth } from "@/lib/guards";
+import { supabase } from "@/lib/supabase/client";
+import { slugify } from "@/lib/format";
+import { useAuth, membershipHome } from "@/contexts/AuthContext";
+import type { MemberRole } from "@/lib/supabase/database.types";
 
 export const Route = createFileRoute("/onboarding/resident")({
+  beforeLoad: () => requireAuth(),
   component: ResidentOnboarding,
 });
 
@@ -17,10 +22,13 @@ const steps = [
 
 function ResidentOnboarding() {
   const navigate = useNavigate();
-  const { update } = useStore();
+  const { refreshMembership } = useAuth();
   const [step, setStep] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [d, setD] = useState({
-    estate: "Verdant Heights",
+    estateSlug: "verdant-heights",
+    joinRole: "resident" as MemberRole,
     inviteCode: "VH-9421",
     phone: "",
     firstName: "",
@@ -34,9 +42,40 @@ function ResidentOnboarding() {
   const next = () => setStep((s) => Math.min(s + 1, steps.length - 1));
   const back = () => setStep((s) => Math.max(s - 1, 0));
 
-  const finish = () => {
-    update((s) => ({ ...s, residentProfile: d as unknown as Record<string, unknown> }));
-    navigate({ to: "/app" });
+  const finish = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      const slug = slugify(d.estateSlug) || d.estateSlug;
+      const unitLabel = d.unit || `Block · ${d.inviteCode}`;
+      const { error: rpcError } = await supabase.rpc("join_estate", {
+        p_slug: slug,
+        p_unit_label: unitLabel,
+        p_household: {
+          firstName: d.firstName,
+          lastName: d.lastName,
+          phone: d.phone,
+          household: d.household,
+          vehicles: d.vehicles,
+          staff: d.staff,
+        },
+        p_role: d.joinRole,
+        p_invite_code: d.inviteCode.trim(),
+      });
+      if (rpcError) throw rpcError;
+
+      await supabase
+        .from("profiles")
+        .update({ full_name: `${d.firstName} ${d.lastName}`.trim(), phone: d.phone || null })
+        .eq("id", (await supabase.auth.getUser()).data.user!.id);
+
+      await refreshMembership();
+      navigate({ to: membershipHome(d.joinRole) });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -65,20 +104,31 @@ function ResidentOnboarding() {
             <h2 className="font-display text-2xl">Verify your identity</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <Label>Estate</Label>
-                <Input value={d.estate} onChange={(e) => setD({ ...d, estate: e.target.value })} />
+                <Label>Estate slug</Label>
+                <Input value={d.estateSlug} onChange={(e) => setD({ ...d, estateSlug: e.target.value })} placeholder="verdant-heights" />
               </div>
               <div>
-                <Label hint="From your invite SMS">Invite code</Label>
-                <Input value={d.inviteCode} onChange={(e) => setD({ ...d, inviteCode: e.target.value })} />
+                <Label>Join as</Label>
+                <select
+                  value={d.joinRole}
+                  onChange={(e) => setD({ ...d, joinRole: e.target.value as MemberRole })}
+                  className="w-full rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm"
+                >
+                  <option value="resident">Resident</option>
+                  <option value="guard">Security / Guard</option>
+                </select>
               </div>
+            </div>
+            <div>
+              <Label hint="Optional reference">Invite code</Label>
+              <Input value={d.inviteCode} onChange={(e) => setD({ ...d, inviteCode: e.target.value })} />
             </div>
             <div>
               <Label>Phone (for OTP)</Label>
               <Input placeholder="+234..." value={d.phone} onChange={(e) => setD({ ...d, phone: e.target.value })} />
             </div>
             <div className="rounded-xl bg-primary/10 p-4 text-sm text-muted-foreground hairline">
-              In the live version, a 6-digit OTP is sent via SMS. In demo mode we skip this step.
+              Demo estate: use slug <span className="font-mono text-gold">verdant-heights</span>. Phone is stored on your profile.
             </div>
           </div>
         )}
@@ -175,7 +225,8 @@ function ResidentOnboarding() {
             <p className="text-sm text-muted-foreground">Your estate admin will approve your profile. You'll get a notification when access is granted.</p>
             <div className="grid gap-3 sm:grid-cols-2">
               {[
-                { k: "Estate", v: d.estate },
+                { k: "Estate slug", v: d.estateSlug },
+                { k: "Role", v: d.joinRole },
                 { k: "Unit", v: d.unit || "—" },
                 { k: "Name", v: `${d.firstName} ${d.lastName}`.trim() || "—" },
                 { k: "Phone", v: d.phone || "—" },
@@ -199,14 +250,17 @@ function ResidentOnboarding() {
           {step < steps.length - 1 ? (
             <Button onClick={next}>Continue <ChevronRight className="h-4 w-4" /></Button>
           ) : (
-            <Button onClick={finish}>Submit for approval <Check className="h-4 w-4" /></Button>
+            <Button onClick={finish} disabled={saving || !d.estateSlug}>
+              {saving ? "Joining…" : "Join estate"} <Check className="h-4 w-4" />
+            </Button>
           )}
         </div>
       </Card>
 
+      {error && <p className="mt-4 max-w-3xl text-sm text-destructive">{error}</p>}
       <div className="mt-6 max-w-3xl">
-        <Badge tone="gold">Demo</Badge>
-        <span className="ml-2 text-xs text-muted-foreground">Saved locally for this preview.</span>
+        <Badge tone="gold">Supabase</Badge>
+        <span className="ml-2 text-xs text-muted-foreground">Membership and wallet are created in Postgres.</span>
       </div>
     </AppShell>
   );

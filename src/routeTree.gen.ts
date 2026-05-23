@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as OnboardingResidentRouteImport } from './routes/onboarding.resident'
@@ -19,10 +20,17 @@ import { Route as AppGuardRouteImport } from './routes/app.guard'
 import { Route as AppWalletIndexRouteImport } from './routes/app.wallet.index'
 import { Route as AppVisitorsIndexRouteImport } from './routes/app.visitors.index'
 import { Route as AppSecurityIndexRouteImport } from './routes/app.security.index'
+import { Route as AppOrdersIndexRouteImport } from './routes/app.orders.index'
 import { Route as AppMarketplaceIndexRouteImport } from './routes/app.marketplace.index'
+import { Route as AppComplaintsIndexRouteImport } from './routes/app.complaints.index'
 import { Route as AppArtisansIndexRouteImport } from './routes/app.artisans.index'
 import { Route as AppVisitorsNewRouteImport } from './routes/app.visitors.new'
 
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -73,9 +81,19 @@ const AppSecurityIndexRoute = AppSecurityIndexRouteImport.update({
   path: '/app/security/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppOrdersIndexRoute = AppOrdersIndexRouteImport.update({
+  id: '/app/orders/',
+  path: '/app/orders/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppMarketplaceIndexRoute = AppMarketplaceIndexRouteImport.update({
   id: '/app/marketplace/',
   path: '/app/marketplace/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppComplaintsIndexRoute = AppComplaintsIndexRouteImport.update({
+  id: '/app/complaints/',
+  path: '/app/complaints/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppArtisansIndexRoute = AppArtisansIndexRouteImport.update({
@@ -91,6 +109,7 @@ const AppVisitorsNewRoute = AppVisitorsNewRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/login': typeof LoginRoute
   '/app/guard': typeof AppGuardRoute
   '/app/manager': typeof AppManagerRoute
   '/app/resident': typeof AppResidentRoute
@@ -99,13 +118,16 @@ export interface FileRoutesByFullPath {
   '/app/': typeof AppIndexRoute
   '/app/visitors/new': typeof AppVisitorsNewRoute
   '/app/artisans/': typeof AppArtisansIndexRoute
+  '/app/complaints/': typeof AppComplaintsIndexRoute
   '/app/marketplace/': typeof AppMarketplaceIndexRoute
+  '/app/orders/': typeof AppOrdersIndexRoute
   '/app/security/': typeof AppSecurityIndexRoute
   '/app/visitors/': typeof AppVisitorsIndexRoute
   '/app/wallet/': typeof AppWalletIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/login': typeof LoginRoute
   '/app/guard': typeof AppGuardRoute
   '/app/manager': typeof AppManagerRoute
   '/app/resident': typeof AppResidentRoute
@@ -114,7 +136,9 @@ export interface FileRoutesByTo {
   '/app': typeof AppIndexRoute
   '/app/visitors/new': typeof AppVisitorsNewRoute
   '/app/artisans': typeof AppArtisansIndexRoute
+  '/app/complaints': typeof AppComplaintsIndexRoute
   '/app/marketplace': typeof AppMarketplaceIndexRoute
+  '/app/orders': typeof AppOrdersIndexRoute
   '/app/security': typeof AppSecurityIndexRoute
   '/app/visitors': typeof AppVisitorsIndexRoute
   '/app/wallet': typeof AppWalletIndexRoute
@@ -122,6 +146,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/login': typeof LoginRoute
   '/app/guard': typeof AppGuardRoute
   '/app/manager': typeof AppManagerRoute
   '/app/resident': typeof AppResidentRoute
@@ -130,7 +155,9 @@ export interface FileRoutesById {
   '/app/': typeof AppIndexRoute
   '/app/visitors/new': typeof AppVisitorsNewRoute
   '/app/artisans/': typeof AppArtisansIndexRoute
+  '/app/complaints/': typeof AppComplaintsIndexRoute
   '/app/marketplace/': typeof AppMarketplaceIndexRoute
+  '/app/orders/': typeof AppOrdersIndexRoute
   '/app/security/': typeof AppSecurityIndexRoute
   '/app/visitors/': typeof AppVisitorsIndexRoute
   '/app/wallet/': typeof AppWalletIndexRoute
@@ -139,6 +166,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/login'
     | '/app/guard'
     | '/app/manager'
     | '/app/resident'
@@ -147,13 +175,16 @@ export interface FileRouteTypes {
     | '/app/'
     | '/app/visitors/new'
     | '/app/artisans/'
+    | '/app/complaints/'
     | '/app/marketplace/'
+    | '/app/orders/'
     | '/app/security/'
     | '/app/visitors/'
     | '/app/wallet/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/login'
     | '/app/guard'
     | '/app/manager'
     | '/app/resident'
@@ -162,13 +193,16 @@ export interface FileRouteTypes {
     | '/app'
     | '/app/visitors/new'
     | '/app/artisans'
+    | '/app/complaints'
     | '/app/marketplace'
+    | '/app/orders'
     | '/app/security'
     | '/app/visitors'
     | '/app/wallet'
   id:
     | '__root__'
     | '/'
+    | '/login'
     | '/app/guard'
     | '/app/manager'
     | '/app/resident'
@@ -177,7 +211,9 @@ export interface FileRouteTypes {
     | '/app/'
     | '/app/visitors/new'
     | '/app/artisans/'
+    | '/app/complaints/'
     | '/app/marketplace/'
+    | '/app/orders/'
     | '/app/security/'
     | '/app/visitors/'
     | '/app/wallet/'
@@ -185,6 +221,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  LoginRoute: typeof LoginRoute
   AppGuardRoute: typeof AppGuardRoute
   AppManagerRoute: typeof AppManagerRoute
   AppResidentRoute: typeof AppResidentRoute
@@ -193,7 +230,9 @@ export interface RootRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
   AppVisitorsNewRoute: typeof AppVisitorsNewRoute
   AppArtisansIndexRoute: typeof AppArtisansIndexRoute
+  AppComplaintsIndexRoute: typeof AppComplaintsIndexRoute
   AppMarketplaceIndexRoute: typeof AppMarketplaceIndexRoute
+  AppOrdersIndexRoute: typeof AppOrdersIndexRoute
   AppSecurityIndexRoute: typeof AppSecurityIndexRoute
   AppVisitorsIndexRoute: typeof AppVisitorsIndexRoute
   AppWalletIndexRoute: typeof AppWalletIndexRoute
@@ -201,6 +240,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -271,11 +317,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSecurityIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/orders/': {
+      id: '/app/orders/'
+      path: '/app/orders'
+      fullPath: '/app/orders/'
+      preLoaderRoute: typeof AppOrdersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/marketplace/': {
       id: '/app/marketplace/'
       path: '/app/marketplace'
       fullPath: '/app/marketplace/'
       preLoaderRoute: typeof AppMarketplaceIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/complaints/': {
+      id: '/app/complaints/'
+      path: '/app/complaints'
+      fullPath: '/app/complaints/'
+      preLoaderRoute: typeof AppComplaintsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/artisans/': {
@@ -297,6 +357,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  LoginRoute: LoginRoute,
   AppGuardRoute: AppGuardRoute,
   AppManagerRoute: AppManagerRoute,
   AppResidentRoute: AppResidentRoute,
@@ -305,7 +366,9 @@ const rootRouteChildren: RootRouteChildren = {
   AppIndexRoute: AppIndexRoute,
   AppVisitorsNewRoute: AppVisitorsNewRoute,
   AppArtisansIndexRoute: AppArtisansIndexRoute,
+  AppComplaintsIndexRoute: AppComplaintsIndexRoute,
   AppMarketplaceIndexRoute: AppMarketplaceIndexRoute,
+  AppOrdersIndexRoute: AppOrdersIndexRoute,
   AppSecurityIndexRoute: AppSecurityIndexRoute,
   AppVisitorsIndexRoute: AppVisitorsIndexRoute,
   AppWalletIndexRoute: AppWalletIndexRoute,
@@ -313,3 +376,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
