@@ -10,33 +10,154 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppIndexRouteImport } from './routes/app.index'
+import { Route as OnboardingResidentRouteImport } from './routes/onboarding.resident'
+import { Route as OnboardingEstateRouteImport } from './routes/onboarding.estate'
+import { Route as AppWalletIndexRouteImport } from './routes/app.wallet.index'
+import { Route as AppVisitorsIndexRouteImport } from './routes/app.visitors.index'
+import { Route as AppSecurityIndexRouteImport } from './routes/app.security.index'
+import { Route as AppMarketplaceIndexRouteImport } from './routes/app.marketplace.index'
+import { Route as AppArtisansIndexRouteImport } from './routes/app.artisans.index'
+import { Route as AppVisitorsNewRouteImport } from './routes/app.visitors.new'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppIndexRoute = AppIndexRouteImport.update({
+  id: '/app/',
+  path: '/app/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingResidentRoute = OnboardingResidentRouteImport.update({
+  id: '/onboarding/resident',
+  path: '/onboarding/resident',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingEstateRoute = OnboardingEstateRouteImport.update({
+  id: '/onboarding/estate',
+  path: '/onboarding/estate',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppWalletIndexRoute = AppWalletIndexRouteImport.update({
+  id: '/app/wallet/',
+  path: '/app/wallet/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppVisitorsIndexRoute = AppVisitorsIndexRouteImport.update({
+  id: '/app/visitors/',
+  path: '/app/visitors/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppSecurityIndexRoute = AppSecurityIndexRouteImport.update({
+  id: '/app/security/',
+  path: '/app/security/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppMarketplaceIndexRoute = AppMarketplaceIndexRouteImport.update({
+  id: '/app/marketplace/',
+  path: '/app/marketplace/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppArtisansIndexRoute = AppArtisansIndexRouteImport.update({
+  id: '/app/artisans/',
+  path: '/app/artisans/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppVisitorsNewRoute = AppVisitorsNewRouteImport.update({
+  id: '/app/visitors/new',
+  path: '/app/visitors/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/onboarding/estate': typeof OnboardingEstateRoute
+  '/onboarding/resident': typeof OnboardingResidentRoute
+  '/app/': typeof AppIndexRoute
+  '/app/visitors/new': typeof AppVisitorsNewRoute
+  '/app/artisans/': typeof AppArtisansIndexRoute
+  '/app/marketplace/': typeof AppMarketplaceIndexRoute
+  '/app/security/': typeof AppSecurityIndexRoute
+  '/app/visitors/': typeof AppVisitorsIndexRoute
+  '/app/wallet/': typeof AppWalletIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/onboarding/estate': typeof OnboardingEstateRoute
+  '/onboarding/resident': typeof OnboardingResidentRoute
+  '/app': typeof AppIndexRoute
+  '/app/visitors/new': typeof AppVisitorsNewRoute
+  '/app/artisans': typeof AppArtisansIndexRoute
+  '/app/marketplace': typeof AppMarketplaceIndexRoute
+  '/app/security': typeof AppSecurityIndexRoute
+  '/app/visitors': typeof AppVisitorsIndexRoute
+  '/app/wallet': typeof AppWalletIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/onboarding/estate': typeof OnboardingEstateRoute
+  '/onboarding/resident': typeof OnboardingResidentRoute
+  '/app/': typeof AppIndexRoute
+  '/app/visitors/new': typeof AppVisitorsNewRoute
+  '/app/artisans/': typeof AppArtisansIndexRoute
+  '/app/marketplace/': typeof AppMarketplaceIndexRoute
+  '/app/security/': typeof AppSecurityIndexRoute
+  '/app/visitors/': typeof AppVisitorsIndexRoute
+  '/app/wallet/': typeof AppWalletIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/onboarding/estate'
+    | '/onboarding/resident'
+    | '/app/'
+    | '/app/visitors/new'
+    | '/app/artisans/'
+    | '/app/marketplace/'
+    | '/app/security/'
+    | '/app/visitors/'
+    | '/app/wallet/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/onboarding/estate'
+    | '/onboarding/resident'
+    | '/app'
+    | '/app/visitors/new'
+    | '/app/artisans'
+    | '/app/marketplace'
+    | '/app/security'
+    | '/app/visitors'
+    | '/app/wallet'
+  id:
+    | '__root__'
+    | '/'
+    | '/onboarding/estate'
+    | '/onboarding/resident'
+    | '/app/'
+    | '/app/visitors/new'
+    | '/app/artisans/'
+    | '/app/marketplace/'
+    | '/app/security/'
+    | '/app/visitors/'
+    | '/app/wallet/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  OnboardingEstateRoute: typeof OnboardingEstateRoute
+  OnboardingResidentRoute: typeof OnboardingResidentRoute
+  AppIndexRoute: typeof AppIndexRoute
+  AppVisitorsNewRoute: typeof AppVisitorsNewRoute
+  AppArtisansIndexRoute: typeof AppArtisansIndexRoute
+  AppMarketplaceIndexRoute: typeof AppMarketplaceIndexRoute
+  AppSecurityIndexRoute: typeof AppSecurityIndexRoute
+  AppVisitorsIndexRoute: typeof AppVisitorsIndexRoute
+  AppWalletIndexRoute: typeof AppWalletIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +169,83 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/': {
+      id: '/app/'
+      path: '/app'
+      fullPath: '/app/'
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding/resident': {
+      id: '/onboarding/resident'
+      path: '/onboarding/resident'
+      fullPath: '/onboarding/resident'
+      preLoaderRoute: typeof OnboardingResidentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding/estate': {
+      id: '/onboarding/estate'
+      path: '/onboarding/estate'
+      fullPath: '/onboarding/estate'
+      preLoaderRoute: typeof OnboardingEstateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/wallet/': {
+      id: '/app/wallet/'
+      path: '/app/wallet'
+      fullPath: '/app/wallet/'
+      preLoaderRoute: typeof AppWalletIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/visitors/': {
+      id: '/app/visitors/'
+      path: '/app/visitors'
+      fullPath: '/app/visitors/'
+      preLoaderRoute: typeof AppVisitorsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/security/': {
+      id: '/app/security/'
+      path: '/app/security'
+      fullPath: '/app/security/'
+      preLoaderRoute: typeof AppSecurityIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/marketplace/': {
+      id: '/app/marketplace/'
+      path: '/app/marketplace'
+      fullPath: '/app/marketplace/'
+      preLoaderRoute: typeof AppMarketplaceIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/artisans/': {
+      id: '/app/artisans/'
+      path: '/app/artisans'
+      fullPath: '/app/artisans/'
+      preLoaderRoute: typeof AppArtisansIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/visitors/new': {
+      id: '/app/visitors/new'
+      path: '/app/visitors/new'
+      fullPath: '/app/visitors/new'
+      preLoaderRoute: typeof AppVisitorsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  OnboardingEstateRoute: OnboardingEstateRoute,
+  OnboardingResidentRoute: OnboardingResidentRoute,
+  AppIndexRoute: AppIndexRoute,
+  AppVisitorsNewRoute: AppVisitorsNewRoute,
+  AppArtisansIndexRoute: AppArtisansIndexRoute,
+  AppMarketplaceIndexRoute: AppMarketplaceIndexRoute,
+  AppSecurityIndexRoute: AppSecurityIndexRoute,
+  AppVisitorsIndexRoute: AppVisitorsIndexRoute,
+  AppWalletIndexRoute: AppWalletIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
