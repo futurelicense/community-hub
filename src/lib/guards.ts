@@ -1,7 +1,12 @@
 import { redirect } from "@tanstack/react-router";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase/client";
-import { membershipHome } from "@/contexts/AuthContext";
-import type { MemberRole } from "@/lib/supabase/database.types";
+import { membershipHome, resolveAppHome } from "@/contexts/AuthContext";
+import type { MemberRole, Profile } from "@/lib/supabase/database.types";
+export async function fetchProfileForUser(userId: string): Promise<Profile | null> {
+  const { data, error } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
+  if (error) throw error;
+  return data;
+}
 
 export async function requireAuth() {
   if (!isSupabaseConfigured) {
@@ -16,16 +21,39 @@ export async function requireAuth() {
 
 export async function requireMembership() {
   const session = await requireAuth();
+  const profile = await fetchProfileForUser(session.user.id);
+  if (profile?.is_platform_admin) return null;
+
   const { data, error } = await supabase
     .from("estate_members")
     .select("*, estates(*)")
     .eq("user_id", session.user.id)
     .eq("status", "active")
+    .order("created_at", { ascending: false })
+    .limit(1)
     .maybeSingle();
 
   if (error) throw error;
   if (!data) throw redirect({ to: "/onboarding/resident" });
   return data;
+}
+
+export async function requirePlatformAdmin() {
+  const session = await requireAuth();
+  const profile = await fetchProfileForUser(session.user.id);
+  if (!profile?.is_platform_admin) {
+    const { data } = await supabase
+      .from("estate_members")
+      .select("role")
+      .eq("user_id", session.user.id)
+      .eq("status", "active")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (data?.role) throw redirect({ to: membershipHome(data.role) });
+    throw redirect({ to: "/app" });
+  }
+  return { session, profile };
 }
 
 export async function requireRole(...roles: MemberRole[]) {
@@ -43,13 +71,15 @@ export async function redirectIfAuthenticated() {
   } = await supabase.auth.getSession();
   if (!session) return;
 
+  const profile = await fetchProfileForUser(session.user.id);
   const { data } = await supabase
     .from("estate_members")
     .select("role")
     .eq("user_id", session.user.id)
     .eq("status", "active")
+    .order("created_at", { ascending: false })
+    .limit(1)
     .maybeSingle();
 
-  if (data?.role) throw redirect({ to: membershipHome(data.role) });
-  throw redirect({ to: "/onboarding/resident" });
+  throw redirect({ to: resolveAppHome(profile, data?.role ?? null) });
 }

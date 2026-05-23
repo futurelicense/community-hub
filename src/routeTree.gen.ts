@@ -24,7 +24,9 @@ import { Route as AppOrdersIndexRouteImport } from './routes/app.orders.index'
 import { Route as AppMarketplaceIndexRouteImport } from './routes/app.marketplace.index'
 import { Route as AppComplaintsIndexRouteImport } from './routes/app.complaints.index'
 import { Route as AppArtisansIndexRouteImport } from './routes/app.artisans.index'
+import { Route as AppAdminIndexRouteImport } from './routes/app.admin.index'
 import { Route as AppVisitorsNewRouteImport } from './routes/app.visitors.new'
+import { Route as AppAdminEstatesEstateIdRouteImport } from './routes/app.admin.estates.$estateId'
 
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
@@ -101,9 +103,19 @@ const AppArtisansIndexRoute = AppArtisansIndexRouteImport.update({
   path: '/app/artisans/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
+  id: '/app/admin/',
+  path: '/app/admin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppVisitorsNewRoute = AppVisitorsNewRouteImport.update({
   id: '/app/visitors/new',
   path: '/app/visitors/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppAdminEstatesEstateIdRoute = AppAdminEstatesEstateIdRouteImport.update({
+  id: '/app/admin/estates/$estateId',
+  path: '/app/admin/estates/$estateId',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -117,6 +129,7 @@ export interface FileRoutesByFullPath {
   '/onboarding/resident': typeof OnboardingResidentRoute
   '/app/': typeof AppIndexRoute
   '/app/visitors/new': typeof AppVisitorsNewRoute
+  '/app/admin/': typeof AppAdminIndexRoute
   '/app/artisans/': typeof AppArtisansIndexRoute
   '/app/complaints/': typeof AppComplaintsIndexRoute
   '/app/marketplace/': typeof AppMarketplaceIndexRoute
@@ -124,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/app/security/': typeof AppSecurityIndexRoute
   '/app/visitors/': typeof AppVisitorsIndexRoute
   '/app/wallet/': typeof AppWalletIndexRoute
+  '/app/admin/estates/$estateId': typeof AppAdminEstatesEstateIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -135,6 +149,7 @@ export interface FileRoutesByTo {
   '/onboarding/resident': typeof OnboardingResidentRoute
   '/app': typeof AppIndexRoute
   '/app/visitors/new': typeof AppVisitorsNewRoute
+  '/app/admin': typeof AppAdminIndexRoute
   '/app/artisans': typeof AppArtisansIndexRoute
   '/app/complaints': typeof AppComplaintsIndexRoute
   '/app/marketplace': typeof AppMarketplaceIndexRoute
@@ -142,6 +157,7 @@ export interface FileRoutesByTo {
   '/app/security': typeof AppSecurityIndexRoute
   '/app/visitors': typeof AppVisitorsIndexRoute
   '/app/wallet': typeof AppWalletIndexRoute
+  '/app/admin/estates/$estateId': typeof AppAdminEstatesEstateIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -154,6 +170,7 @@ export interface FileRoutesById {
   '/onboarding/resident': typeof OnboardingResidentRoute
   '/app/': typeof AppIndexRoute
   '/app/visitors/new': typeof AppVisitorsNewRoute
+  '/app/admin/': typeof AppAdminIndexRoute
   '/app/artisans/': typeof AppArtisansIndexRoute
   '/app/complaints/': typeof AppComplaintsIndexRoute
   '/app/marketplace/': typeof AppMarketplaceIndexRoute
@@ -161,6 +178,7 @@ export interface FileRoutesById {
   '/app/security/': typeof AppSecurityIndexRoute
   '/app/visitors/': typeof AppVisitorsIndexRoute
   '/app/wallet/': typeof AppWalletIndexRoute
+  '/app/admin/estates/$estateId': typeof AppAdminEstatesEstateIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -174,6 +192,7 @@ export interface FileRouteTypes {
     | '/onboarding/resident'
     | '/app/'
     | '/app/visitors/new'
+    | '/app/admin/'
     | '/app/artisans/'
     | '/app/complaints/'
     | '/app/marketplace/'
@@ -181,6 +200,7 @@ export interface FileRouteTypes {
     | '/app/security/'
     | '/app/visitors/'
     | '/app/wallet/'
+    | '/app/admin/estates/$estateId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -192,6 +212,7 @@ export interface FileRouteTypes {
     | '/onboarding/resident'
     | '/app'
     | '/app/visitors/new'
+    | '/app/admin'
     | '/app/artisans'
     | '/app/complaints'
     | '/app/marketplace'
@@ -199,6 +220,7 @@ export interface FileRouteTypes {
     | '/app/security'
     | '/app/visitors'
     | '/app/wallet'
+    | '/app/admin/estates/$estateId'
   id:
     | '__root__'
     | '/'
@@ -210,6 +232,7 @@ export interface FileRouteTypes {
     | '/onboarding/resident'
     | '/app/'
     | '/app/visitors/new'
+    | '/app/admin/'
     | '/app/artisans/'
     | '/app/complaints/'
     | '/app/marketplace/'
@@ -217,6 +240,7 @@ export interface FileRouteTypes {
     | '/app/security/'
     | '/app/visitors/'
     | '/app/wallet/'
+    | '/app/admin/estates/$estateId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -229,6 +253,7 @@ export interface RootRouteChildren {
   OnboardingResidentRoute: typeof OnboardingResidentRoute
   AppIndexRoute: typeof AppIndexRoute
   AppVisitorsNewRoute: typeof AppVisitorsNewRoute
+  AppAdminIndexRoute: typeof AppAdminIndexRoute
   AppArtisansIndexRoute: typeof AppArtisansIndexRoute
   AppComplaintsIndexRoute: typeof AppComplaintsIndexRoute
   AppMarketplaceIndexRoute: typeof AppMarketplaceIndexRoute
@@ -236,6 +261,7 @@ export interface RootRouteChildren {
   AppSecurityIndexRoute: typeof AppSecurityIndexRoute
   AppVisitorsIndexRoute: typeof AppVisitorsIndexRoute
   AppWalletIndexRoute: typeof AppWalletIndexRoute
+  AppAdminEstatesEstateIdRoute: typeof AppAdminEstatesEstateIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -345,11 +371,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppArtisansIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/admin/': {
+      id: '/app/admin/'
+      path: '/app/admin'
+      fullPath: '/app/admin/'
+      preLoaderRoute: typeof AppAdminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/visitors/new': {
       id: '/app/visitors/new'
       path: '/app/visitors/new'
       fullPath: '/app/visitors/new'
       preLoaderRoute: typeof AppVisitorsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/admin/estates/$estateId': {
+      id: '/app/admin/estates/$estateId'
+      path: '/app/admin/estates/$estateId'
+      fullPath: '/app/admin/estates/$estateId'
+      preLoaderRoute: typeof AppAdminEstatesEstateIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -365,6 +405,7 @@ const rootRouteChildren: RootRouteChildren = {
   OnboardingResidentRoute: OnboardingResidentRoute,
   AppIndexRoute: AppIndexRoute,
   AppVisitorsNewRoute: AppVisitorsNewRoute,
+  AppAdminIndexRoute: AppAdminIndexRoute,
   AppArtisansIndexRoute: AppArtisansIndexRoute,
   AppComplaintsIndexRoute: AppComplaintsIndexRoute,
   AppMarketplaceIndexRoute: AppMarketplaceIndexRoute,
@@ -372,6 +413,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppSecurityIndexRoute: AppSecurityIndexRoute,
   AppVisitorsIndexRoute: AppVisitorsIndexRoute,
   AppWalletIndexRoute: AppWalletIndexRoute,
+  AppAdminEstatesEstateIdRoute: AppAdminEstatesEstateIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

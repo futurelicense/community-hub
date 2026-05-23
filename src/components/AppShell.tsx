@@ -15,9 +15,10 @@ import {
   ClipboardList,
   Megaphone,
   Package,
+  Shield,
 } from "lucide-react";
 import { useState } from "react";
-import { roleMeta, type Role } from "@/lib/role";
+import { roleMeta, type AppPersona, type Role } from "@/lib/role";
 import { useAuth } from "@/contexts/AuthContext";
 
 type NavItem = { to: string; label: string; icon: React.ComponentType<{ className?: string }> };
@@ -47,6 +48,8 @@ const navByRole: Record<Role, NavItem[]> = {
   ],
 };
 
+const platformAdminNav: NavItem[] = [{ to: "/app/admin", label: "All estates", icon: Shield }];
+
 const onboardingLinks = [
   { to: "/onboarding/estate", label: "Estate setup", icon: Building2 },
   { to: "/onboarding/resident", label: "Resident setup", icon: Users },
@@ -66,11 +69,11 @@ export function AppShell({
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
   const [roleMenu, setRoleMenu] = useState(false);
-  const { role, estate, profile, signOut, loading } = useAuth();
+  const { role, persona, isPlatformAdmin, estate, profile, signOut, loading } = useAuth();
   const navigate = useNavigate();
 
-  const activeRole: Role = (role ?? "resident") as Role;
-  const nav = navByRole[activeRole];
+  const activePersona: AppPersona = persona ?? (role ?? "resident");
+  const nav = activePersona === "platform_admin" ? platformAdminNav : navByRole[activePersona as Role];
 
   const handleSignOut = async () => {
     await signOut();
@@ -97,7 +100,10 @@ export function AppShell({
 
         <nav className="space-y-1 p-3">
           {nav.map((n) => {
-            const active = path === n.to || (n.to !== `/app/${activeRole}` && path.startsWith(n.to));
+            const active =
+              path === n.to ||
+              (activePersona !== "platform_admin" && n.to !== `/app/${activePersona}` && path.startsWith(n.to)) ||
+              (activePersona === "platform_admin" && path.startsWith("/app/admin"));
             return (
               <Link
                 key={n.to}
@@ -118,20 +124,24 @@ export function AppShell({
           })}
         </nav>
 
-        <div className="px-5 pt-4 text-xs uppercase tracking-wider text-muted-foreground">Onboarding</div>
-        <nav className="space-y-1 p-3">
-          {onboardingLinks.map((n) => (
-            <Link
-              key={n.to}
-              to={n.to}
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-muted-foreground transition hover:bg-card hover:text-foreground"
-            >
-              <n.icon className="h-4 w-4" />
-              {n.label}
-            </Link>
-          ))}
-        </nav>
+        {!isPlatformAdmin && (
+          <>
+            <div className="px-5 pt-4 text-xs uppercase tracking-wider text-muted-foreground">Onboarding</div>
+            <nav className="space-y-1 p-3">
+              {onboardingLinks.map((n) => (
+                <Link
+                  key={n.to}
+                  to={n.to}
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-muted-foreground transition hover:bg-card hover:text-foreground"
+                >
+                  <n.icon className="h-4 w-4" />
+                  {n.label}
+                </Link>
+              ))}
+            </nav>
+          </>
+        )}
 
         <div className="mt-auto p-4">
           <div className="relative">
@@ -155,13 +165,23 @@ export function AppShell({
               className="flex w-full items-center gap-2 rounded-xl hairline bg-background/60 p-3 text-left text-xs transition hover:bg-background/80"
             >
               <div className="grid h-8 w-8 place-items-center rounded-lg bg-primary/15 text-gold">
-                {activeRole === "guard" ? <ShieldCheck className="h-4 w-4" /> : activeRole === "manager" ? <Building2 className="h-4 w-4" /> : <Users className="h-4 w-4" />}
+                {activePersona === "platform_admin" ? (
+                  <Shield className="h-4 w-4" />
+                ) : activePersona === "guard" ? (
+                  <ShieldCheck className="h-4 w-4" />
+                ) : activePersona === "manager" ? (
+                  <Building2 className="h-4 w-4" />
+                ) : (
+                  <Users className="h-4 w-4" />
+                )}
               </div>
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium text-foreground">
-                  {loading ? "…" : roleMeta(activeRole).label}
+                  {loading ? "…" : roleMeta(activePersona).label}
                 </div>
-                <div className="truncate text-muted-foreground">{estate?.name ?? "No estate"}</div>
+                <div className="truncate text-muted-foreground">
+                  {activePersona === "platform_admin" ? "All estates" : (estate?.name ?? "No estate")}
+                </div>
               </div>
               <ChevronsUpDown className="h-3.5 w-3.5 text-muted-foreground" />
             </button>

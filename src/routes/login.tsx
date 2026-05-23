@@ -2,6 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Card, Button, Input, Label } from "@/components/AppShell";
 import { useAuth } from "@/contexts/AuthContext";
+import { resolveAppHome } from "@/contexts/AuthContext";
+import { supabase } from "@/lib/supabase/client";
 import { redirectIfAuthenticated } from "@/lib/guards";
 import { KeyRound } from "lucide-react";
 
@@ -33,7 +35,23 @@ function LoginPage() {
         setError(err);
         return;
       }
-      navigate({ to: "/app" });
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (user) {
+        const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
+        const { data: member } = await supabase
+          .from("estate_members")
+          .select("role")
+          .eq("user_id", user.id)
+          .eq("status", "active")
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        navigate({ to: resolveAppHome(profile, member?.role ?? null) });
+      } else {
+        navigate({ to: "/app" });
+      }
     } else {
       const { error: err } = await signUp(email, password, fullName);
       setLoading(false);

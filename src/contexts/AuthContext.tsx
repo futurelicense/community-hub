@@ -12,7 +12,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase/client";
 import { queryKeys } from "@/lib/query-keys";
 import type { Estate, EstateMember, MemberRole, Profile } from "@/lib/supabase/database.types";
-import { roleMeta, type Role } from "@/lib/role";
+import { PLATFORM_ADMIN_HOME, roleMeta, type AppPersona } from "@/lib/role";
 
 export type Membership = EstateMember & { estates: Estate };
 
@@ -22,6 +22,8 @@ type AuthContextValue = {
   profile: Profile | null;
   membership: Membership | null;
   role: MemberRole | null;
+  persona: AppPersona | null;
+  isPlatformAdmin: boolean;
   estate: Estate | null;
   loading: boolean;
   isConfigured: boolean;
@@ -39,6 +41,8 @@ async function fetchMembership(userId: string): Promise<Membership | null> {
     .select("*, estates(*)")
     .eq("user_id", userId)
     .eq("status", "active")
+    .order("created_at", { ascending: false })
+    .limit(1)
     .maybeSingle();
 
   if (error) throw error;
@@ -119,6 +123,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await refetchMembership();
   }, [refetchMembership]);
 
+  const isPlatformAdmin = Boolean(profile?.is_platform_admin);
+  const persona: AppPersona | null = isPlatformAdmin ? "platform_admin" : (membership?.role ?? null);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       session,
@@ -126,6 +133,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile: profile ?? null,
       membership: membership ?? null,
       role: membership?.role ?? null,
+      persona,
+      isPlatformAdmin,
       estate: membership?.estates ?? null,
       loading: bootstrapping || (Boolean(userId) && (profileLoading || membershipLoading)),
       isConfigured: isSupabaseConfigured,
@@ -138,6 +147,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       profile,
       membership,
+      persona,
+      isPlatformAdmin,
       bootstrapping,
       userId,
       profileLoading,
@@ -159,6 +170,13 @@ export function useAuth() {
 }
 
 /** Role home path from membership (replaces localStorage role). */
-export function membershipHome(role: MemberRole | Role) {
-  return roleMeta(role as Role).home;
+export function membershipHome(role: MemberRole | AppPersona) {
+  return roleMeta(role).home;
+}
+
+/** Post-login destination from profile + optional estate role. */
+export function resolveAppHome(profile: Profile | null, memberRole: MemberRole | null) {
+  if (profile?.is_platform_admin) return PLATFORM_ADMIN_HOME;
+  if (memberRole) return membershipHome(memberRole);
+  return "/app";
 }

@@ -12,7 +12,33 @@ export type Profile = {
   full_name: string | null;
   phone: string | null;
   avatar_url: string | null;
+  is_platform_admin?: boolean;
   created_at: string;
+};
+
+export type PlatformEstateRow = {
+  id: string;
+  name: string;
+  slug: string;
+  city: string | null;
+  address: string | null;
+  created_at: string;
+  member_count: number;
+  manager_count: number;
+  resident_count: number;
+};
+
+export type PlatformMemberRow = {
+  member_id: string;
+  estate_id: string;
+  user_id: string;
+  role: MemberRole;
+  status: string;
+  unit_label: string | null;
+  created_at: string;
+  full_name: string | null;
+  phone: string | null;
+  email: string | null;
 };
 
 export type Estate = {
@@ -196,6 +222,26 @@ export type Database = {
         Returns: string;
       };
       estate_levy_collection_summary: { Args: Record<string, never>; Returns: Json };
+      platform_list_estates: { Args: Record<string, never>; Returns: Json };
+      platform_list_members: { Args: { p_estate_id: string }; Returns: Json };
+      platform_update_member: {
+        Args: {
+          p_member_id: string;
+          p_role?: MemberRole;
+          p_status?: string;
+          p_unit_label?: string;
+        };
+        Returns: Json;
+      };
+      platform_add_member: {
+        Args: { p_estate_id: string; p_email: string; p_role: MemberRole; p_unit_label?: string };
+        Returns: Json;
+      };
+      platform_appoint_manager: {
+        Args: { p_estate_id: string; p_email: string; p_unit_label?: string };
+        Returns: Json;
+      };
+      platform_set_admin: { Args: { p_email: string; p_grant?: boolean }; Returns: Json };
       create_estate_invite: {
         Args: { p_code: string; p_role?: MemberRole; p_max_uses?: number; p_expires_days?: number | null };
         Returns: string;

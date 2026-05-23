@@ -1,22 +1,27 @@
 import { createFileRoute, redirect, Link } from "@tanstack/react-router";
 import { AppShell, Card } from "@/components/AppShell";
 import { ArrowRight, Building2, Users } from "lucide-react";
-import { requireAuth } from "@/lib/guards";
-import { membershipHome } from "@/contexts/AuthContext";
+import { fetchProfileForUser, requireAuth } from "@/lib/guards";
+import { resolveAppHome } from "@/contexts/AuthContext";
 import type { MemberRole } from "@/lib/supabase/database.types";
 import { supabase } from "@/lib/supabase/client";
 
 export const Route = createFileRoute("/app/")({
   beforeLoad: async () => {
     const session = await requireAuth();
+    const profile = await fetchProfileForUser(session.user.id);
     const { data } = await supabase
       .from("estate_members")
       .select("role")
       .eq("user_id", session.user.id)
       .eq("status", "active")
+      .order("created_at", { ascending: false })
+      .limit(1)
       .maybeSingle();
 
-    if (data?.role) throw redirect({ to: membershipHome(data.role as MemberRole) });
+    if (profile?.is_platform_admin || data?.role) {
+      throw redirect({ to: resolveAppHome(profile, (data?.role as MemberRole) ?? null) });
+    }
   },
   component: RolePicker,
 });

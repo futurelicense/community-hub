@@ -58,6 +58,37 @@ Run migration `20250523100000_incidents_wallet_send_paystack.sql` for Paystack r
 | **Resident** | Sign up → `/onboarding/resident` → slug `verdant-heights` → role Resident |
 | **Guard** | Sign up (different email) → join `verdant-heights` → role Security / Guard |
 | **Manager** | Sign up → `/onboarding/estate` → create a new estate |
+| **Guard (demo estate)** | Sign up → `/onboarding/resident` → slug `verdant-heights` → role **Security / Guard** → invite `VH-GUARD` |
+| **Platform admin** | Sign in as `admin@estate.com` (auto-granted by migration) → `/app/admin` |
+
+### Platform admin
+
+Run migration `20250523150000_platform_admin.sql`. Grants `admin@estate.com` platform admin when that user exists.
+
+Platform admins can:
+
+- List all estates and member counts
+- Appoint **estate managers**, add **residents** / **guards**, change roles, suspend members
+- Grant other users platform admin (from estate member table)
+
+```sql
+-- Manual grant
+update public.profiles set is_platform_admin = true
+where id = (select id from auth.users where email = 'you@example.com');
+```
+
+### Visitor QR scan fails (“Invalid or unknown code”)
+
+Codes are **scoped to one estate**. The guard/manager account must belong to the **same estate** as the resident who created the invite.
+
+| Symptom | Cause | Fix |
+|---------|--------|-----|
+| Invalid or unknown code | Wrong 6 characters or code never saved | Re-enter code from resident screen; use “Quick test” chips on scanner if visitors list loads |
+| Code belongs to “X”, scanning for “Y” | Different estates (e.g. manager created a new estate, resident joined `verdant-heights`) | Resident re-joins the manager’s estate slug + invite, **or** guard uses an account joined to the resident’s estate |
+| Only security staff… | Logged in as resident | Use guard/manager account on `/app/security` |
+| Invite expired / not yet valid | `valid_to` / `valid_from` window | Resident creates a new invite with wider window |
+
+Apply migration `20250523140000_verify_visitor_estate_scope.sql` for clearer estate-mismatch errors.
 
 Seed data includes **Verdant Heights** (`verdant-heights`) with products, artisans, levies, and sample gate entries.
 

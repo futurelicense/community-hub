@@ -13,6 +13,7 @@ import { supabase } from "@/lib/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
 import { useAuth } from "@/contexts/AuthContext";
+import { parseVisitorQrPayload } from "@/lib/visitor-qr";
 import { Truck } from "lucide-react";
 
 export const Route = createFileRoute("/app/security/")({
@@ -40,7 +41,7 @@ function Security() {
   const [deliveryOpen, setDeliveryOpen] = useState(false);
   const [deliveryWho, setDeliveryWho] = useState("");
   const [deliveryUnit, setDeliveryUnit] = useState("");
-  const { membership } = useAuth();
+  const { membership, estate } = useAuth();
   const qc = useQueryClient();
 
   const openIncidents = incidents.filter((i) => i.status === "open");
@@ -49,8 +50,14 @@ function Security() {
 
   const runVerify = useCallback(
     async (rawCode: string) => {
-      const code = rawCode.trim().toUpperCase();
-      if (!code) return;
+      const code = parseVisitorQrPayload(rawCode);
+      if (!code) {
+        setResult({
+          status: "denied",
+          message: "Could not read a 6-character code. Enter it manually or rescan the QR.",
+        });
+        return;
+      }
       setScanCode(code);
       try {
         const data = await verifyMutation.mutateAsync(code);
@@ -79,6 +86,13 @@ function Security() {
     },
     [runVerify],
   );
+
+  const onScanRejected = useCallback((raw: string) => {
+    setResult({
+      status: "denied",
+      message: `QR read "${raw.slice(0, 40)}${raw.length > 40 ? "…" : ""}" but no valid 6-character gate code found. Enter the code manually.`,
+    });
+  }, []);
 
   const submitIncident = async () => {
     try {
@@ -136,7 +150,22 @@ function Security() {
   };
 
   return (
-    <AppShell title="Security dashboard" subtitle="Scan visitor codes and log gate activity.">
+    <AppShell
+      title="Security dashboard"
+      subtitle={
+        estate?.name
+          ? `Scanning for ${estate.name} · codes from other estates will not verify`
+          : "Scan visitor codes and log gate activity."
+      }
+    >
+      {estate && (
+        <div className="mb-4 rounded-2xl bg-card/60 p-3 text-sm hairline">
+          <span className="text-muted-foreground">Active estate:</span>{" "}
+          <span className="font-medium">{estate.name}</span>
+          <span className="text-muted-foreground"> · slug </span>
+          <span className="font-mono text-gold">{estate.slug}</span>
+        </div>
+      )}
       {actionMsg && (
         <div className="mb-4 rounded-2xl bg-primary/10 p-4 text-sm hairline border-primary/30">{actionMsg}</div>
       )}
@@ -150,7 +179,12 @@ function Security() {
 
           <div className="mt-5">
             {cameraOn ? (
-              <QrScanner onCode={onQrScanned} paused={scanPaused || verifyMutation.isPending} className="aspect-square" />
+              <QrScanner
+                onCode={onQrScanned}
+                onScanRejected={onScanRejected}
+                paused={scanPaused}
+                className="aspect-square min-h-[300px]"
+              />
             ) : (
               <div className="grid aspect-square place-items-center rounded-2xl border border-dashed border-border bg-background/50 text-sm text-muted-foreground">
                 Camera off · use manual code entry below

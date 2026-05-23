@@ -47,10 +47,10 @@ function NewVisitor() {
     // Plain code scans fastest; JSON kept for backward compatibility with parseVisitorQrPayload
     const payload = c;
     const url = await QRCode.toDataURL(payload, {
-      width: 480,
-      margin: 1,
-      color: { dark: "#D9A441", light: "#1B1814" },
-      errorCorrectionLevel: "M",
+      width: 512,
+      margin: 2,
+      color: { dark: "#000000", light: "#FFFFFF" },
+      errorCorrectionLevel: "H",
     });
     setQrDataUrl(url);
   };
@@ -140,7 +140,7 @@ function NewVisitor() {
 
         <Card className="flex flex-col items-center text-center">
           <Badge tone={code ? "success" : "muted"}>{code ? "Active invite" : "Awaiting details"}</Badge>
-          <div className="mt-6 grid h-72 w-72 place-items-center overflow-hidden rounded-2xl border border-border bg-background/60 p-3">
+          <div className="mt-6 grid h-80 w-80 max-w-full place-items-center overflow-hidden rounded-2xl border border-border bg-white p-4">
             {qrDataUrl ? (
               <canvas ref={canvasRef} className="h-full w-full" />
             ) : (
@@ -169,7 +169,8 @@ function NewVisitor() {
                 </Button>
               </div>
               <p className="mt-5 max-w-xs text-xs text-muted-foreground">
-                Single-use. Security will verify this code at the gate. Validity window is enforced server-side.
+                Show this QR full-screen at the gate, or share the 6-character code. High-contrast QR scans best from
+                another phone.
               </p>
             </>
           )}
