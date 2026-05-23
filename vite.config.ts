@@ -5,11 +5,19 @@
 //     error logger plugins, and sandbox detection (port/host/strictPort).
 // You can pass additional config via defineConfig({ vite: { ... } }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { nitro } from "nitro/vite";
 
-// Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
-// @cloudflare/vite-plugin builds from this — wrangler.jsonc main alone is insufficient.
+// Vercel sets VERCEL=1 during build. Cloudflare uses the custom Worker entry in src/server.ts.
+const isVercel = process.env.VERCEL === "1";
+
 export default defineConfig({
-  tanstackStart: {
-    server: { entry: "server" },
-  },
+  // Cloudflare Worker build (wrangler deploy). Disabled on Vercel — use Nitro instead.
+  cloudflare: !isVercel,
+  tanstackStart: isVercel
+    ? {}
+    : {
+        // Custom SSR error wrapper; required for @cloudflare/vite-plugin (see wrangler.jsonc).
+        server: { entry: "server" },
+      },
+  plugins: isVercel ? [nitro()] : [],
 });
