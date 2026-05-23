@@ -13,6 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as OnboardingResidentRouteImport } from './routes/onboarding.resident'
 import { Route as OnboardingEstateRouteImport } from './routes/onboarding.estate'
+import { Route as AppResidentRouteImport } from './routes/app.resident'
+import { Route as AppManagerRouteImport } from './routes/app.manager'
+import { Route as AppGuardRouteImport } from './routes/app.guard'
 import { Route as AppWalletIndexRouteImport } from './routes/app.wallet.index'
 import { Route as AppVisitorsIndexRouteImport } from './routes/app.visitors.index'
 import { Route as AppSecurityIndexRouteImport } from './routes/app.security.index'
@@ -38,6 +41,21 @@ const OnboardingResidentRoute = OnboardingResidentRouteImport.update({
 const OnboardingEstateRoute = OnboardingEstateRouteImport.update({
   id: '/onboarding/estate',
   path: '/onboarding/estate',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppResidentRoute = AppResidentRouteImport.update({
+  id: '/app/resident',
+  path: '/app/resident',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppManagerRoute = AppManagerRouteImport.update({
+  id: '/app/manager',
+  path: '/app/manager',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppGuardRoute = AppGuardRouteImport.update({
+  id: '/app/guard',
+  path: '/app/guard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppWalletIndexRoute = AppWalletIndexRouteImport.update({
@@ -73,6 +91,9 @@ const AppVisitorsNewRoute = AppVisitorsNewRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/app/guard': typeof AppGuardRoute
+  '/app/manager': typeof AppManagerRoute
+  '/app/resident': typeof AppResidentRoute
   '/onboarding/estate': typeof OnboardingEstateRoute
   '/onboarding/resident': typeof OnboardingResidentRoute
   '/app/': typeof AppIndexRoute
@@ -85,6 +106,9 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/app/guard': typeof AppGuardRoute
+  '/app/manager': typeof AppManagerRoute
+  '/app/resident': typeof AppResidentRoute
   '/onboarding/estate': typeof OnboardingEstateRoute
   '/onboarding/resident': typeof OnboardingResidentRoute
   '/app': typeof AppIndexRoute
@@ -98,6 +122,9 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/app/guard': typeof AppGuardRoute
+  '/app/manager': typeof AppManagerRoute
+  '/app/resident': typeof AppResidentRoute
   '/onboarding/estate': typeof OnboardingEstateRoute
   '/onboarding/resident': typeof OnboardingResidentRoute
   '/app/': typeof AppIndexRoute
@@ -112,6 +139,9 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/app/guard'
+    | '/app/manager'
+    | '/app/resident'
     | '/onboarding/estate'
     | '/onboarding/resident'
     | '/app/'
@@ -124,6 +154,9 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/app/guard'
+    | '/app/manager'
+    | '/app/resident'
     | '/onboarding/estate'
     | '/onboarding/resident'
     | '/app'
@@ -136,6 +169,9 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/app/guard'
+    | '/app/manager'
+    | '/app/resident'
     | '/onboarding/estate'
     | '/onboarding/resident'
     | '/app/'
@@ -149,6 +185,9 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AppGuardRoute: typeof AppGuardRoute
+  AppManagerRoute: typeof AppManagerRoute
+  AppResidentRoute: typeof AppResidentRoute
   OnboardingEstateRoute: typeof OnboardingEstateRoute
   OnboardingResidentRoute: typeof OnboardingResidentRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -188,6 +227,27 @@ declare module '@tanstack/react-router' {
       path: '/onboarding/estate'
       fullPath: '/onboarding/estate'
       preLoaderRoute: typeof OnboardingEstateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/resident': {
+      id: '/app/resident'
+      path: '/app/resident'
+      fullPath: '/app/resident'
+      preLoaderRoute: typeof AppResidentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/manager': {
+      id: '/app/manager'
+      path: '/app/manager'
+      fullPath: '/app/manager'
+      preLoaderRoute: typeof AppManagerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/guard': {
+      id: '/app/guard'
+      path: '/app/guard'
+      fullPath: '/app/guard'
+      preLoaderRoute: typeof AppGuardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/wallet/': {
@@ -237,6 +297,9 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AppGuardRoute: AppGuardRoute,
+  AppManagerRoute: AppManagerRoute,
+  AppResidentRoute: AppResidentRoute,
   OnboardingEstateRoute: OnboardingEstateRoute,
   OnboardingResidentRoute: OnboardingResidentRoute,
   AppIndexRoute: AppIndexRoute,
@@ -250,13 +313,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
