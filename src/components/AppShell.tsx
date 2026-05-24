@@ -20,6 +20,7 @@ import {
 import { useState } from "react";
 import { roleMeta, type AppPersona, type Role } from "@/lib/role";
 import { useAuth } from "@/contexts/AuthContext";
+import { parseEstateBranding } from "@/lib/estate-branding";
 
 type NavItem = { to: string; label: string; icon: React.ComponentType<{ className?: string }> };
 
@@ -48,7 +49,7 @@ const navByRole: Record<Role, NavItem[]> = {
   ],
 };
 
-const platformAdminNav: NavItem[] = [{ to: "/app/admin", label: "All estates", icon: Shield }];
+const platformAdminNav: NavItem[] = [{ to: "/app/admin", label: "Platform admin", icon: Shield }];
 
 const onboardingLinks = [
   { to: "/onboarding/estate", label: "Estate setup", icon: Building2 },
@@ -71,6 +72,8 @@ export function AppShell({
   const [roleMenu, setRoleMenu] = useState(false);
   const { role, persona, isPlatformAdmin, estate, profile, signOut, loading } = useAuth();
   const navigate = useNavigate();
+  const branding = parseEstateBranding(estate?.branding);
+  const appTitle = branding.display_name || "ThumbIt";
 
   const activePersona: AppPersona = persona ?? (role ?? "resident");
   const nav = activePersona === "platform_admin" ? platformAdminNav : navByRole[activePersona as Role];
@@ -90,11 +93,21 @@ export function AppShell({
         }
       >
         <div className="flex h-16 items-center gap-2 border-b border-border px-5">
-          <div className="grid h-8 w-8 place-items-center rounded-lg bg-gold-gradient text-primary-foreground shadow-glow">
-            <KeyRound className="h-4 w-4" strokeWidth={2.5} />
-          </div>
-          <Link to="/" className="text-lg font-semibold tracking-tight">
-            Thumb<span className="text-gold">It</span>
+          {branding.logo_url ? (
+            <img src={branding.logo_url} alt="" className="h-8 w-8 rounded-lg object-cover" />
+          ) : (
+            <div className="grid h-8 w-8 place-items-center rounded-lg bg-gold-gradient text-primary-foreground shadow-glow">
+              <KeyRound className="h-4 w-4" strokeWidth={2.5} />
+            </div>
+          )}
+          <Link to="/" className="text-lg font-semibold tracking-tight truncate">
+            {branding.display_name ? (
+              appTitle
+            ) : (
+              <>
+                Thumb<span className="text-gold">It</span>
+              </>
+            )}
           </Link>
         </div>
 

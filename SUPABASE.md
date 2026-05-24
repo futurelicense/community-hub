@@ -25,7 +25,7 @@ supabase db push
 
 **Option B — SQL Editor**
 
-Paste and run `supabase/migrations/20250523000000_initial_schema.sql` in the Supabase SQL Editor.
+Run all files in `supabase/migrations/` in filename order in the SQL Editor (or use `supabase db push`).
 
 ## 4. Auth settings
 
@@ -63,13 +63,15 @@ Run migration `20250523100000_incidents_wallet_send_paystack.sql` for Paystack r
 
 ### Platform admin
 
-Run migration `20250523150000_platform_admin.sql`. Grants `admin@estate.com` platform admin when that user exists.
+Run migrations in order through `20250523170000_platform_whitelabel_finance_ops.sql`. Grants `admin@estate.com` platform admin when that user exists.
 
-Platform admins can:
+Platform admins (`/app/admin`) can:
 
-- List all estates and member counts
-- Appoint **estate managers**, add **residents** / **guards**, change roles, suspend members
-- Grant other users platform admin (from estate member table)
+- **Estates & lifecycle:** create estates, suspend/archive, whitelabel branding (logo, colors, custom domain)
+- **People:** appoint managers, add/suspend members, bulk CSV import, invite codes (revoke)
+- **Finance:** cross-estate transactions, Paystack reference reconciliation, levy CRUD per estate, wallet adjustments
+- **Operations:** support tickets, audit log (filter + CSV export), extended KPIs
+- Grant other users platform admin
 
 ```sql
 -- Manual grant

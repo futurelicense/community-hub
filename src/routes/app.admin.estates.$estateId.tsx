@@ -1,241 +1,476 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { AppShell, Card, Button, Input, Label, Badge } from "@/components/AppShell";
+import { useRef, useState } from "react";
+import { AdminCard, AdminShell, AdminTable } from "@/components/admin/AdminShell";
 import { requirePlatformAdmin } from "@/lib/guards";
 import {
   usePlatformAddMember,
   usePlatformAppointManager,
-  usePlatformEstates,
+  usePlatformBulkAddMembers,
+  usePlatformCreateInvite,
+  usePlatformDeleteLevy,
+  usePlatformEstate,
+  usePlatformInvites,
+  usePlatformLevies,
   usePlatformMembers,
-  usePlatformSetAdmin,
+  usePlatformRevokeInvite,
+  usePlatformUpdateEstate,
   usePlatformUpdateMember,
+  usePlatformUpsertLevy,
 } from "@/hooks/usePlatformAdmin";
-import type { MemberRole } from "@/lib/supabase/database.types";
-import { ArrowLeft, UserPlus, Crown } from "lucide-react";
+import type { EstateBranding, EstateStatus, MemberRole } from "@/lib/supabase/database.types";
+import { parseEstateBranding } from "@/lib/estate-branding";
+import { formatNaira } from "@/lib/format";
+import { Badge, Button, Input, Label } from "@/components/AppShell";
+import { Crown, Palette, Trash2, Upload, UserPlus, Wallet } from "lucide-react";
 
 export const Route = createFileRoute("/app/admin/estates/$estateId")({
   beforeLoad: () => requirePlatformAdmin(),
-  component: PlatformEstateMembers,
+  component: PlatformEstateDetail,
 });
 
 const ROLES: MemberRole[] = ["resident", "guard", "manager"];
+type Tab = "members" | "invites" | "branding" | "lifecycle" | "finance";
 
-function PlatformEstateMembers() {
+function parseBulkCsv(text: string): { email: string; role: MemberRole; unit_label: string }[] {
+  const lines = text.trim().split(/\r?\n/).filter(Boolean);
+  if (lines.length < 2) return [];
+  const headers = lines[0]!.split(",").map((h) => h.trim().toLowerCase());
+  const emailIdx = headers.findIndex((h) => h === "email");
+  const roleIdx = headers.findIndex((h) => h === "role");
+  const unitIdx = headers.findIndex((h) => h === "unit" || h === "unit_label");
+  if (emailIdx < 0) return [];
+  return lines.slice(1).map((line) => {
+    const cols = line.split(",").map((c) => c.trim());
+    const role = (cols[roleIdx] || "resident").toLowerCase() as MemberRole;
+    return {
+      email: cols[emailIdx]!.toLowerCase(),
+      role: role === "guard" ? "guard" : "resident",
+      unit_label: unitIdx >= 0 ? cols[unitIdx] || "—" : "—",
+    };
+  });
+}
+
+function PlatformEstateDetail() {
   const { estateId } = Route.useParams();
-  const { data: estates = [] } = usePlatformEstates();
-  const estate = estates.find((e) => e.id === estateId);
+  const [tab, setTab] = useState<Tab>("members");
+  const { data: estateDetail } = usePlatformEstate(estateId);
+  const estate = estateDetail;
+  const branding = parseEstateBranding(estate?.branding);
   const { data: members = [], isLoading, error } = usePlatformMembers(estateId);
+  const { data: invites = [] } = usePlatformInvites(estateId);
+  const { data: levies = [] } = usePlatformLevies(estateId);
   const updateMember = usePlatformUpdateMember(estateId);
   const addMember = usePlatformAddMember(estateId);
+  const bulkAdd = usePlatformBulkAddMembers(estateId);
   const appointManager = usePlatformAppointManager(estateId);
-  const setAdmin = usePlatformSetAdmin();
+  const updateEstate = usePlatformUpdateEstate();
+  const createInvite = usePlatformCreateInvite();
+  const revokeInvite = usePlatformRevokeInvite(estateId);
+  const upsertLevy = usePlatformUpsertLevy(estateId);
+  const deleteLevy = usePlatformDeleteLevy(estateId);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const [addEmail, setAddEmail] = useState("");
   const [addRole, setAddRole] = useState<MemberRole>("resident");
-  const [addUnit, setAddUnit] = useState("");
   const [managerEmail, setManagerEmail] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
+  const [brandForm, setBrandForm] = useState<EstateBranding>({});
+  const [levyName, setLevyName] = useState("");
+  const [levyAmount, setLevyAmount] = useState("");
 
   const flash = (text: string) => {
     setMsg(text);
-    setTimeout(() => setMsg(null), 4000);
+    setTimeout(() => setMsg(null), 5000);
   };
 
-  const onAdd = async () => {
+  const setStatus = async (status: EstateStatus) => {
     try {
-      await addMember.mutateAsync({ email: addEmail, role: addRole, unitLabel: addUnit });
-      setAddEmail("");
-      setAddUnit("");
-      flash("Member added.");
+      await updateEstate.mutateAsync({ estateId, status });
+      flash(`Estate marked ${status}.`);
     } catch (e) {
       flash((e as Error).message);
     }
   };
 
-  const onAppointManager = async () => {
+  const saveBranding = async () => {
     try {
-      await appointManager.mutateAsync({ email: managerEmail });
-      setManagerEmail("");
-      flash("Estate manager appointed.");
+      await updateEstate.mutateAsync({ estateId, branding: { ...branding, ...brandForm } });
+      flash("Branding saved. Members will see theme on next load.");
+      setBrandForm({});
     } catch (e) {
       flash((e as Error).message);
     }
   };
 
-  const onRoleChange = async (memberId: string, role: MemberRole) => {
-    try {
-      await updateMember.mutateAsync({ memberId, role });
-      flash("Role updated.");
-    } catch (e) {
-      flash((e as Error).message);
-    }
-  };
-
-  const onStatusToggle = async (memberId: string, current: string) => {
-    try {
-      await updateMember.mutateAsync({
-        memberId,
-        status: current === "active" ? "suspended" : "active",
-      });
-      flash(current === "active" ? "Member suspended." : "Member reactivated.");
-    } catch (e) {
-      flash((e as Error).message);
-    }
-  };
-
-  const onGrantPlatformAdmin = async (email: string | null) => {
-    if (!email) return;
-    if (!confirm(`Grant platform admin to ${email}?`)) return;
-    try {
-      await setAdmin.mutateAsync({ email, grant: true });
-      flash("Platform admin granted.");
-    } catch (e) {
-      flash((e as Error).message);
-    }
-  };
+  const tabs: { id: Tab; label: string }[] = [
+    { id: "members", label: "People" },
+    { id: "invites", label: "Invites" },
+    { id: "branding", label: "Whitelabel" },
+    { id: "lifecycle", label: "Lifecycle" },
+    { id: "finance", label: "Levies" },
+  ];
 
   return (
-    <AppShell
-      title={estate?.name ?? "Estate members"}
-      subtitle={estate ? `${estate.slug} · manage managers, guards, and residents` : estateId}
-      actions={
-        <Link to="/app/admin" className="text-sm text-gold hover:underline inline-flex items-center gap-1">
-          <ArrowLeft className="h-3.5 w-3.5" /> All estates
-        </Link>
-      }
+    <AdminShell
+      title={branding.display_name || estate?.name || "Estate"}
+      subtitle={estate?.slug}
+      breadcrumbs={[
+        { label: "Admin", to: "/app/admin" },
+        { label: "Estates", to: "/app/admin/estates" },
+        { label: estate?.name ?? "Detail" },
+      ]}
     >
-      {msg && <div className="mb-4 rounded-2xl bg-primary/10 p-3 text-sm hairline">{msg}</div>}
-      {error && <div className="mb-4 rounded-2xl bg-destructive/10 p-3 text-sm text-destructive">{(error as Error).message}</div>}
+      {msg && <div className="mb-4 rounded-xl bg-primary/10 p-3 text-sm hairline">{msg}</div>}
+      {error && <AdminCard className="mb-4 text-destructive">{(error as Error).message}</AdminCard>}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <div className="flex items-center gap-2">
-            <Crown className="h-5 w-5 text-gold" />
-            <h2 className="font-display text-xl">Appoint estate manager</h2>
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">User must already have signed up.</p>
-          <div className="mt-4 grid gap-3">
-            <div>
-              <Label>Email</Label>
-              <Input value={managerEmail} onChange={(e) => setManagerEmail(e.target.value)} placeholder="manager@example.com" />
-            </div>
-            <Button onClick={onAppointManager} disabled={!managerEmail.trim() || appointManager.isPending}>
-              Appoint manager
-            </Button>
-          </div>
-        </Card>
-
-        <Card>
-          <div className="flex items-center gap-2">
-            <UserPlus className="h-5 w-5 text-gold" />
-            <h2 className="font-display text-xl">Add member</h2>
-          </div>
-          <div className="mt-4 grid gap-3">
-            <div>
-              <Label>Email</Label>
-              <Input value={addEmail} onChange={(e) => setAddEmail(e.target.value)} placeholder="resident@example.com" />
-            </div>
-            <div>
-              <Label>Role</Label>
-              <select
-                value={addRole}
-                onChange={(e) => setAddRole(e.target.value as MemberRole)}
-                className="w-full rounded-xl border border-border bg-background/60 px-4 py-2.5 text-sm"
-              >
-                <option value="resident">Resident</option>
-                <option value="guard">Guard / Security</option>
-              </select>
-            </div>
-            <div>
-              <Label hint="Optional">Unit label</Label>
-              <Input value={addUnit} onChange={(e) => setAddUnit(e.target.value)} placeholder="Block A · 12" />
-            </div>
-            <Button onClick={onAdd} disabled={!addEmail.trim() || addMember.isPending}>
-              Add to estate
-            </Button>
-          </div>
-        </Card>
+      <div className="mb-6 flex flex-wrap gap-2">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setTab(t.id)}
+            className={
+              "rounded-full px-4 py-2 text-sm font-medium transition hairline " +
+              (tab === t.id ? "bg-gold-gradient text-primary-foreground" : "bg-card text-muted-foreground hover:text-foreground")
+            }
+          >
+            {t.label}
+          </button>
+        ))}
+        {estate?.status && estate.status !== "active" && (
+          <span className="ml-auto">
+            <Badge tone="danger">{estate.status}</Badge>
+          </span>
+        )}
       </div>
 
-      <Card className="mt-6">
-        <h2 className="font-display text-2xl">Members</h2>
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-sm">
+      {tab === "members" && (
+        <div className="space-y-6">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <AdminCard>
+              <div className="flex items-center gap-2">
+                <Crown className="h-5 w-5 text-gold" />
+                <h2 className="font-display text-xl">Appoint manager</h2>
+              </div>
+              <div className="mt-4 flex gap-2">
+                <Input value={managerEmail} onChange={(e) => setManagerEmail(e.target.value)} placeholder="email" className="flex-1" />
+                <Button
+                  onClick={() =>
+                    appointManager.mutateAsync({ email: managerEmail }).then(() => flash("Manager appointed.")).catch((e) => flash((e as Error).message))
+                  }
+                >
+                  Appoint
+                </Button>
+              </div>
+            </AdminCard>
+            <AdminCard>
+              <div className="flex items-center gap-2">
+                <UserPlus className="h-5 w-5 text-gold" />
+                <h2 className="font-display text-xl">Add member</h2>
+              </div>
+              <div className="mt-4 grid gap-2 sm:grid-cols-3">
+                <Input value={addEmail} onChange={(e) => setAddEmail(e.target.value)} placeholder="email" className="sm:col-span-2" />
+                <select
+                  className="rounded-xl border border-border bg-background/60 px-3 py-2 text-sm"
+                  value={addRole}
+                  onChange={(e) => setAddRole(e.target.value as MemberRole)}
+                >
+                  <option value="resident">Resident</option>
+                  <option value="guard">Guard</option>
+                </select>
+                <Button
+                  className="sm:col-span-3"
+                  onClick={() =>
+                    addMember.mutateAsync({ email: addEmail, role: addRole }).then(() => flash("Added.")).catch((e) => flash((e as Error).message))
+                  }
+                >
+                  Add
+                </Button>
+              </div>
+            </AdminCard>
+          </div>
+
+          <AdminCard>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-xl">Bulk import (CSV)</h2>
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".csv,text/csv"
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const text = await file.text();
+                  const rows = parseBulkCsv(text);
+                  if (!rows.length) {
+                    flash("CSV needs header: email,role,unit");
+                    return;
+                  }
+                  bulkAdd.mutateAsync(rows).then((r) => flash(`Added ${r.added}, skipped ${r.skipped}.`)).catch((err) => flash((err as Error).message));
+                  e.target.value = "";
+                }}
+              />
+              <Button variant="outline" onClick={() => fileRef.current?.click()}>
+                <Upload className="mr-2 h-4 w-4" />
+                Upload CSV
+              </Button>
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Format: <code className="text-gold">email,role,unit</code> — users must already have accounts.
+            </p>
+          </AdminCard>
+
+          <AdminCard>
+            <h2 className="font-display text-xl">Members ({members.length})</h2>
+            <AdminTable>
+              <thead>
+                <tr className="border-b border-border text-xs uppercase text-muted-foreground">
+                  <th className="px-4 py-3">User</th>
+                  <th className="px-4 py-3">Unit</th>
+                  <th className="px-4 py-3">Role</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {isLoading && (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-8">
+                      Loading…
+                    </td>
+                  </tr>
+                )}
+                {members.map((m) => (
+                  <tr key={m.member_id} className="border-b border-border/60">
+                    <td className="px-4 py-3">
+                      <div className="font-medium">{m.full_name ?? "—"}</div>
+                      <div className="text-xs text-muted-foreground">{m.email}</div>
+                    </td>
+                    <td className="px-4 py-3 text-sm">{m.unit_label ?? "—"}</td>
+                    <td className="px-4 py-3">
+                      <select
+                        value={m.role}
+                        onChange={(e) => updateMember.mutate({ memberId: m.member_id, role: e.target.value as MemberRole })}
+                        className="rounded-lg border border-border bg-background/60 px-2 py-1 text-xs capitalize"
+                      >
+                        {ROLES.map((r) => (
+                          <option key={r} value={r}>
+                            {r}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge tone={m.status === "active" ? "success" : "danger"}>{m.status}</Badge>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap gap-1">
+                        <Button
+                          variant="outline"
+                          className="!px-2 !py-1 !text-xs"
+                          onClick={() =>
+                            updateMember.mutate({
+                              memberId: m.member_id,
+                              status: m.status === "active" ? "suspended" : "active",
+                            })
+                          }
+                        >
+                          {m.status === "active" ? "Suspend" : "Activate"}
+                        </Button>
+                        {m.user_id && (
+                          <Link to="/app/admin/users/$userId" params={{ userId: m.user_id }} className="text-xs text-gold hover:underline self-center px-2">
+                            Profile
+                          </Link>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </AdminTable>
+          </AdminCard>
+        </div>
+      )}
+
+      {tab === "invites" && (
+        <AdminCard>
+          <h2 className="font-display text-xl">Invite codes</h2>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Input value={inviteCode} onChange={(e) => setInviteCode(e.target.value.toUpperCase())} placeholder="VH-9421" className="max-w-xs" />
+            <Button
+              onClick={() =>
+                createInvite.mutateAsync({ estateId, code: inviteCode, role: "resident" }).then(() => {
+                  setInviteCode("");
+                  flash("Invite created.");
+                })
+              }
+            >
+              Create resident invite
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() =>
+                createInvite.mutateAsync({ estateId, code: inviteCode || `G-${Date.now().toString(36).slice(-4).toUpperCase()}`, role: "guard" }).then(() =>
+                  flash("Guard invite created."),
+                )
+              }
+            >
+              Create guard invite
+            </Button>
+          </div>
+          <ul className="mt-6 space-y-2">
+            {invites.map((inv) => (
+              <li key={inv.id} className="flex items-center gap-3 rounded-xl bg-background/50 px-4 py-3 hairline">
+                <span className="font-mono text-gold">{inv.code}</span>
+                <Badge tone="muted">{inv.role}</Badge>
+                <span className="text-sm text-muted-foreground">
+                  {inv.uses_count}/{inv.max_uses} uses
+                </span>
+                <Button variant="ghost" className="!ml-auto !px-2 !py-1 !text-xs" onClick={() => revokeInvite.mutateAsync(inv.id).then(() => flash("Revoked."))}>
+                  <Trash2 className="h-3 w-3" />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </AdminCard>
+      )}
+
+      {tab === "branding" && (
+        <AdminCard className="max-w-2xl">
+          <div className="flex items-center gap-2">
+            <Palette className="h-5 w-5 text-gold" />
+            <h2 className="font-display text-xl">Whitelabel branding</h2>
+          </div>
+          <p className="mt-2 text-sm text-muted-foreground">Theme applies to residents, guards, and managers in this estate.</p>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            {(
+              [
+                ["display_name", "Display name", branding.display_name],
+                ["logo_url", "Logo URL", branding.logo_url],
+                ["primary_color", "Primary (#hex)", branding.primary_color],
+                ["accent_color", "Accent (#hex)", branding.accent_color],
+                ["custom_domain", "Custom domain", branding.custom_domain],
+                ["support_email", "Support email", branding.support_email],
+                ["support_phone", "Support phone", branding.support_phone],
+                ["welcome_tagline", "Welcome tagline", branding.welcome_tagline],
+              ] as const
+            ).map(([key, label, defaultVal]) => (
+              <div key={key}>
+                <Label>{label}</Label>
+                <Input
+                  defaultValue={defaultVal ?? ""}
+                  onChange={(e) => setBrandForm((f) => ({ ...f, [key]: e.target.value || undefined }))}
+                  placeholder={key.includes("color") ? "#C9A227" : ""}
+                />
+              </div>
+            ))}
+            <label className="flex items-center gap-2 text-sm sm:col-span-2">
+              <input
+                type="checkbox"
+                defaultChecked={branding.hide_powered_by}
+                onChange={(e) => setBrandForm((f) => ({ ...f, hide_powered_by: e.target.checked }))}
+              />
+              Hide &quot;Powered by ThumbIt&quot; in app footer
+            </label>
+          </div>
+          <Button className="mt-6" onClick={saveBranding}>
+            Save branding
+          </Button>
+        </AdminCard>
+      )}
+
+      {tab === "lifecycle" && (
+        <AdminCard className="max-w-lg">
+          <h2 className="font-display text-xl">Estate lifecycle</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Active estates accept gate traffic. Suspended blocks new activity. Archived is read-only retention.
+          </p>
+          <div className="mt-4 grid gap-4">
+            <div>
+              <Label>Name</Label>
+              <Input
+                defaultValue={estate?.name}
+                onBlur={(e) => {
+                  const v = e.target.value.trim();
+                  if (v && v !== estate?.name) updateEstate.mutateAsync({ estateId, name: v }).then(() => flash("Updated."));
+                }}
+              />
+            </div>
+            <div>
+              <Label>City</Label>
+              <Input
+                defaultValue={estate?.city ?? ""}
+                onBlur={(e) => updateEstate.mutateAsync({ estateId, city: e.target.value }).then(() => flash("Updated."))}
+              />
+            </div>
+            <div className="flex flex-wrap gap-2 pt-2">
+              <Button variant="outline" onClick={() => setStatus("active")}>
+                Set active
+              </Button>
+              <Button variant="outline" onClick={() => setStatus("suspended")}>
+                Suspend
+              </Button>
+              <Button variant="danger" onClick={() => confirm("Archive this estate?") && setStatus("archived")}>
+                Archive
+              </Button>
+            </div>
+          </div>
+        </AdminCard>
+      )}
+
+      {tab === "finance" && (
+        <AdminCard>
+          <div className="flex items-center gap-2">
+            <Wallet className="h-5 w-5 text-gold" />
+            <h2 className="font-display text-xl">Levies & compliance</h2>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Input value={levyName} onChange={(e) => setLevyName(e.target.value)} placeholder="Levy name" className="max-w-xs" />
+            <Input value={levyAmount} onChange={(e) => setLevyAmount(e.target.value)} placeholder="Amount (NGN)" type="number" className="max-w-[140px]" />
+            <Button
+              onClick={() => {
+                const amount = Number(levyAmount);
+                if (!levyName || !amount) return flash("Name and amount required.");
+                upsertLevy.mutateAsync({ name: levyName, amount }).then(() => {
+                  setLevyName("");
+                  setLevyAmount("");
+                  flash("Levy created.");
+                });
+              }}
+            >
+              Add levy
+            </Button>
+          </div>
+          <AdminTable>
             <thead>
-              <tr className="border-b border-border text-xs uppercase tracking-wider text-muted-foreground">
-                <th className="pb-3 pr-4">Name</th>
-                <th className="pb-3 pr-4">Email</th>
-                <th className="pb-3 pr-4">Role</th>
-                <th className="pb-3 pr-4">Unit</th>
-                <th className="pb-3 pr-4">Status</th>
-                <th className="pb-3">Actions</th>
+              <tr className="border-b border-border text-xs uppercase text-muted-foreground">
+                <th className="px-4 py-3">Name</th>
+                <th className="px-4 py-3">Amount</th>
+                <th className="px-4 py-3">Collected</th>
+                <th className="px-4 py-3">Payments</th>
+                <th className="px-4 py-3" />
               </tr>
             </thead>
             <tbody>
-              {isLoading && (
-                <tr>
-                  <td colSpan={6} className="py-6 text-muted-foreground">
-                    Loading…
-                  </td>
-                </tr>
-              )}
-              {!isLoading && members.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="py-6 text-muted-foreground">
-                    No members in this estate.
-                  </td>
-                </tr>
-              )}
-              {members.map((m) => (
-                <tr key={m.member_id} className="border-b border-border/60">
-                  <td className="py-3 pr-4 font-medium">{m.full_name ?? "—"}</td>
-                  <td className="py-3 pr-4 text-muted-foreground">{m.email ?? "—"}</td>
-                  <td className="py-3 pr-4">
-                    <select
-                      value={m.role}
-                      onChange={(e) => onRoleChange(m.member_id, e.target.value as MemberRole)}
-                      disabled={updateMember.isPending}
-                      className="rounded-lg border border-border bg-background/60 px-2 py-1 text-xs capitalize"
-                    >
-                      {ROLES.map((r) => (
-                        <option key={r} value={r}>
-                          {r}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="py-3 pr-4 text-muted-foreground">{m.unit_label ?? "—"}</td>
-                  <td className="py-3 pr-4">
-                    <Badge tone={m.status === "active" ? "success" : "danger"}>{m.status}</Badge>
-                  </td>
-                  <td className="py-3">
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        variant="outline"
-                        className="!px-3 !py-1 text-xs"
-                        onClick={() => onStatusToggle(m.member_id, m.status)}
-                        disabled={updateMember.isPending}
-                      >
-                        {m.status === "active" ? "Suspend" : "Activate"}
-                      </Button>
-                      {m.email && (
-                        <Button
-                          variant="ghost"
-                          className="!px-3 !py-1 text-xs"
-                          onClick={() => onGrantPlatformAdmin(m.email)}
-                          disabled={setAdmin.isPending}
-                        >
-                          Make platform admin
-                        </Button>
-                      )}
-                    </div>
+              {levies.map((l) => (
+                <tr key={l.id} className="border-b border-border/60">
+                  <td className="px-4 py-3">{l.name}</td>
+                  <td className="px-4 py-3">{formatNaira(l.amount)}</td>
+                  <td className="px-4 py-3">{formatNaira(l.collected)}</td>
+                  <td className="px-4 py-3">{l.payment_count}</td>
+                  <td className="px-4 py-3">
+                    <Button variant="ghost" className="!px-2" onClick={() => deleteLevy.mutateAsync(l.id).then(() => flash("Deleted."))}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
                   </td>
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
-      </Card>
-    </AppShell>
+          </AdminTable>
+        </AdminCard>
+      )}
+    </AdminShell>
   );
 }

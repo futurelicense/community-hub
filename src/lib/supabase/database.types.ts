@@ -16,16 +16,222 @@ export type Profile = {
   created_at: string;
 };
 
+export type EstateStatus = "active" | "suspended" | "archived";
+
 export type PlatformEstateRow = {
   id: string;
   name: string;
   slug: string;
   city: string | null;
   address: string | null;
+  status?: EstateStatus | string;
   created_at: string;
   member_count: number;
   manager_count: number;
   resident_count: number;
+};
+
+export type EstateBranding = {
+  display_name?: string;
+  logo_url?: string;
+  favicon_url?: string;
+  primary_color?: string;
+  accent_color?: string;
+  custom_domain?: string;
+  support_email?: string;
+  support_phone?: string;
+  welcome_tagline?: string;
+  hide_powered_by?: boolean;
+};
+
+export type PlatformOverviewStats = {
+  estates_total: number;
+  estates_active: number;
+  estates_suspended?: number;
+  members_active: number;
+  residents: number;
+  guards: number;
+  managers: number;
+  open_incidents: number;
+  entries_24h: number;
+  txn_volume_30d: number;
+  levy_collected_30d?: number;
+  open_tickets?: number;
+  paystack_topups_24h?: number;
+  audit_24h?: number;
+  platform_admins: number;
+};
+
+export type PlatformLevyRow = {
+  id: string;
+  estate_id: string;
+  name: string;
+  amount: number;
+  due_at: string | null;
+  period: string | null;
+  created_at: string;
+  payment_count: number;
+  collected: number;
+};
+
+export type PlatformPaystackRow = {
+  reference: string;
+  amount: number;
+  created_at: string;
+  member_id: string;
+  member_name: string | null;
+  member_email: string | null;
+  estate_name: string;
+  estate_id: string;
+};
+
+export type PlatformSupportTicketRow = {
+  id: string;
+  subject: string;
+  description: string;
+  status: "open" | "in_progress" | "resolved";
+  priority: "low" | "normal" | "high";
+  created_at: string;
+  resolved_at: string | null;
+  estate_id: string | null;
+  estate_name: string | null;
+  user_id: string | null;
+  user_name: string | null;
+  user_email: string | null;
+};
+
+export type PlatformEstateDetail = PlatformEstateRow & {
+  branding?: EstateBranding;
+  layout?: Record<string, unknown>;
+  security_rules?: Record<string, unknown>;
+  levy_config?: Record<string, unknown>;
+};
+
+export type PlatformMemberLedger = {
+  balance: number;
+  currency: string;
+  transactions: { id: string; label: string; amount: number; kind: TxnKind; at: string }[];
+};
+
+export type BulkAddMembersResult = {
+  added: number;
+  skipped: number;
+  errors: { email?: string; error: string }[];
+};
+
+export type PlatformActivityRow = {
+  kind: string;
+  id: string;
+  estate_id: string;
+  estate_name: string;
+  title: string;
+  detail: string;
+  at: string;
+};
+
+export type PlatformUserRow = {
+  user_id: string;
+  full_name: string | null;
+  phone: string | null;
+  email: string | null;
+  is_platform_admin: boolean;
+  created_at: string;
+  membership_count: number;
+};
+
+export type PlatformUserDetail = {
+  user: {
+    id: string;
+    full_name: string | null;
+    phone: string | null;
+    is_platform_admin: boolean;
+    created_at: string;
+    email: string | null;
+  };
+  memberships: {
+    member_id: string;
+    estate_id: string;
+    estate_name: string;
+    slug: string;
+    role: MemberRole;
+    status: string;
+    unit_label: string | null;
+    created_at: string;
+    wallet_balance: number | null;
+  }[];
+};
+
+export type PlatformIncidentRow = {
+  id: string;
+  estate_id: string;
+  estate_name: string;
+  incident_type: IncidentType;
+  severity: string;
+  title: string;
+  description: string | null;
+  location: string | null;
+  status: IncidentStatus;
+  created_at: string;
+  reported_by_name: string | null;
+};
+
+export type PlatformEntryRow = {
+  id: string;
+  estate_id: string;
+  estate_name: string;
+  who: string;
+  entry_type: EntryType;
+  unit_label: string | null;
+  direction: EntryDirection;
+  code: string | null;
+  at: string;
+};
+
+export type PlatformTransactionRow = {
+  id: string;
+  label: string;
+  amount: number;
+  kind: TxnKind;
+  at: string;
+  member_id: string;
+  estate_id: string;
+  estate_name: string;
+  member_name: string | null;
+  member_email: string | null;
+};
+
+export type PlatformInviteRow = {
+  id: string;
+  estate_id: string;
+  estate_name: string;
+  slug: string;
+  code: string;
+  role: MemberRole;
+  max_uses: number;
+  uses_count: number;
+  expires_at: string | null;
+  created_at: string;
+};
+
+export type PlatformAdminRow = {
+  user_id: string;
+  full_name: string | null;
+  phone: string | null;
+  email: string | null;
+  created_at: string;
+};
+
+export type PlatformAuditRow = {
+  id: string;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  estate_id: string | null;
+  estate_name?: string | null;
+  meta: Record<string, unknown>;
+  created_at: string;
+  actor_name: string | null;
+  actor_email: string | null;
 };
 
 export type PlatformMemberRow = {
@@ -50,6 +256,8 @@ export type Estate = {
   layout: Record<string, unknown>;
   security_rules: Record<string, unknown>;
   levy_config: Record<string, unknown>;
+  branding?: EstateBranding;
+  status?: EstateStatus;
   created_at: string;
 };
 
@@ -242,6 +450,43 @@ export type Database = {
         Returns: Json;
       };
       platform_set_admin: { Args: { p_email: string; p_grant?: boolean }; Returns: Json };
+      platform_overview_stats: { Args: Record<string, never>; Returns: Json };
+      platform_recent_activity: { Args: { p_limit?: number }; Returns: Json };
+      platform_search_users: { Args: { p_query: string; p_limit?: number }; Returns: Json };
+      platform_get_user: { Args: { p_user_id: string }; Returns: Json };
+      platform_list_incidents: { Args: { p_status?: IncidentStatus; p_limit?: number }; Returns: Json };
+      platform_list_entry_logs: {
+        Args: { p_query?: string; p_estate_id?: string; p_limit?: number };
+        Returns: Json;
+      };
+      platform_list_transactions: { Args: { p_estate_id?: string; p_limit?: number }; Returns: Json };
+      platform_create_estate: {
+        Args: { p_name: string; p_slug: string; p_city?: string; p_address?: string | null };
+        Returns: Json;
+      };
+      platform_update_estate: {
+        Args: { p_estate_id: string; p_name?: string; p_city?: string; p_address?: string };
+        Returns: Json;
+      };
+      platform_set_estate_status: {
+        Args: { p_estate_id: string; p_status: EstateStatus };
+        Returns: Json;
+      };
+      platform_list_invites: { Args: { p_estate_id?: string }; Returns: Json };
+      platform_create_invite: {
+        Args: {
+          p_estate_id: string;
+          p_code: string;
+          p_role?: MemberRole;
+          p_max_uses?: number;
+          p_expires_days?: number | null;
+        };
+        Returns: Json;
+      };
+      platform_list_admins: { Args: Record<string, never>; Returns: Json };
+      platform_list_audit: { Args: { p_limit?: number }; Returns: Json };
+      platform_wallet_adjust: { Args: { p_member_id: string; p_amount: number; p_reason: string }; Returns: Json };
+      platform_acknowledge_incident: { Args: { p_incident_id: string }; Returns: undefined };
       create_estate_invite: {
         Args: { p_code: string; p_role?: MemberRole; p_max_uses?: number; p_expires_days?: number | null };
         Returns: string;

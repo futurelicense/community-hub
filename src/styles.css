@@ -122,3 +122,19 @@
     background-size: 22px 22px;
   }
 }
+
+@keyframes scanline {
+  0%,
+  100% {
+    top: 18%;
+    opacity: 0.35;
+  }
+  50% {
+    top: 82%;
+    opacity: 1;
+  }
+}
+
+.scanline {
+  animation: scanline 2.4s ease-in-out infinite;
+}

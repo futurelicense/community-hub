@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { EstateBrandingEffect } from "@/components/EstateBrandingEffect";
 import {
   Outlet,
   Link,
@@ -115,6 +116,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        <EstateBrandingEffect />
         <Outlet />
       </AuthProvider>
     </QueryClientProvider>

@@ -79,6 +79,9 @@ These are product vision on `/`, not broken app routes.
 1. `20250523000000_initial_schema.sql`
 2. `20250523100000_incidents_wallet_send_paystack.sql`
 3. `20250523120000_complaints_invites_delivery.sql`
+4. `20250523140000_verify_visitor_estate_scope.sql`
+5. `20250523150000_platform_admin.sql`
+6. `20250523160000_platform_admin_console.sql`
 
 ---
 

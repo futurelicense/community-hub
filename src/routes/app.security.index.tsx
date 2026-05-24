@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 import { AppShell, Card, Button, Input, Label, Badge } from "@/components/AppShell";
-import { QrScanner } from "@/components/QrScanner";
+import { GateScannerPanel, type VerifyResult } from "@/components/GateScannerPanel";
 import { timeAgo } from "@/lib/format";
-import { ScanLine, Check, X, AlertTriangle, LogIn, LogOut, ShieldAlert } from "lucide-react";
+import { AlertTriangle, LogIn, LogOut, ShieldAlert, Truck } from "lucide-react";
 import { requireRole } from "@/lib/guards";
 import { useVerifyVisitor } from "@/hooks/useVisitors";
 import { useEntries } from "@/hooks/useEntries";
@@ -14,7 +14,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
 import { useAuth } from "@/contexts/AuthContext";
 import { parseVisitorQrPayload } from "@/lib/visitor-qr";
-import { Truck } from "lucide-react";
 
 export const Route = createFileRoute("/app/security/")({
   beforeLoad: () => requireRole("guard", "manager"),
@@ -28,12 +27,7 @@ function Security() {
   const verifyMutation = useVerifyVisitor();
   const reportIncident = useReportIncident();
   const acknowledgeIncident = useAcknowledgeIncident();
-  const [scanCode, setScanCode] = useState("");
-  const [result, setResult] = useState<{
-    status: "ok" | "denied";
-    message: string;
-    visitor?: { name: string; host_unit?: string };
-  } | null>(null);
+  const [result, setResult] = useState<VerifyResult | null>(null);
   const [incidentOpen, setIncidentOpen] = useState(false);
   const [incidentDesc, setIncidentDesc] = useState("");
   const [incidentLocation, setIncidentLocation] = useState("Gate 1");
@@ -41,12 +35,13 @@ function Security() {
   const [deliveryOpen, setDeliveryOpen] = useState(false);
   const [deliveryWho, setDeliveryWho] = useState("");
   const [deliveryUnit, setDeliveryUnit] = useState("");
-  const { membership, estate } = useAuth();
+  const { membership, estate, role } = useAuth();
   const qc = useQueryClient();
 
   const openIncidents = incidents.filter((i) => i.status === "open");
-  const [cameraOn, setCameraOn] = useState(true);
-  const [scanPaused, setScanPaused] = useState(false);
+  const pendingCodes = visitors
+    .filter((v) => v.status !== "exited")
+    .map((v) => ({ id: v.id, code: v.code, name: v.name }));
 
   const runVerify = useCallback(
     async (rawCode: string) => {
@@ -54,43 +49,32 @@ function Security() {
       if (!code) {
         setResult({
           status: "denied",
-          message: "Could not read a 6-character code. Enter it manually or rescan the QR.",
+          message: "Could not read a valid 6-character gate code.",
         });
         return;
       }
-      setScanCode(code);
       try {
         const data = await verifyMutation.mutateAsync(code);
         setResult({
           status: data.status === "ok" ? "ok" : "denied",
           message: data.message,
           visitor: data.visitor as { name: string; host_unit?: string } | undefined,
+          code,
         });
-        if (data.status === "ok") {
-          setScanCode("");
-          setScanPaused(true);
-          setTimeout(() => setScanPaused(false), 2500);
-        }
       } catch (e) {
-        setResult({ status: "denied", message: (e as Error).message });
+        setResult({ status: "denied", message: (e as Error).message, code });
       }
     },
     [verifyMutation],
   );
 
-  const verify = () => runVerify(scanCode);
-
-  const onQrScanned = useCallback(
-    (code: string) => {
-      void runVerify(code);
-    },
-    [runVerify],
-  );
-
   const onScanRejected = useCallback((raw: string) => {
+    const partial = parseVisitorQrPayload(raw);
     setResult({
       status: "denied",
-      message: `QR read "${raw.slice(0, 40)}${raw.length > 40 ? "…" : ""}" but no valid 6-character gate code found. Enter the code manually.`,
+      message: partial
+        ? `Read "${partial}" but verification failed — try again or use manual entry.`
+        : "QR not recognized. Point at the visitor's gate QR or enter the 6-character code manually.",
     });
   }, []);
 
@@ -150,113 +134,48 @@ function Security() {
   };
 
   return (
-    <AppShell
-      title="Security dashboard"
-      subtitle={
-        estate?.name
-          ? `Scanning for ${estate.name} · codes from other estates will not verify`
-          : "Scan visitor codes and log gate activity."
-      }
-    >
-      {estate && (
-        <div className="mb-4 rounded-2xl bg-card/60 p-3 text-sm hairline">
-          <span className="text-muted-foreground">Active estate:</span>{" "}
-          <span className="font-medium">{estate.name}</span>
-          <span className="text-muted-foreground"> · slug </span>
-          <span className="font-mono text-gold">{estate.slug}</span>
-        </div>
-      )}
+    <AppShell title="Gate control" subtitle={estate?.name ? `${estate.name} · security checkpoint` : "Security checkpoint"}>
       {actionMsg && (
         <div className="mb-4 rounded-2xl bg-primary/10 p-4 text-sm hairline border-primary/30">{actionMsg}</div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
-        <Card>
-          <div className="flex items-center gap-2">
-            <ScanLine className="h-5 w-5 text-gold" />
-            <h2 className="font-display text-2xl">Scanner</h2>
-          </div>
+      {!membership && (
+        <div className="mb-4 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
+          No active estate membership. Complete guard onboarding and join the same estate as residents before scanning.
+        </div>
+      )}
 
-          <div className="mt-5">
-            {cameraOn ? (
-              <QrScanner
-                onCode={onQrScanned}
-                onScanRejected={onScanRejected}
-                paused={scanPaused}
-                className="aspect-square min-h-[300px]"
-              />
-            ) : (
-              <div className="grid aspect-square place-items-center rounded-2xl border border-dashed border-border bg-background/50 text-sm text-muted-foreground">
-                Camera off · use manual code entry below
-              </div>
-            )}
-            <div className="mt-2 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setCameraOn((v) => !v)}
-                className="text-xs text-gold hover:underline"
-              >
-                {cameraOn ? "Turn camera off" : "Turn camera on"}
-              </button>
-            </div>
-          </div>
+      {membership && role && role !== "guard" && role !== "manager" && (
+        <div className="mb-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-200">
+          Your account is a <strong className="capitalize">{role}</strong>, not security staff. Visitor verify may be denied — use a guard or manager account.
+        </div>
+      )}
 
-          <div className="mt-5">
-            <div className="text-xs uppercase tracking-wider text-muted-foreground">Enter code manually</div>
-            <div className="mt-2 flex gap-2">
-              <Input
-                placeholder="6-character code"
-                value={scanCode}
-                onChange={(e) => setScanCode(e.target.value.toUpperCase())}
-                className="font-mono tracking-[0.3em] uppercase"
-                onKeyDown={(e) => e.key === "Enter" && verify()}
-              />
-              <Button onClick={verify} disabled={verifyMutation.isPending}>
-                {verifyMutation.isPending ? "…" : "Verify"}
-              </Button>
-            </div>
-          </div>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+        <div className="space-y-4">
+          <GateScannerPanel
+            estate={estate}
+            pendingCodes={pendingCodes}
+            verifying={verifyMutation.isPending}
+            result={result}
+            onScan={runVerify}
+            onScanRejected={onScanRejected}
+            onVerifyManual={runVerify}
+            onClearResult={() => setResult(null)}
+          />
 
-          {result && (
-            <div
-              className={
-                "mt-5 rounded-2xl p-4 hairline " +
-                (result.status === "ok" ? "bg-success/10 border-success/30" : "bg-destructive/10 border-destructive/30")
-              }
-            >
-              <div className="flex items-start gap-3">
-                <div
-                  className={
-                    "grid h-9 w-9 place-items-center rounded-lg " +
-                    (result.status === "ok" ? "bg-success/20 text-success" : "bg-destructive/20 text-destructive")
-                  }
-                >
-                  {result.status === "ok" ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />}
-                </div>
-                <div className="flex-1">
-                  <div className="text-sm font-medium">{result.message}</div>
-                  {result.visitor && (
-                    <div className="mt-1 text-xs text-muted-foreground">
-                      {result.visitor.name} · Host {result.visitor.host_unit ?? "—"}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="mt-5 grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             <Button variant="outline" onClick={() => setIncidentOpen(true)}>
-              <AlertTriangle className="h-4 w-4" /> Report incident
+              <AlertTriangle className="h-4 w-4" /> Incident
             </Button>
             <Button variant="danger" onClick={triggerPanic} disabled={reportIncident.isPending}>
-              <AlertTriangle className="h-4 w-4" /> Panic alert
+              <AlertTriangle className="h-4 w-4" /> Panic
             </Button>
-            <Button variant="outline" className="col-span-2" onClick={() => setDeliveryOpen(true)}>
-              <Truck className="h-4 w-4" /> Log delivery / rider entry
+            <Button variant="outline" className="col-span-2 sm:col-span-1" onClick={() => setDeliveryOpen(true)}>
+              <Truck className="h-4 w-4" /> Delivery
             </Button>
           </div>
-        </Card>
+        </div>
 
         <div className="space-y-6">
           <Card>
@@ -266,29 +185,33 @@ function Security() {
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-success" /> Live
               </Badge>
             </div>
-            <ul className="mt-5 max-h-80 space-y-2 overflow-y-auto">
-              {entries.map((e) => (
-                <li key={e.id} className="flex items-center gap-3 rounded-xl bg-background/50 p-3 hairline">
-                  <div
-                    className={
-                      "grid h-10 w-10 place-items-center rounded-lg " +
-                      (e.direction === "in" ? "bg-success/15 text-success" : "bg-muted text-muted-foreground")
-                    }
-                  >
-                    {e.direction === "in" ? <LogIn className="h-4 w-4" /> : <LogOut className="h-4 w-4" />}
-                  </div>
-                  <div className="flex-1">
-                    <div className="text-sm">{e.who}</div>
-                    <div className="text-xs text-muted-foreground capitalize">
-                      {e.entry_type} · {e.unit}
+            <ul className="mt-5 max-h-[min(50vh,420px)] space-y-2 overflow-y-auto">
+              {entries.length === 0 ? (
+                <li className="py-8 text-center text-sm text-muted-foreground">No entries yet today.</li>
+              ) : (
+                entries.map((e) => (
+                  <li key={e.id} className="flex items-center gap-3 rounded-xl bg-background/50 p-3 hairline">
+                    <div
+                      className={
+                        "grid h-10 w-10 place-items-center rounded-lg " +
+                        (e.direction === "in" ? "bg-success/15 text-success" : "bg-muted text-muted-foreground")
+                      }
+                    >
+                      {e.direction === "in" ? <LogIn className="h-4 w-4" /> : <LogOut className="h-4 w-4" />}
                     </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-xs text-muted-foreground">{timeAgo(e.at)}</div>
-                    {e.code && <div className="font-mono text-xs text-gold/80">{e.code}</div>}
-                  </div>
-                </li>
-              ))}
+                    <div className="flex-1 min-w-0">
+                      <div className="truncate text-sm font-medium">{e.who}</div>
+                      <div className="text-xs text-muted-foreground capitalize">
+                        {e.entry_type} · {e.unit}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="text-xs text-muted-foreground">{timeAgo(e.at)}</div>
+                      {e.code && <div className="font-mono text-xs text-gold/80">{e.code}</div>}
+                    </div>
+                  </li>
+                ))
+              )}
             </ul>
           </Card>
 
@@ -337,25 +260,6 @@ function Security() {
         </div>
       </div>
 
-      {visitors.length > 0 && (
-        <Card className="mt-6">
-          <div className="text-xs uppercase tracking-wider text-muted-foreground">Quick test · click a code to verify</div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {visitors
-              .filter((v) => v.status !== "exited")
-              .map((v) => (
-                <button
-                  key={v.id}
-                  onClick={() => setScanCode(v.code)}
-                  className="rounded-full bg-background/60 px-3 py-1.5 font-mono text-xs tracking-[0.3em] text-gold hairline hover:bg-card"
-                >
-                  {v.code}
-                </button>
-              ))}
-          </div>
-        </Card>
-      )}
-
       {deliveryOpen && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-background/70 backdrop-blur-sm p-4" onClick={() => setDeliveryOpen(false)}>
           <Card className="w-full max-w-md">
@@ -386,7 +290,7 @@ function Security() {
 
       {incidentOpen && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-background/70 backdrop-blur-sm p-4" onClick={() => setIncidentOpen(false)}>
-          <Card className="w-full max-w-md" >
+          <Card className="w-full max-w-md">
             <div onClick={(e) => e.stopPropagation()}>
               <h3 className="font-display text-2xl">Report incident</h3>
               <p className="mt-1 text-sm text-muted-foreground">Describe what happened. Guards and managers will see this immediately.</p>
@@ -401,7 +305,7 @@ function Security() {
                     value={incidentDesc}
                     onChange={(e) => setIncidentDesc(e.target.value)}
                     rows={4}
-                    placeholder="e.g. Unknown vehicle at main gate, resident assistance needed…"
+                    placeholder="e.g. Unknown vehicle at main gate…"
                     className="w-full rounded-xl border border-border bg-background/60 px-4 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
                   />
                 </div>
