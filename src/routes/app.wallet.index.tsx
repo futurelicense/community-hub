@@ -23,7 +23,8 @@ export const Route = createFileRoute("/app/wallet/")({
 });
 
 function WalletPage() {
-  const { membership, estate, user } = useAuth();
+  const { membership, estate, user, role } = useAuth();
+  const isResident = role === "resident";
   const { data: wallet, isLoading } = useWallet();
   const { levies, paidLevyIds } = useLevies();
   const { data: members = [] } = useEstateMembers();
@@ -112,11 +113,11 @@ function WalletPage() {
 
   return (
     <AppShell
-      title="Wallet & levies"
-      subtitle="Fund your wallet, pay estate levies, and view receipts."
+      title="Wallet"
+      subtitle={isResident ? undefined : "Fund your wallet, pay estate levies, and view receipts."}
       actions={
-        <Button onClick={() => setTopupOpen(true)}>
-          <Plus className="h-4 w-4" /> Fund wallet
+        <Button className={isResident ? "!h-10 !rounded-xl !px-3" : ""} onClick={() => setTopupOpen(true)}>
+          <Plus className="h-4 w-4" /> {isResident ? "" : "Fund wallet"}
         </Button>
       }
     >
@@ -124,25 +125,25 @@ function WalletPage() {
         <div className="mb-4 rounded-2xl bg-success/10 p-4 text-sm hairline border-success/30">{successMsg}</div>
       )}
 
-      <Card className="!p-8 relative overflow-hidden">
+      <Card className={(isResident ? "!p-5 " : "!p-8 ") + "relative overflow-hidden"} compact={isResident}>
         <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
-        <div className="relative flex flex-wrap items-end justify-between gap-6">
+        <div className={"relative " + (isResident ? "space-y-4" : "flex flex-wrap items-end justify-between gap-6")}>
           <div>
             <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-gold">
-              <WalletIcon className="h-3.5 w-3.5" /> Resident wallet
+              <WalletIcon className="h-3.5 w-3.5" /> Balance
             </div>
-            <div className="mt-2 font-display text-5xl text-gold-gradient">
+            <div className={"mt-2 font-display text-gold-gradient " + (isResident ? "text-4xl" : "text-5xl")}>
               {isLoading ? "…" : formatNaira(balance)}
             </div>
             <div className="mt-1 text-xs text-muted-foreground">
-              Available · {estate?.name ?? "Estate"} · {membership?.unit_label ?? "—"}
+              {estate?.name ?? "Estate"} · Unit {membership?.unit_label ?? "—"}
             </div>
           </div>
           <div className="flex gap-2">
-            <Button onClick={() => setTopupOpen(true)}>
+            <Button className="flex-1" onClick={() => setTopupOpen(true)}>
               <Plus className="h-4 w-4" /> Top up
             </Button>
-            <Button variant="outline" onClick={() => setSendOpen(true)}>
+            <Button variant="outline" className="flex-1" onClick={() => setSendOpen(true)}>
               <ArrowUpRight className="h-4 w-4" /> Send
             </Button>
           </div>
@@ -151,7 +152,7 @@ function WalletPage() {
 
       {payError && <p className="mt-4 text-sm text-destructive">{payError}</p>}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+      <div className={"mt-6 grid gap-4 " + (isResident ? "" : "lg:grid-cols-[1.2fr_1fr]")}>
         <Card>
           <div className="mb-5 flex items-center justify-between">
             <h2 className="font-display text-2xl">Outstanding levies</h2>

@@ -3,12 +3,12 @@ import { useState } from "react";
 import { AppShell, Card, Button, Input, Label, Badge } from "@/components/AppShell";
 import { formatNaira, timeAgo } from "@/lib/format";
 import { Wrench, Star, Clock, MapPin, X, Check, Zap } from "lucide-react";
-import { requireMembership } from "@/lib/guards";
+import { requireEstateModule } from "@/lib/guards";
 import { useArtisans, useBookings, useCreateBooking } from "@/hooks/useArtisans";
 import type { Artisan } from "@/lib/supabase/database.types";
 
 export const Route = createFileRoute("/app/artisans/")({
-  beforeLoad: () => requireMembership(),
+  beforeLoad: () => requireEstateModule("artisans"),
   component: ArtisansPage,
 });
 

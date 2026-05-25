@@ -1,4 +1,4 @@
-import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
+import { Link, useRouterState, useNavigate, useCanGoBack, useRouter } from "@tanstack/react-router";
 import {
   KeyRound,
   LayoutDashboard,
@@ -16,11 +16,16 @@ import {
   Megaphone,
   Package,
   Shield,
+  ChevronLeft,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useEstateModules } from "@/hooks/useEstateModules";
+import { isModuleEnabled } from "@/lib/estate-modules";
 import { roleMeta, type AppPersona, type Role } from "@/lib/role";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLogout } from "@/hooks/useLogout";
 import { parseEstateBranding } from "@/lib/estate-branding";
+import { ResidentTabBar } from "@/components/resident/ResidentTabBar";
 
 type NavItem = { to: string; label: string; icon: React.ComponentType<{ className?: string }> };
 
@@ -61,28 +66,116 @@ export function AppShell({
   title,
   subtitle,
   actions,
+  hideTitle,
 }: {
   children: React.ReactNode;
   title: string;
   subtitle?: string;
   actions?: React.ReactNode;
+  hideTitle?: boolean;
 }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
   const [roleMenu, setRoleMenu] = useState(false);
-  const { role, persona, isPlatformAdmin, estate, profile, signOut, loading } = useAuth();
+  const { role, persona, isPlatformAdmin, estate, profile, membership, loading } = useAuth();
   const navigate = useNavigate();
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
+  const logout = useLogout();
   const branding = parseEstateBranding(estate?.branding);
   const appTitle = branding.display_name || "ThumbIt";
 
   const activePersona: AppPersona = persona ?? (role ?? "resident");
-  const nav = activePersona === "platform_admin" ? platformAdminNav : navByRole[activePersona as Role];
+  const isResidentMobile = role === "resident" && !isPlatformAdmin;
+  const isSubPage =
+    isResidentMobile &&
+    (path.includes("/new") ||
+      path.includes("/checkout") ||
+      (path !== "/app/resident" &&
+        path !== "/app/resident/" &&
+        path !== "/app/resident/more" &&
+        path.split("/").filter(Boolean).length > 2));
+  const modules = useEstateModules();
+  const nav = useMemo(() => {
+    const base = activePersona === "platform_admin" ? platformAdminNav : navByRole[activePersona as Role];
+    if (activePersona === "resident" || activePersona === "manager") {
+      return base.filter((n) => {
+        if (n.to.startsWith("/app/marketplace") || n.to === "/app/orders") return isModuleEnabled(modules, "marketplace");
+        if (n.to.startsWith("/app/artisans")) return isModuleEnabled(modules, "artisans");
+        return true;
+      });
+    }
+    return base;
+  }, [activePersona, modules]);
 
   const handleSignOut = async () => {
-    await signOut();
     setRoleMenu(false);
-    navigate({ to: "/login" });
+    await logout();
   };
+
+  if (isResidentMobile) {
+    const firstName = profile?.full_name?.split(" ")[0] ?? "there";
+    return (
+      <div className="resident-app mx-auto min-h-[100dvh] w-full max-w-lg">
+        <header className="sticky top-0 z-40 border-b border-border/50 bg-card/80 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl">
+          <div className="flex items-center gap-3">
+            {isSubPage && canGoBack ? (
+              <button
+                type="button"
+                onClick={() => router.history.back()}
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl hairline active:scale-95"
+                aria-label="Go back"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+            ) : (
+              <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-gold-gradient text-primary-foreground shadow-glow">
+                {branding.logo_url ? (
+                  <img src={branding.logo_url} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  <KeyRound className="h-4 w-4" strokeWidth={2.5} />
+                )}
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              {!hideTitle && !isSubPage ? (
+                <>
+                  <p className="text-xs text-muted-foreground">Good {getDayPart()}</p>
+                  <h1 className="truncate font-display text-xl leading-tight">{firstName}</h1>
+                  {estate && (
+                    <p className="truncate text-xs text-muted-foreground">
+                      {estate.name}
+                      {membership?.unit_label ? ` · Unit ${membership.unit_label}` : ""}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <h1 className="truncate font-display text-lg leading-tight">{title}</h1>
+                  {subtitle && <p className="truncate text-xs text-muted-foreground">{subtitle}</p>}
+                </>
+              )}
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              {actions}
+              <button
+                type="button"
+                onClick={() => void logout()}
+                className="grid h-10 w-10 place-items-center rounded-xl hairline text-muted-foreground transition hover:bg-destructive/15 hover:text-destructive active:scale-95"
+                aria-label="Sign out"
+                title="Sign out"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <main className="resident-main px-4 pb-2 pt-4">{children}</main>
+        <ResidentTabBar />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen">
@@ -225,8 +318,21 @@ export function AppShell({
   );
 }
 
-export function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <div className={"rounded-2xl hairline bg-card p-6 " + className}>{children}</div>;
+export function Card({
+  children,
+  className = "",
+  compact,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  /** Tighter padding for mobile lists */
+  compact?: boolean;
+}) {
+  return (
+    <div className={"rounded-2xl hairline bg-card shadow-card " + (compact ? "p-4 " : "p-6 ") + className}>
+      {children}
+    </div>
+  );
 }
 
 export function Button({
@@ -236,10 +342,10 @@ export function Button({
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "outline" | "danger" }) {
   const styles = {
-    primary: "bg-gold-gradient text-primary-foreground shadow-glow hover:brightness-110",
-    ghost: "text-muted-foreground hover:bg-card hover:text-foreground",
-    outline: "hairline hover:bg-card",
-    danger: "bg-destructive text-destructive-foreground hover:brightness-110",
+    primary: "bg-gold-gradient text-primary-foreground shadow-glow hover:brightness-110 hover:shadow-glow",
+    ghost: "text-muted-foreground hover:bg-secondary/80 hover:text-foreground",
+    outline: "hairline bg-card/50 hover:bg-secondary/60 hover:border-primary/40",
+    danger: "bg-destructive text-destructive-foreground shadow-[0_0_20px_-4px] shadow-destructive/50 hover:brightness-110",
   }[variant];
   return (
     <button
@@ -275,6 +381,13 @@ export function Label({ children, hint }: { children: React.ReactNode; hint?: st
       {hint && <span className="text-xs text-muted-foreground/60">{hint}</span>}
     </div>
   );
+}
+
+function getDayPart() {
+  const h = new Date().getHours();
+  if (h < 12) return "morning";
+  if (h < 17) return "afternoon";
+  return "evening";
 }
 
 export function Badge({ children, tone = "muted" }: { children: React.ReactNode; tone?: "muted" | "gold" | "success" | "danger" }) {

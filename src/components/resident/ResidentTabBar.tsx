@@ -1,0 +1,68 @@
+import { Link, useRouterState } from "@tanstack/react-router";
+import { Home, Users, Wallet, ShoppingBag, LayoutGrid } from "lucide-react";
+import { useEstateModules } from "@/hooks/useEstateModules";
+import { isModuleEnabled } from "@/lib/estate-modules";
+
+const ALL_TABS = [
+  { to: "/app/resident", label: "Home", icon: Home, match: (p: string) => p === "/app/resident" || p === "/app/resident/", module: null as null },
+  { to: "/app/visitors", label: "Visitors", icon: Users, match: (p: string) => p.startsWith("/app/visitors"), module: null },
+  { to: "/app/wallet", label: "Wallet", icon: Wallet, match: (p: string) => p.startsWith("/app/wallet"), module: null },
+  {
+    to: "/app/marketplace",
+    label: "Shop",
+    icon: ShoppingBag,
+    match: (p: string) => p.startsWith("/app/marketplace") || p.startsWith("/app/orders"),
+    module: "marketplace" as const,
+  },
+  {
+    to: "/app/resident/more",
+    label: "More",
+    icon: LayoutGrid,
+    match: (p: string) =>
+      p.startsWith("/app/resident/more") ||
+      p.startsWith("/app/artisans") ||
+      p.startsWith("/app/complaints"),
+    module: null,
+  },
+] as const;
+
+export function ResidentTabBar() {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const modules = useEstateModules();
+  const tabs = ALL_TABS.filter((t) => !t.module || isModuleEnabled(modules, t.module));
+
+  return (
+    <nav
+      className="fixed bottom-0 left-0 right-0 z-50 border-t border-border/80 bg-card/95 backdrop-blur-xl resident-tab-bar"
+      aria-label="Main navigation"
+    >
+      <div className="mx-auto flex max-w-lg items-stretch justify-around px-1">
+        {tabs.map((tab) => {
+          const active = tab.match(path);
+          return (
+            <Link
+              key={tab.to}
+              to={tab.to}
+              className={
+                "flex min-h-[52px] min-w-[56px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-medium transition active:scale-95 " +
+                (active ? "text-primary" : "text-muted-foreground")
+              }
+            >
+              <span
+                className={
+                  "grid h-8 w-8 place-items-center rounded-xl transition " +
+                  (active
+                    ? "bg-gold-gradient text-primary-foreground shadow-glow scale-105"
+                    : "text-muted-foreground")
+                }
+              >
+                <tab.icon className="h-5 w-5" strokeWidth={active ? 2.25 : 2} />
+              </span>
+              <span>{tab.label}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}

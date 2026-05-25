@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLogout } from "@/hooks/useLogout";
 
 const NAV = [
   { to: "/app/admin", label: "Overview", icon: LayoutDashboard, end: true },
@@ -45,7 +46,8 @@ export function AdminShell({
 }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
-  const { profile, signOut } = useAuth();
+  const { profile } = useAuth();
+  const logout = useLogout();
 
   return (
     <div className="min-h-screen bg-background">
@@ -78,8 +80,8 @@ export function AdminShell({
                 className={
                   "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition " +
                   (active
-                    ? "bg-primary/15 font-medium text-foreground"
-                    : "text-muted-foreground hover:bg-background/60 hover:text-foreground")
+                    ? "bg-primary/20 font-medium text-foreground shadow-[inset_0_0_20px_-8px] shadow-primary/40"
+                    : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground")
                 }
               >
                 <n.icon className={"h-4 w-4 " + (active ? "text-gold" : "")} />
@@ -94,7 +96,7 @@ export function AdminShell({
           <div className="mb-3 truncate text-xs text-muted-foreground">{profile?.full_name ?? "Admin"}</div>
           <button
             type="button"
-            onClick={() => void signOut()}
+            onClick={() => void logout()}
             className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-muted-foreground hover:bg-background/60 hover:text-foreground"
           >
             <LogOut className="h-4 w-4" /> Sign out

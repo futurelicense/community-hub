@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useRef, useState, type ComponentType } from "react";
 import { AdminCard, AdminShell, AdminTable } from "@/components/admin/AdminShell";
 import { requirePlatformAdmin } from "@/lib/guards";
 import {
@@ -14,14 +14,16 @@ import {
   usePlatformMembers,
   usePlatformRevokeInvite,
   usePlatformUpdateEstate,
+  usePlatformUpdateEstateModules,
   usePlatformUpdateMember,
   usePlatformUpsertLevy,
 } from "@/hooks/usePlatformAdmin";
 import type { EstateBranding, EstateStatus, MemberRole } from "@/lib/supabase/database.types";
 import { parseEstateBranding } from "@/lib/estate-branding";
+import { parseEstateModules } from "@/lib/estate-modules";
 import { formatNaira } from "@/lib/format";
 import { Badge, Button, Input, Label } from "@/components/AppShell";
-import { Crown, Palette, Trash2, Upload, UserPlus, Wallet } from "lucide-react";
+import { Crown, Palette, ShoppingBag, Trash2, Upload, UserPlus, Wallet, Wrench } from "lucide-react";
 
 export const Route = createFileRoute("/app/admin/estates/$estateId")({
   beforeLoad: () => requirePlatformAdmin(),
@@ -29,7 +31,57 @@ export const Route = createFileRoute("/app/admin/estates/$estateId")({
 });
 
 const ROLES: MemberRole[] = ["resident", "guard", "manager"];
-type Tab = "members" | "invites" | "branding" | "lifecycle" | "finance";
+type Tab = "members" | "invites" | "branding" | "modules" | "lifecycle" | "finance";
+
+function ModuleToggle({
+  icon: Icon,
+  title,
+  description,
+  enabled,
+  loading,
+  onToggle,
+}: {
+  icon: ComponentType<{ className?: string }>;
+  title: string;
+  description: string;
+  enabled: boolean;
+  loading?: boolean;
+  onToggle: (enabled: boolean) => void;
+}) {
+  return (
+    <div className="flex items-center gap-4 rounded-xl bg-background/50 p-4 hairline">
+      <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary/15 text-gold">
+        <Icon className="h-5 w-5" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <span className="font-medium">{title}</span>
+          <Badge tone={enabled ? "success" : "muted"}>{enabled ? "On" : "Off"}</Badge>
+        </div>
+        <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
+      </div>
+      <button
+        type="button"
+        disabled={loading}
+        onClick={() => onToggle(!enabled)}
+        className={
+          "relative h-8 w-14 shrink-0 rounded-full transition " +
+          (enabled ? "bg-success" : "bg-muted") +
+          (loading ? " opacity-50" : "")
+        }
+        aria-pressed={enabled}
+        aria-label={`${title} ${enabled ? "on" : "off"}`}
+      >
+        <span
+          className={
+            "absolute top-1 h-6 w-6 rounded-full bg-white shadow transition " +
+            (enabled ? "left-7" : "left-1")
+          }
+        />
+      </button>
+    </div>
+  );
+}
 
 function parseBulkCsv(text: string): { email: string; role: MemberRole; unit_label: string }[] {
   const lines = text.trim().split(/\r?\n/).filter(Boolean);
@@ -56,6 +108,8 @@ function PlatformEstateDetail() {
   const { data: estateDetail } = usePlatformEstate(estateId);
   const estate = estateDetail;
   const branding = parseEstateBranding(estate?.branding);
+  const modules = parseEstateModules(estate?.modules);
+  const updateModules = usePlatformUpdateEstateModules(estateId);
   const { data: members = [], isLoading, error } = usePlatformMembers(estateId);
   const { data: invites = [] } = usePlatformInvites(estateId);
   const { data: levies = [] } = usePlatformLevies(estateId);
@@ -103,10 +157,20 @@ function PlatformEstateDetail() {
     }
   };
 
+  const toggleModule = async (key: "marketplace" | "artisans", enabled: boolean) => {
+    try {
+      await updateModules.mutateAsync({ [key]: enabled });
+      flash(`${key === "marketplace" ? "Shop" : "Artisans"} ${enabled ? "enabled" : "disabled"}.`);
+    } catch (e) {
+      flash((e as Error).message);
+    }
+  };
+
   const tabs: { id: Tab; label: string }[] = [
     { id: "members", label: "People" },
     { id: "invites", label: "Invites" },
     { id: "branding", label: "Whitelabel" },
+    { id: "modules", label: "Modules" },
     { id: "lifecycle", label: "Lifecycle" },
     { id: "finance", label: "Levies" },
   ];
@@ -378,6 +442,33 @@ function PlatformEstateDetail() {
           <Button className="mt-6" onClick={saveBranding}>
             Save branding
           </Button>
+        </AdminCard>
+      )}
+
+      {tab === "modules" && (
+        <AdminCard className="max-w-xl">
+          <h2 className="font-display text-xl">Feature modules</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Turn shop and artisan services on or off for this estate. When disabled, residents and managers no longer see those sections; checkout and bookings are blocked server-side.
+          </p>
+          <div className="mt-6 space-y-4">
+            <ModuleToggle
+              icon={ShoppingBag}
+              title="Marketplace (Shop)"
+              description="In-estate grocery, essentials, and orders."
+              enabled={modules.marketplace}
+              loading={updateModules.isPending}
+              onToggle={(v) => void toggleModule("marketplace", v)}
+            />
+            <ModuleToggle
+              icon={Wrench}
+              title="Artisans"
+              description="Book plumbers, electricians, and other verified artisans."
+              enabled={modules.artisans}
+              loading={updateModules.isPending}
+              onToggle={(v) => void toggleModule("artisans", v)}
+            />
+          </div>
         </AdminCard>
       )}
 

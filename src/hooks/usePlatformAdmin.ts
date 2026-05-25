@@ -318,6 +318,26 @@ export function usePlatformUpdateEstate() {
   });
 }
 
+export function usePlatformUpdateEstateModules(estateId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { marketplace?: boolean; artisans?: boolean }) => {
+      const { data, error } = await supabase.rpc("platform_update_estate_modules", {
+        p_estate_id: estateId,
+        p_marketplace: input.marketplace,
+        p_artisans: input.artisans,
+      });
+      if (error) throw error;
+      return data as { marketplace: boolean; artisans: boolean };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: platformKeys.estate(estateId) });
+      invalidateEstates(qc);
+      qc.invalidateQueries({ queryKey: ["platform", "audit"] });
+    },
+  });
+}
+
 export function usePlatformBulkAddMembers(estateId: string) {
   const qc = useQueryClient();
   return useMutation({

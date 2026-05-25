@@ -31,6 +31,11 @@ export type PlatformEstateRow = {
   resident_count: number;
 };
 
+export type EstateModules = {
+  marketplace: boolean;
+  artisans: boolean;
+};
+
 export type EstateBranding = {
   display_name?: string;
   logo_url?: string;
@@ -257,6 +262,7 @@ export type Estate = {
   security_rules: Record<string, unknown>;
   levy_config: Record<string, unknown>;
   branding?: EstateBranding;
+  modules?: EstateModules;
   status?: EstateStatus;
   created_at: string;
 };

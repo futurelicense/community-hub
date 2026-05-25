@@ -3,12 +3,12 @@ import { useState } from "react";
 import { AppShell, Card, Button, Badge } from "@/components/AppShell";
 import { formatNaira } from "@/lib/format";
 import { ShoppingBag, Plus, Minus, Trash2, Check, ShoppingCart, Search, X } from "lucide-react";
-import { requireMembership } from "@/lib/guards";
+import { requireEstateModule } from "@/lib/guards";
 import { useProducts, useCart, useCartMutations } from "@/hooks/useMarketplace";
 import { useWallet } from "@/hooks/useWallet";
 
 export const Route = createFileRoute("/app/marketplace/")({
-  beforeLoad: () => requireMembership(),
+  beforeLoad: () => requireEstateModule("marketplace"),
   component: Marketplace,
 });
 

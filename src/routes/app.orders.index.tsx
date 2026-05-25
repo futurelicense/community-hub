@@ -2,11 +2,11 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, Card, Badge } from "@/components/AppShell";
 import { formatNaira, timeAgo } from "@/lib/format";
 import { ShoppingBag, ArrowRight } from "lucide-react";
-import { requireMembership } from "@/lib/guards";
+import { requireEstateModule } from "@/lib/guards";
 import { useOrders } from "@/hooks/useOrders";
 
 export const Route = createFileRoute("/app/orders/")({
-  beforeLoad: () => requireMembership(),
+  beforeLoad: () => requireEstateModule("marketplace"),
   component: OrdersPage,
 });
 

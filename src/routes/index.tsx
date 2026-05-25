@@ -1,22 +1,23 @@
 import { createFileRoute } from "@tanstack/react-router";
-import ThumbItLanding from "@/components/ThumbItLanding";
+import MyVilaLanding from "@/components/MyVilaLanding";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "ThumbIt — The Operating System for Modern Residential Communities" },
+      { title: "MyVila App — Intelligent operating system for residential estates" },
       {
         name: "description",
         content:
-          "ThumbIt unifies estate operations, resident life, secure access, commerce, artisans, delivery, payments and real estate intelligence into one ecosystem.",
+          "MyVila unifies gate security, resident life, levies, and estate operations in one platform. Book a demo for your gated community.",
       },
-      { property: "og:title", content: "ThumbIt — Connected living. Smarter communities." },
+      { property: "og:title", content: "MyVila App — VilaNow Intelligence for estates" },
       {
         property: "og:description",
         content:
-          "One platform for residents, estate admins, security, vendors, artisans and delivery agents.",
+          "Pitch-ready platform for GRCs and estate managers: QR access, digital levies, whitelabel app, and live gate intelligence.",
       },
+      { name: "theme-color", content: "#050505" },
     ],
   }),
-  component: ThumbItLanding,
+  component: MyVilaLanding,
 });

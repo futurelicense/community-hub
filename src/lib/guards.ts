@@ -1,7 +1,8 @@
 import { redirect } from "@tanstack/react-router";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase/client";
 import { membershipHome, resolveAppHome } from "@/contexts/AuthContext";
-import type { MemberRole, Profile } from "@/lib/supabase/database.types";
+import type { Estate, MemberRole, Profile } from "@/lib/supabase/database.types";
+import { isModuleEnabled, parseEstateModules, type EstateModules } from "@/lib/estate-modules";
 export async function fetchProfileForUser(userId: string): Promise<Profile | null> {
   const { data, error } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
   if (error) throw error;
@@ -58,7 +59,20 @@ export async function requirePlatformAdmin() {
 
 export async function requireRole(...roles: MemberRole[]) {
   const member = await requireMembership();
+  if (!member) throw redirect({ to: "/app/admin" });
   if (!roles.includes(member.role)) {
+    throw redirect({ to: membershipHome(member.role) });
+  }
+  return member;
+}
+
+/** Redirect home if shop or artisans is disabled for this estate. */
+export async function requireEstateModule(module: keyof EstateModules) {
+  const member = await requireMembership();
+  if (!member) throw redirect({ to: "/app/admin" });
+  const estate = member.estates as Estate;
+  const modules = parseEstateModules(estate.modules);
+  if (!isModuleEnabled(modules, module)) {
     throw redirect({ to: membershipHome(member.role) });
   }
   return member;

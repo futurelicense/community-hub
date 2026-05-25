@@ -1,10 +1,22 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AppShell, Card, Badge, Button } from "@/components/AppShell";
+import { AppShell } from "@/components/AppShell";
+import { MobileCard, SectionTitle } from "@/components/resident/MobileCard";
 import { formatNaira, timeAgo } from "@/lib/format";
-import { ArrowRight, QrCode, Wallet, ShoppingBag, Wrench, Bell, Users, Megaphone, AlertTriangle } from "lucide-react";
+import {
+  QrCode,
+  Wallet,
+  ShoppingBag,
+  Wrench,
+  Bell,
+  Megaphone,
+  AlertTriangle,
+  LogIn,
+} from "lucide-react";
 import { useReportIncident } from "@/hooks/useIncidents";
 import { requireRole } from "@/lib/guards";
 import { useAuth } from "@/contexts/AuthContext";
+import { useEstateModules } from "@/hooks/useEstateModules";
+import { isModuleEnabled } from "@/lib/estate-modules";
 import { useWallet } from "@/hooks/useWallet";
 import { useVisitors } from "@/hooks/useVisitors";
 import { useBookings } from "@/hooks/useArtisans";
@@ -16,41 +28,27 @@ export const Route = createFileRoute("/app/resident")({
   component: ResidentHome,
 });
 
+const QUICK_ACTIONS = [
+  { to: "/app/visitors/new", icon: QrCode, label: "Visitor QR", primary: true, module: null as null },
+  { to: "/app/wallet", icon: Wallet, label: "Pay levy", primary: false, module: null },
+  { to: "/app/marketplace", icon: ShoppingBag, label: "Shop", primary: false, module: "marketplace" as const },
+  { to: "/app/artisans", icon: Wrench, label: "Artisan", primary: false, module: "artisans" as const },
+  { to: "/app/complaints", icon: Megaphone, label: "Complaint", primary: false, module: null },
+] as const;
+
 function ResidentHome() {
-  const { profile, estate, membership } = useAuth();
+  const { estate, membership } = useAuth();
+  const modules = useEstateModules();
   const reportIncident = useReportIncident();
   const { data: wallet } = useWallet();
   const { data: visitors = [] } = useVisitors();
   const { data: bookings = [] } = useBookings();
   const { data: cart = [] } = useCart();
-  const { data: entries = [] } = useEntries(5);
+  const { data: entries = [] } = useEntries(6);
 
-  const name = profile?.full_name?.split(" ")[0] ?? "Resident";
-
-  const stats = [
-    { label: "Wallet balance", value: formatNaira(wallet?.balance ?? 0), icon: Wallet, trend: "Live" },
-    {
-      label: "Active visitors",
-      value: visitors.filter((v) => v.status !== "exited").length.toString(),
-      icon: Users,
-      trend: "Today",
-    },
-    {
-      label: "Open bookings",
-      value: bookings.filter((b) => b.status !== "completed").length.toString(),
-      icon: Wrench,
-      trend: "Live",
-    },
-    { label: "Cart items", value: cart.reduce((s, i) => s + i.qty, 0).toString(), icon: ShoppingBag, trend: "Marketplace" },
-  ];
-
-  const quickActions = [
-    { to: "/app/visitors/new", icon: QrCode, label: "New visitor QR", tone: "gold" as const },
-    { to: "/app/wallet", icon: Wallet, label: "Pay levy", tone: "muted" as const },
-    { to: "/app/marketplace", icon: ShoppingBag, label: "Order essentials", tone: "muted" as const },
-    { to: "/app/artisans", icon: Wrench, label: "Book artisan", tone: "muted" as const },
-    { to: "/app/complaints", icon: Megaphone, label: "File complaint", tone: "muted" as const },
-  ];
+  const activeVisitors = visitors.filter((v) => v.status !== "exited").length;
+  const openBookings = bookings.filter((b) => b.status !== "completed").length;
+  const cartCount = cart.reduce((s, i) => s + i.qty, 0);
 
   const triggerPanic = async () => {
     if (!confirm("Send emergency PANIC alert to estate security?")) return;
@@ -64,85 +62,116 @@ function ResidentHome() {
   };
 
   return (
-    <AppShell
-      title={`Welcome back, ${name}`}
-      subtitle={`${membership?.unit_label ?? "—"} · ${estate?.name ?? "Estate"}`}
-      actions={
-        <Button variant="danger" onClick={triggerPanic} disabled={reportIncident.isPending}>
-          <AlertTriangle className="h-4 w-4" /> Panic
-        </Button>
-      }
-    >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {stats.map((s) => (
-          <Card key={s.label} className="!p-5">
-            <div className="flex items-start justify-between">
-              <div className="grid h-9 w-9 place-items-center rounded-lg bg-primary/15 text-gold">
-                <s.icon className="h-4 w-4" />
-              </div>
-              <Badge tone="muted">{s.trend}</Badge>
+    <AppShell title="Home" hideTitle actions={null}>
+      {/* Wallet hero */}
+      <Link to="/app/wallet" className="block">
+        <div className="relative overflow-hidden rounded-3xl bg-hero-gradient p-5 text-primary-foreground shadow-glow active:scale-[0.99] transition">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wider opacity-80">Wallet balance</p>
+              <p className="mt-1 font-display text-4xl tracking-tight">{formatNaira(wallet?.balance ?? 0)}</p>
+              <p className="mt-2 text-xs opacity-75">{estate?.name ?? "Your estate"}</p>
             </div>
-            <div className="mt-4 font-display text-3xl">{s.value}</div>
-            <div className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">{s.label}</div>
-          </Card>
+            <div className="grid h-11 w-11 place-items-center rounded-2xl bg-black/15">
+              <Wallet className="h-5 w-5" />
+            </div>
+          </div>
+          <div className="mt-4 flex gap-2">
+            <span className="rounded-full bg-black/15 px-3 py-1 text-xs font-medium">Top up</span>
+            <span className="rounded-full bg-black/15 px-3 py-1 text-xs font-medium">Pay levy</span>
+          </div>
+        </div>
+      </Link>
+
+      {/* Stats strip */}
+      <div className={"mt-4 grid gap-2 " + (isModuleEnabled(modules, "marketplace") && isModuleEnabled(modules, "artisans") ? "grid-cols-3" : "grid-cols-2")}>
+        {[
+          { label: "Visitors", value: String(activeVisitors), to: "/app/visitors", show: true },
+          { label: "Bookings", value: String(openBookings), to: "/app/artisans", show: isModuleEnabled(modules, "artisans") },
+          { label: "Cart", value: String(cartCount), to: "/app/marketplace", show: isModuleEnabled(modules, "marketplace") },
+        ]
+          .filter((s) => s.show)
+          .map((s) => (
+          <Link key={s.label} to={s.to}>
+            <MobileCard className="!p-3 text-center active:scale-[0.98]">
+              <div className="font-display text-2xl text-gold">{s.value}</div>
+              <div className="mt-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">{s.label}</div>
+            </MobileCard>
+          </Link>
         ))}
       </div>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg">Quick actions</h2>
-            <span className="text-xs text-muted-foreground">Most used</span>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {quickActions.map((a) => (
-              <Link
-                key={a.to}
-                to={a.to}
-                className="group flex items-center gap-3 rounded-xl hairline bg-background/60 p-4 transition hover:-translate-y-0.5 hover:shadow-card"
+      {/* Quick actions — horizontal scroll */}
+      <SectionTitle className="mt-6">Quick actions</SectionTitle>
+      <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 scrollbar-hide">
+        {QUICK_ACTIONS.filter((a) => !a.module || isModuleEnabled(modules, a.module)).map((a) => (
+          <Link key={a.to} to={a.to} className="shrink-0">
+            <div
+              className={
+                "flex w-[88px] flex-col items-center gap-2 rounded-2xl p-3 transition active:scale-95 " +
+                (a.primary ? "bg-gold-gradient text-primary-foreground shadow-glow" : "hairline bg-card")
+              }
+            >
+              <div
+                className={
+                  "grid h-12 w-12 place-items-center rounded-xl " +
+                  (a.primary ? "bg-black/15" : "bg-primary/15 text-gold")
+                }
               >
-                <div
-                  className={
-                    "grid h-10 w-10 place-items-center rounded-lg " +
-                    (a.tone === "gold" ? "bg-gold-gradient text-primary-foreground shadow-glow" : "bg-primary/15 text-gold")
-                  }
-                >
-                  <a.icon className="h-4 w-4" />
-                </div>
-                <div className="flex-1 text-sm font-medium">{a.label}</div>
-                <ArrowRight className="h-4 w-4 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-gold" />
-              </Link>
-            ))}
-          </div>
-        </Card>
-
-        <Card>
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg">Live activity</h2>
-            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-success" /> Gate 1
-            </span>
-          </div>
-          <ul className="space-y-3">
-            {entries.map((e) => (
-              <li key={e.id} className="flex items-start gap-3 rounded-xl bg-background/50 p-3">
-                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/15 text-gold">
-                  <Bell className="h-4 w-4" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm">{e.who}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {e.direction === "in" ? "Entered" : "Exited"} · {e.unit}
-                  </div>
-                </div>
-                <div className="text-xs text-muted-foreground">{timeAgo(e.at)}</div>
-              </li>
-            ))}
-          </ul>
-          <Link to="/app/visitors" className="mt-4 inline-flex items-center gap-1 text-xs text-gold hover:underline">
-            View all gate activity →
+                <a.icon className="h-6 w-6" />
+              </div>
+              <span className="text-center text-[11px] font-medium leading-tight">{a.label}</span>
+            </div>
           </Link>
-        </Card>
+        ))}
+      </div>
+
+      {/* Panic */}
+      <button
+        type="button"
+        onClick={triggerPanic}
+        disabled={reportIncident.isPending}
+        className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl border border-destructive/40 bg-destructive/10 py-3.5 text-sm font-medium text-destructive active:scale-[0.99]"
+      >
+        <AlertTriangle className="h-4 w-4" />
+        Emergency panic
+      </button>
+
+      {/* Gate activity */}
+      <SectionTitle
+        className="mt-8"
+        action={
+          <Link to="/app/visitors" className="text-xs font-medium text-gold">
+            See all
+          </Link>
+        }
+      >
+        Gate activity
+      </SectionTitle>
+      <div className="space-y-2">
+        {entries.length === 0 ? (
+          <MobileCard className="!py-8 text-center text-sm text-muted-foreground">No gate entries yet today.</MobileCard>
+        ) : (
+          entries.map((e) => (
+            <MobileCard key={e.id} className="flex items-center gap-3 !py-3">
+              <div
+                className={
+                  "grid h-10 w-10 shrink-0 place-items-center rounded-xl " +
+                  (e.direction === "in" ? "bg-success/15 text-success" : "bg-muted text-muted-foreground")
+                }
+              >
+                {e.direction === "in" ? <LogIn className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-medium">{e.who}</div>
+                <div className="text-xs text-muted-foreground capitalize">
+                  {e.direction === "in" ? "Entered" : "Exited"} · {e.unit}
+                </div>
+              </div>
+              <span className="shrink-0 text-xs text-muted-foreground">{timeAgo(e.at)}</span>
+            </MobileCard>
+          ))
+        )}
       </div>
     </AppShell>
   );
