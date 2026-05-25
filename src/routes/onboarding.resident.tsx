@@ -79,7 +79,7 @@ function ResidentOnboarding() {
   };
 
   return (
-    <AppShell title="Welcome to ThumbIt" subtitle="Set up your resident profile" actions={<Link to="/" className="text-xs text-muted-foreground hover:text-foreground">Exit</Link>}>
+    <AppShell title="Welcome to MyVila" subtitle="Set up your resident profile" actions={<Link to="/" className="text-xs text-muted-foreground hover:text-foreground">Exit</Link>}>
       <div className="mb-8 grid gap-2 sm:grid-cols-4">
         {steps.map((s, i) => {
           const done = i < step;

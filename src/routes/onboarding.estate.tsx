@@ -83,7 +83,7 @@ function EstateOnboarding() {
   return (
     <AppShell
       title="Set up your estate"
-      subtitle="Configure ThumbIt for your community in 4 steps."
+      subtitle="Configure MyVila for your community in 4 steps."
       actions={
         <Link to="/" className="text-xs text-muted-foreground hover:text-foreground">Exit</Link>
       }

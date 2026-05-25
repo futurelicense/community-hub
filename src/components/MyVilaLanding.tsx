@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import myvilaLogo from "@/assets/myvila-logo.png";
+import { MyVilaLogo } from "@/components/MyVilaBrand";
 import {
   ArrowRight,
   Building2,
@@ -77,13 +78,7 @@ const PILOT_STEPS = [
 ];
 
 function Logo({ className = "h-9" }: { className?: string }) {
-  return (
-    <img
-      src={myvilaLogo}
-      alt="MyVila App — VilaNow Intelligence"
-      className={className + " w-auto object-contain object-left"}
-    />
-  );
+  return <MyVilaLogo className={className + " w-auto object-contain object-left"} />;
 }
 
 function Nav() {

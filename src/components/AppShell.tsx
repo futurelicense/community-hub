@@ -1,6 +1,5 @@
 import { Link, useRouterState, useNavigate, useCanGoBack, useRouter } from "@tanstack/react-router";
 import {
-  KeyRound,
   LayoutDashboard,
   Users,
   ShieldCheck,
@@ -26,6 +25,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useLogout } from "@/hooks/useLogout";
 import { parseEstateBranding } from "@/lib/estate-branding";
 import { ResidentTabBar } from "@/components/resident/ResidentTabBar";
+import { MyVilaLogo, MyVilaWordmark } from "@/components/MyVilaBrand";
+import myvilaLogo from "@/assets/myvila-logo.png";
 
 type NavItem = { to: string; label: string; icon: React.ComponentType<{ className?: string }> };
 
@@ -83,7 +84,7 @@ export function AppShell({
   const canGoBack = useCanGoBack();
   const logout = useLogout();
   const branding = parseEstateBranding(estate?.branding);
-  const appTitle = branding.display_name || "ThumbIt";
+  const appTitle = branding.display_name || "MyVila";
 
   const activePersona: AppPersona = persona ?? (role ?? "resident");
   const isResidentMobile = role === "resident" && !isPlatformAdmin;
@@ -129,11 +130,11 @@ export function AppShell({
                 <ChevronLeft className="h-5 w-5" />
               </button>
             ) : (
-              <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-gold-gradient text-primary-foreground shadow-glow">
+              <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-black/40 hairline">
                 {branding.logo_url ? (
                   <img src={branding.logo_url} alt="" className="h-full w-full object-cover" />
                 ) : (
-                  <KeyRound className="h-4 w-4" strokeWidth={2.5} />
+                  <img src={myvilaLogo} alt="MyVila" className="h-8 w-8 object-contain" />
                 )}
               </div>
             )}
@@ -189,17 +190,15 @@ export function AppShell({
           {branding.logo_url ? (
             <img src={branding.logo_url} alt="" className="h-8 w-8 rounded-lg object-cover" />
           ) : (
-            <div className="grid h-8 w-8 place-items-center rounded-lg bg-gold-gradient text-primary-foreground shadow-glow">
-              <KeyRound className="h-4 w-4" strokeWidth={2.5} />
+            <div className="grid h-8 w-8 place-items-center overflow-hidden rounded-lg bg-black/40 hairline">
+              <MyVilaLogo className="h-7 w-7 object-contain" />
             </div>
           )}
-          <Link to="/" className="text-lg font-semibold tracking-tight truncate">
+          <Link to="/" className="truncate">
             {branding.display_name ? (
-              appTitle
+              <span className="text-lg font-semibold tracking-tight">{appTitle}</span>
             ) : (
-              <>
-                Thumb<span className="text-gold">It</span>
-              </>
+              <MyVilaWordmark className="text-base font-semibold tracking-tight" />
             )}
           </Link>
         </div>

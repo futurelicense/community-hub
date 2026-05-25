@@ -5,7 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { resolveAppHome } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase/client";
 import { redirectIfAuthenticated } from "@/lib/guards";
-import myvilaLogo from "@/assets/myvila-logo.png";
+import { MyVilaLogo } from "@/components/MyVilaBrand";
 
 export const Route = createFileRoute("/login")({
   beforeLoad: () => redirectIfAuthenticated(),
@@ -88,7 +88,7 @@ function LoginPage() {
     <div className="myvila-landing relative flex min-h-screen items-center justify-center p-4 mv-wave-bg">
       <div className="relative w-full max-w-md">
         <Link to="/" className="mb-8 flex justify-center">
-          <img src={myvilaLogo} alt="MyVila App" className="h-14 w-auto object-contain sm:h-16" />
+          <MyVilaLogo className="h-14 w-auto object-contain sm:h-16" />
         </Link>
 
         <div className="rounded-2xl mv-glass p-6 sm:p-8">

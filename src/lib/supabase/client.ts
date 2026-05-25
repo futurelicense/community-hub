@@ -8,7 +8,7 @@ export const isSupabaseConfigured = Boolean(url && anonKey);
 
 if (!isSupabaseConfigured && import.meta.env.DEV) {
   console.warn(
-    "[ThumbIt] Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY. Copy .env.example to .env and run supabase db push.",
+    "[MyVila] Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY. Copy .env.example to .env and run supabase db push.",
   );
 }
 

@@ -74,7 +74,7 @@ export async function openPaystackTopup(options: {
     amount: amountKobo,
     currency: "NGN",
     ref,
-    label: "ThumbIt wallet",
+    label: "MyVila wallet",
     onClose: () => options.onClose?.(),
     callback: (response) => {
       void Promise.resolve(options.onSuccess(response.reference));

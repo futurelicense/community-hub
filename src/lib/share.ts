@@ -9,7 +9,7 @@ export type VisitorSharePayload = {
 
 export function buildVisitorShareText(p: VisitorSharePayload) {
   const lines = [
-    `ThumbIt visitor invite · ${p.estateName}`,
+    `MyVila visitor invite · ${p.estateName}`,
     ``,
     `Guest: ${p.guestName}`,
     `Access code: ${p.code}`,

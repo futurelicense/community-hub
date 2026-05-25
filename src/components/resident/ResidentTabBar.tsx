@@ -45,14 +45,14 @@ export function ResidentTabBar() {
               to={tab.to}
               className={
                 "flex min-h-[52px] min-w-[56px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-medium transition active:scale-95 " +
-                (active ? "text-primary" : "text-muted-foreground")
+                (active ? "text-[var(--brand-green)]" : "text-muted-foreground")
               }
             >
               <span
                 className={
                   "grid h-8 w-8 place-items-center rounded-xl transition " +
                   (active
-                    ? "bg-gold-gradient text-primary-foreground shadow-glow scale-105"
+                    ? "bg-accent-gradient text-accent-foreground shadow-glow scale-105"
                     : "text-muted-foreground")
                 }
               >

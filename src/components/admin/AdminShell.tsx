@@ -9,7 +9,6 @@ import {
   UserCog,
   ScrollText,
   Activity,
-  KeyRound,
   LogOut,
   Menu,
   X,
@@ -18,6 +17,7 @@ import {
 import { useState, type ReactNode } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLogout } from "@/hooks/useLogout";
+import { MyVilaLogo, MyVilaWordmark } from "@/components/MyVilaBrand";
 
 const NAV = [
   { to: "/app/admin", label: "Overview", icon: LayoutDashboard, end: true },
@@ -58,13 +58,9 @@ export function AdminShell({
         }
       >
         <div className="flex h-16 items-center gap-2 border-b border-border px-5">
-          <div className="grid h-8 w-8 place-items-center rounded-lg bg-gold-gradient text-primary-foreground shadow-glow">
-            <KeyRound className="h-4 w-4" strokeWidth={2.5} />
-          </div>
+          <MyVilaLogo className="h-8 w-8 object-contain" />
           <div>
-            <div className="text-sm font-semibold">
-              Thumb<span className="text-gold">It</span>
-            </div>
+            <MyVilaWordmark className="text-sm font-semibold" />
             <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Platform admin</div>
           </div>
         </div>

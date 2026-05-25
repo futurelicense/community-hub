@@ -78,7 +78,7 @@ function ResidentMore() {
 
       <p className="mt-8 flex items-center justify-center gap-1.5 text-center text-[10px] text-muted-foreground/70">
         <User className="h-3 w-3" />
-        ThumbIt resident · {estate?.slug ?? "community"}
+        MyVila · VilaNow Intelligence · {estate?.slug ?? "community"}
       </p>
     </AppShell>
   );

@@ -436,7 +436,7 @@ function PlatformEstateDetail() {
                 defaultChecked={branding.hide_powered_by}
                 onChange={(e) => setBrandForm((f) => ({ ...f, hide_powered_by: e.target.checked }))}
               />
-              Hide &quot;Powered by ThumbIt&quot; in app footer
+              Hide &quot;Powered by MyVila&quot; in app footer
             </label>
           </div>
           <Button className="mt-6" onClick={saveBranding}>
