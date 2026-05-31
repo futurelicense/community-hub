@@ -5,13 +5,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import { resolveAppHome } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase/client";
 import { redirectIfAuthenticated } from "@/lib/guards";
+import { loginPageHead } from "@/lib/seo";
 import { MyVilaLogo } from "@/components/MyVilaBrand";
 
 export const Route = createFileRoute("/login")({
   beforeLoad: () => redirectIfAuthenticated(),
-  head: () => ({
-    meta: [{ title: "Sign in — MyVila App" }],
-  }),
+  head: () => loginPageHead(),
   component: LoginPage,
 });
 

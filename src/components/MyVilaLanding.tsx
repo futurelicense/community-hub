@@ -1,6 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import myvilaLogo from "@/assets/myvila-logo.png";
 import { MyVilaLogo } from "@/components/MyVilaBrand";
+import { SeoJsonLd } from "@/components/SeoJsonLd";
+import {
+  faqPageJsonLd,
+  LANDING_FAQ,
+  organizationJsonLd,
+  softwareApplicationJsonLd,
+  webSiteJsonLd,
+} from "@/lib/seo";
 import {
   ArrowRight,
   Building2,
@@ -28,6 +36,7 @@ const ESTATE_WINS = [
   "Digital levies, wallet top-ups, and Paystack reconciliation.",
   "Enable or disable shop and artisan modules per estate.",
   "Panic alerts, incidents, and complaints in one operations inbox.",
+  "Estate governance: meetings, roles, committee chat & complaint routing.",
   "Platform admin console for multi-estate operators.",
 ];
 
@@ -85,10 +94,10 @@ function Nav() {
   return (
     <header className="fixed top-0 left-0 right-0 z-50">
       <div className="mx-auto mt-3 flex max-w-6xl items-center justify-between mv-glass rounded-full px-4 py-2 sm:px-5 sm:py-2.5">
-        <Link to="/">
+        <Link to="/" aria-label="MyVila App home">
           <Logo className="h-8 sm:h-9" />
         </Link>
-        <nav className="hidden items-center gap-6 text-sm text-[var(--mv-muted)] md:flex">
+        <nav className="hidden items-center gap-6 text-sm text-[var(--mv-muted)] md:flex" aria-label="Primary">
           <a href="#for-estates" className="transition hover:text-white">
             For estates
           </a>
@@ -97,6 +106,12 @@ function Nav() {
           </a>
           <a href="#security" className="transition hover:text-white">
             Security
+          </a>
+          <a href="#governance" className="transition hover:text-white">
+            Governance
+          </a>
+          <a href="#faq" className="transition hover:text-white">
+            FAQ
           </a>
           <a href="#pilot" className="transition hover:text-white">
             Pilot program
@@ -177,7 +192,9 @@ function Hero() {
               <div className="absolute -inset-4 rounded-3xl bg-gradient-to-br from-[var(--mv-green)]/20 via-transparent to-[var(--mv-gold)]/20 blur-2xl" />
               <img
                 src={myvilaLogo}
-                alt=""
+                alt="MyVila App — intelligent operating system for residential estates in Nigeria"
+                width={420}
+                height={420}
                 className="relative mx-auto w-full max-w-[340px] drop-shadow-[0_20px_60px_rgba(201,162,39,0.25)] sm:max-w-[420px] lg:max-w-full"
               />
             </div>
@@ -337,6 +354,62 @@ function Security() {
   );
 }
 
+function Governance() {
+  return (
+    <section id="governance" className="relative border-t border-white/10 py-20 sm:py-24">
+      <div className="mx-auto max-w-6xl px-5 sm:px-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] mv-text-green">Estate governance</p>
+        <h2 className="mt-3 max-w-2xl text-3xl font-bold sm:text-4xl lg:text-5xl">
+          Weekly meetings, portfolio heads, and committee chat — built in.
+        </h2>
+        <p className="mt-4 max-w-2xl text-[var(--mv-muted)]">
+          Assign Chairmen, Treasurers, Security Leads, and Block Heads. Schedule estate meetings with Zoom links,
+          publish minutes, track action items, and route complaints to the right portfolio head automatically.
+        </p>
+        <ul className="mt-8 grid gap-3 sm:grid-cols-2">
+          {[
+            "Governance roles & committee assignments",
+            "Weekly, monthly & quarterly meetings",
+            "Agendas, minutes & action items",
+            "Complaints routed to Security Lead or Treasurer",
+            "Role-scoped committee chat channels",
+            "In-app meeting reminders for residents",
+          ].map((item) => (
+            <li key={item} className="flex items-start gap-2.5 text-sm text-[var(--mv-muted)]">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 mv-text-gold" />
+              {item}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function Faq() {
+  return (
+    <section id="faq" className="relative border-t border-white/10 py-20 sm:py-24">
+      <div className="mx-auto max-w-3xl px-5 sm:px-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] mv-text-gold">FAQ</p>
+        <h2 className="mt-3 text-3xl font-bold sm:text-4xl">Questions estate leaders ask</h2>
+        <div className="mt-10 space-y-3">
+          {LANDING_FAQ.map((item) => (
+            <details
+              key={item.question}
+              className="group rounded-2xl mv-hairline bg-[var(--mv-card)] px-5 py-4 open:bg-[#111]"
+            >
+              <summary className="cursor-pointer list-none text-base font-semibold text-white marker:content-none [&::-webkit-details-marker]:hidden">
+                {item.question}
+              </summary>
+              <p className="mt-3 text-sm leading-relaxed text-[var(--mv-muted)]">{item.answer}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Pilot() {
   return (
     <section id="pilot" className="relative py-20 sm:py-24">
@@ -431,14 +504,19 @@ function Footer() {
 }
 
 export default function MyVilaLanding() {
+  const jsonLd = [webSiteJsonLd(), organizationJsonLd(), softwareApplicationJsonLd(), faqPageJsonLd()];
+
   return (
     <main className="myvila-landing min-h-screen">
+      <SeoJsonLd data={jsonLd} />
       <Nav />
       <Hero />
       <ForEstates />
       <Platform />
       <Security />
+      <Governance />
       <Pilot />
+      <Faq />
       <BookDemo />
       <Footer />
     </main>
