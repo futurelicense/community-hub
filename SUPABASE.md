@@ -1,4 +1,4 @@
-# Supabase setup (ThumbIt)
+# Supabase setup (MyVila)
 
 ## 1. Create a Supabase project
 
