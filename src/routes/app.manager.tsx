@@ -111,6 +111,7 @@ function ManagerHome() {
           <h2 className="text-lg">Quick links</h2>
           <div className="mt-4 space-y-2">
             {[
+              { to: "/app/governance", label: "Governance & meetings" },
               { to: "/app/visitors", label: "Access log" },
               { to: "/app/security", label: "Gate scanner" },
               { to: "/app/wallet", label: "Levies overview" },

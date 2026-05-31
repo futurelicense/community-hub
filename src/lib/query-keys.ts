@@ -9,4 +9,13 @@ export const queryKeys = {
   cart: (memberId: string) => ["cart", memberId] as const,
   artisans: (estateId: string) => ["artisans", estateId] as const,
   bookings: (memberId: string) => ["bookings", memberId] as const,
+  governanceRoles: (estateId: string) => ["governance-roles", estateId] as const,
+  governanceAssignments: (estateId: string) => ["governance-assignments", estateId] as const,
+  meetings: (estateId: string) => ["meetings", estateId] as const,
+  meeting: (meetingId: string) => ["meeting", meetingId] as const,
+  actionItems: (estateId: string) => ["action-items", estateId] as const,
+  committeeChannels: (estateId: string) => ["committee-channels", estateId] as const,
+  committeeMessages: (channelId: string) => ["committee-messages", channelId] as const,
+  notifications: (memberId: string) => ["notifications", memberId] as const,
+  notificationCount: (memberId: string) => ["notification-count", memberId] as const,
 };

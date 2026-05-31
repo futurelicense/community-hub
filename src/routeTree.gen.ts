@@ -22,11 +22,14 @@ import { Route as AppVisitorsIndexRouteImport } from './routes/app.visitors.inde
 import { Route as AppSecurityIndexRouteImport } from './routes/app.security.index'
 import { Route as AppOrdersIndexRouteImport } from './routes/app.orders.index'
 import { Route as AppMarketplaceIndexRouteImport } from './routes/app.marketplace.index'
+import { Route as AppGovernanceIndexRouteImport } from './routes/app.governance.index'
 import { Route as AppComplaintsIndexRouteImport } from './routes/app.complaints.index'
 import { Route as AppArtisansIndexRouteImport } from './routes/app.artisans.index'
 import { Route as AppAdminIndexRouteImport } from './routes/app.admin.index'
 import { Route as AppVisitorsNewRouteImport } from './routes/app.visitors.new'
 import { Route as AppResidentMoreRouteImport } from './routes/app.resident.more'
+import { Route as AppGovernanceRolesRouteImport } from './routes/app.governance.roles'
+import { Route as AppGovernanceChatIndexRouteImport } from './routes/app.governance.chat.index'
 import { Route as AppAdminUsersIndexRouteImport } from './routes/app.admin.users.index'
 import { Route as AppAdminTeamIndexRouteImport } from './routes/app.admin.team.index'
 import { Route as AppAdminSecurityIndexRouteImport } from './routes/app.admin.security.index'
@@ -35,6 +38,9 @@ import { Route as AppAdminInvitesIndexRouteImport } from './routes/app.admin.inv
 import { Route as AppAdminFinanceIndexRouteImport } from './routes/app.admin.finance.index'
 import { Route as AppAdminEstatesIndexRouteImport } from './routes/app.admin.estates.index'
 import { Route as AppAdminAuditIndexRouteImport } from './routes/app.admin.audit.index'
+import { Route as AppGovernanceMeetingsNewRouteImport } from './routes/app.governance.meetings.new'
+import { Route as AppGovernanceMeetingsMeetingIdRouteImport } from './routes/app.governance.meetings.$meetingId'
+import { Route as AppGovernanceChatChannelIdRouteImport } from './routes/app.governance.chat.$channelId'
 import { Route as AppAdminUsersUserIdRouteImport } from './routes/app.admin.users.$userId'
 import { Route as AppAdminEstatesEstateIdRouteImport } from './routes/app.admin.estates.$estateId'
 
@@ -103,6 +109,11 @@ const AppMarketplaceIndexRoute = AppMarketplaceIndexRouteImport.update({
   path: '/app/marketplace/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppGovernanceIndexRoute = AppGovernanceIndexRouteImport.update({
+  id: '/app/governance/',
+  path: '/app/governance/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppComplaintsIndexRoute = AppComplaintsIndexRouteImport.update({
   id: '/app/complaints/',
   path: '/app/complaints/',
@@ -127,6 +138,16 @@ const AppResidentMoreRoute = AppResidentMoreRouteImport.update({
   id: '/more',
   path: '/more',
   getParentRoute: () => AppResidentRoute,
+} as any)
+const AppGovernanceRolesRoute = AppGovernanceRolesRouteImport.update({
+  id: '/app/governance/roles',
+  path: '/app/governance/roles',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppGovernanceChatIndexRoute = AppGovernanceChatIndexRouteImport.update({
+  id: '/app/governance/chat/',
+  path: '/app/governance/chat/',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AppAdminUsersIndexRoute = AppAdminUsersIndexRouteImport.update({
   id: '/app/admin/users/',
@@ -168,6 +189,24 @@ const AppAdminAuditIndexRoute = AppAdminAuditIndexRouteImport.update({
   path: '/app/admin/audit/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppGovernanceMeetingsNewRoute =
+  AppGovernanceMeetingsNewRouteImport.update({
+    id: '/app/governance/meetings/new',
+    path: '/app/governance/meetings/new',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AppGovernanceMeetingsMeetingIdRoute =
+  AppGovernanceMeetingsMeetingIdRouteImport.update({
+    id: '/app/governance/meetings/$meetingId',
+    path: '/app/governance/meetings/$meetingId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AppGovernanceChatChannelIdRoute =
+  AppGovernanceChatChannelIdRouteImport.update({
+    id: '/app/governance/chat/$channelId',
+    path: '/app/governance/chat/$channelId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AppAdminUsersUserIdRoute = AppAdminUsersUserIdRouteImport.update({
   id: '/app/admin/users/$userId',
   path: '/app/admin/users/$userId',
@@ -188,11 +227,13 @@ export interface FileRoutesByFullPath {
   '/onboarding/estate': typeof OnboardingEstateRoute
   '/onboarding/resident': typeof OnboardingResidentRoute
   '/app/': typeof AppIndexRoute
+  '/app/governance/roles': typeof AppGovernanceRolesRoute
   '/app/resident/more': typeof AppResidentMoreRoute
   '/app/visitors/new': typeof AppVisitorsNewRoute
   '/app/admin/': typeof AppAdminIndexRoute
   '/app/artisans/': typeof AppArtisansIndexRoute
   '/app/complaints/': typeof AppComplaintsIndexRoute
+  '/app/governance/': typeof AppGovernanceIndexRoute
   '/app/marketplace/': typeof AppMarketplaceIndexRoute
   '/app/orders/': typeof AppOrdersIndexRoute
   '/app/security/': typeof AppSecurityIndexRoute
@@ -200,6 +241,9 @@ export interface FileRoutesByFullPath {
   '/app/wallet/': typeof AppWalletIndexRoute
   '/app/admin/estates/$estateId': typeof AppAdminEstatesEstateIdRoute
   '/app/admin/users/$userId': typeof AppAdminUsersUserIdRoute
+  '/app/governance/chat/$channelId': typeof AppGovernanceChatChannelIdRoute
+  '/app/governance/meetings/$meetingId': typeof AppGovernanceMeetingsMeetingIdRoute
+  '/app/governance/meetings/new': typeof AppGovernanceMeetingsNewRoute
   '/app/admin/audit/': typeof AppAdminAuditIndexRoute
   '/app/admin/estates/': typeof AppAdminEstatesIndexRoute
   '/app/admin/finance/': typeof AppAdminFinanceIndexRoute
@@ -208,6 +252,7 @@ export interface FileRoutesByFullPath {
   '/app/admin/security/': typeof AppAdminSecurityIndexRoute
   '/app/admin/team/': typeof AppAdminTeamIndexRoute
   '/app/admin/users/': typeof AppAdminUsersIndexRoute
+  '/app/governance/chat/': typeof AppGovernanceChatIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -218,11 +263,13 @@ export interface FileRoutesByTo {
   '/onboarding/estate': typeof OnboardingEstateRoute
   '/onboarding/resident': typeof OnboardingResidentRoute
   '/app': typeof AppIndexRoute
+  '/app/governance/roles': typeof AppGovernanceRolesRoute
   '/app/resident/more': typeof AppResidentMoreRoute
   '/app/visitors/new': typeof AppVisitorsNewRoute
   '/app/admin': typeof AppAdminIndexRoute
   '/app/artisans': typeof AppArtisansIndexRoute
   '/app/complaints': typeof AppComplaintsIndexRoute
+  '/app/governance': typeof AppGovernanceIndexRoute
   '/app/marketplace': typeof AppMarketplaceIndexRoute
   '/app/orders': typeof AppOrdersIndexRoute
   '/app/security': typeof AppSecurityIndexRoute
@@ -230,6 +277,9 @@ export interface FileRoutesByTo {
   '/app/wallet': typeof AppWalletIndexRoute
   '/app/admin/estates/$estateId': typeof AppAdminEstatesEstateIdRoute
   '/app/admin/users/$userId': typeof AppAdminUsersUserIdRoute
+  '/app/governance/chat/$channelId': typeof AppGovernanceChatChannelIdRoute
+  '/app/governance/meetings/$meetingId': typeof AppGovernanceMeetingsMeetingIdRoute
+  '/app/governance/meetings/new': typeof AppGovernanceMeetingsNewRoute
   '/app/admin/audit': typeof AppAdminAuditIndexRoute
   '/app/admin/estates': typeof AppAdminEstatesIndexRoute
   '/app/admin/finance': typeof AppAdminFinanceIndexRoute
@@ -238,6 +288,7 @@ export interface FileRoutesByTo {
   '/app/admin/security': typeof AppAdminSecurityIndexRoute
   '/app/admin/team': typeof AppAdminTeamIndexRoute
   '/app/admin/users': typeof AppAdminUsersIndexRoute
+  '/app/governance/chat': typeof AppGovernanceChatIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -249,11 +300,13 @@ export interface FileRoutesById {
   '/onboarding/estate': typeof OnboardingEstateRoute
   '/onboarding/resident': typeof OnboardingResidentRoute
   '/app/': typeof AppIndexRoute
+  '/app/governance/roles': typeof AppGovernanceRolesRoute
   '/app/resident/more': typeof AppResidentMoreRoute
   '/app/visitors/new': typeof AppVisitorsNewRoute
   '/app/admin/': typeof AppAdminIndexRoute
   '/app/artisans/': typeof AppArtisansIndexRoute
   '/app/complaints/': typeof AppComplaintsIndexRoute
+  '/app/governance/': typeof AppGovernanceIndexRoute
   '/app/marketplace/': typeof AppMarketplaceIndexRoute
   '/app/orders/': typeof AppOrdersIndexRoute
   '/app/security/': typeof AppSecurityIndexRoute
@@ -261,6 +314,9 @@ export interface FileRoutesById {
   '/app/wallet/': typeof AppWalletIndexRoute
   '/app/admin/estates/$estateId': typeof AppAdminEstatesEstateIdRoute
   '/app/admin/users/$userId': typeof AppAdminUsersUserIdRoute
+  '/app/governance/chat/$channelId': typeof AppGovernanceChatChannelIdRoute
+  '/app/governance/meetings/$meetingId': typeof AppGovernanceMeetingsMeetingIdRoute
+  '/app/governance/meetings/new': typeof AppGovernanceMeetingsNewRoute
   '/app/admin/audit/': typeof AppAdminAuditIndexRoute
   '/app/admin/estates/': typeof AppAdminEstatesIndexRoute
   '/app/admin/finance/': typeof AppAdminFinanceIndexRoute
@@ -269,6 +325,7 @@ export interface FileRoutesById {
   '/app/admin/security/': typeof AppAdminSecurityIndexRoute
   '/app/admin/team/': typeof AppAdminTeamIndexRoute
   '/app/admin/users/': typeof AppAdminUsersIndexRoute
+  '/app/governance/chat/': typeof AppGovernanceChatIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -281,11 +338,13 @@ export interface FileRouteTypes {
     | '/onboarding/estate'
     | '/onboarding/resident'
     | '/app/'
+    | '/app/governance/roles'
     | '/app/resident/more'
     | '/app/visitors/new'
     | '/app/admin/'
     | '/app/artisans/'
     | '/app/complaints/'
+    | '/app/governance/'
     | '/app/marketplace/'
     | '/app/orders/'
     | '/app/security/'
@@ -293,6 +352,9 @@ export interface FileRouteTypes {
     | '/app/wallet/'
     | '/app/admin/estates/$estateId'
     | '/app/admin/users/$userId'
+    | '/app/governance/chat/$channelId'
+    | '/app/governance/meetings/$meetingId'
+    | '/app/governance/meetings/new'
     | '/app/admin/audit/'
     | '/app/admin/estates/'
     | '/app/admin/finance/'
@@ -301,6 +363,7 @@ export interface FileRouteTypes {
     | '/app/admin/security/'
     | '/app/admin/team/'
     | '/app/admin/users/'
+    | '/app/governance/chat/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -311,11 +374,13 @@ export interface FileRouteTypes {
     | '/onboarding/estate'
     | '/onboarding/resident'
     | '/app'
+    | '/app/governance/roles'
     | '/app/resident/more'
     | '/app/visitors/new'
     | '/app/admin'
     | '/app/artisans'
     | '/app/complaints'
+    | '/app/governance'
     | '/app/marketplace'
     | '/app/orders'
     | '/app/security'
@@ -323,6 +388,9 @@ export interface FileRouteTypes {
     | '/app/wallet'
     | '/app/admin/estates/$estateId'
     | '/app/admin/users/$userId'
+    | '/app/governance/chat/$channelId'
+    | '/app/governance/meetings/$meetingId'
+    | '/app/governance/meetings/new'
     | '/app/admin/audit'
     | '/app/admin/estates'
     | '/app/admin/finance'
@@ -331,6 +399,7 @@ export interface FileRouteTypes {
     | '/app/admin/security'
     | '/app/admin/team'
     | '/app/admin/users'
+    | '/app/governance/chat'
   id:
     | '__root__'
     | '/'
@@ -341,11 +410,13 @@ export interface FileRouteTypes {
     | '/onboarding/estate'
     | '/onboarding/resident'
     | '/app/'
+    | '/app/governance/roles'
     | '/app/resident/more'
     | '/app/visitors/new'
     | '/app/admin/'
     | '/app/artisans/'
     | '/app/complaints/'
+    | '/app/governance/'
     | '/app/marketplace/'
     | '/app/orders/'
     | '/app/security/'
@@ -353,6 +424,9 @@ export interface FileRouteTypes {
     | '/app/wallet/'
     | '/app/admin/estates/$estateId'
     | '/app/admin/users/$userId'
+    | '/app/governance/chat/$channelId'
+    | '/app/governance/meetings/$meetingId'
+    | '/app/governance/meetings/new'
     | '/app/admin/audit/'
     | '/app/admin/estates/'
     | '/app/admin/finance/'
@@ -361,6 +435,7 @@ export interface FileRouteTypes {
     | '/app/admin/security/'
     | '/app/admin/team/'
     | '/app/admin/users/'
+    | '/app/governance/chat/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -372,10 +447,12 @@ export interface RootRouteChildren {
   OnboardingEstateRoute: typeof OnboardingEstateRoute
   OnboardingResidentRoute: typeof OnboardingResidentRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppGovernanceRolesRoute: typeof AppGovernanceRolesRoute
   AppVisitorsNewRoute: typeof AppVisitorsNewRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
   AppArtisansIndexRoute: typeof AppArtisansIndexRoute
   AppComplaintsIndexRoute: typeof AppComplaintsIndexRoute
+  AppGovernanceIndexRoute: typeof AppGovernanceIndexRoute
   AppMarketplaceIndexRoute: typeof AppMarketplaceIndexRoute
   AppOrdersIndexRoute: typeof AppOrdersIndexRoute
   AppSecurityIndexRoute: typeof AppSecurityIndexRoute
@@ -383,6 +460,9 @@ export interface RootRouteChildren {
   AppWalletIndexRoute: typeof AppWalletIndexRoute
   AppAdminEstatesEstateIdRoute: typeof AppAdminEstatesEstateIdRoute
   AppAdminUsersUserIdRoute: typeof AppAdminUsersUserIdRoute
+  AppGovernanceChatChannelIdRoute: typeof AppGovernanceChatChannelIdRoute
+  AppGovernanceMeetingsMeetingIdRoute: typeof AppGovernanceMeetingsMeetingIdRoute
+  AppGovernanceMeetingsNewRoute: typeof AppGovernanceMeetingsNewRoute
   AppAdminAuditIndexRoute: typeof AppAdminAuditIndexRoute
   AppAdminEstatesIndexRoute: typeof AppAdminEstatesIndexRoute
   AppAdminFinanceIndexRoute: typeof AppAdminFinanceIndexRoute
@@ -391,6 +471,7 @@ export interface RootRouteChildren {
   AppAdminSecurityIndexRoute: typeof AppAdminSecurityIndexRoute
   AppAdminTeamIndexRoute: typeof AppAdminTeamIndexRoute
   AppAdminUsersIndexRoute: typeof AppAdminUsersIndexRoute
+  AppGovernanceChatIndexRoute: typeof AppGovernanceChatIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -486,6 +567,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMarketplaceIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/governance/': {
+      id: '/app/governance/'
+      path: '/app/governance'
+      fullPath: '/app/governance/'
+      preLoaderRoute: typeof AppGovernanceIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/complaints/': {
       id: '/app/complaints/'
       path: '/app/complaints'
@@ -520,6 +608,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/resident/more'
       preLoaderRoute: typeof AppResidentMoreRouteImport
       parentRoute: typeof AppResidentRoute
+    }
+    '/app/governance/roles': {
+      id: '/app/governance/roles'
+      path: '/app/governance/roles'
+      fullPath: '/app/governance/roles'
+      preLoaderRoute: typeof AppGovernanceRolesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/governance/chat/': {
+      id: '/app/governance/chat/'
+      path: '/app/governance/chat'
+      fullPath: '/app/governance/chat/'
+      preLoaderRoute: typeof AppGovernanceChatIndexRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/app/admin/users/': {
       id: '/app/admin/users/'
@@ -577,6 +679,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminAuditIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/governance/meetings/new': {
+      id: '/app/governance/meetings/new'
+      path: '/app/governance/meetings/new'
+      fullPath: '/app/governance/meetings/new'
+      preLoaderRoute: typeof AppGovernanceMeetingsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/governance/meetings/$meetingId': {
+      id: '/app/governance/meetings/$meetingId'
+      path: '/app/governance/meetings/$meetingId'
+      fullPath: '/app/governance/meetings/$meetingId'
+      preLoaderRoute: typeof AppGovernanceMeetingsMeetingIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/governance/chat/$channelId': {
+      id: '/app/governance/chat/$channelId'
+      path: '/app/governance/chat/$channelId'
+      fullPath: '/app/governance/chat/$channelId'
+      preLoaderRoute: typeof AppGovernanceChatChannelIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/admin/users/$userId': {
       id: '/app/admin/users/$userId'
       path: '/app/admin/users/$userId'
@@ -615,10 +738,12 @@ const rootRouteChildren: RootRouteChildren = {
   OnboardingEstateRoute: OnboardingEstateRoute,
   OnboardingResidentRoute: OnboardingResidentRoute,
   AppIndexRoute: AppIndexRoute,
+  AppGovernanceRolesRoute: AppGovernanceRolesRoute,
   AppVisitorsNewRoute: AppVisitorsNewRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
   AppArtisansIndexRoute: AppArtisansIndexRoute,
   AppComplaintsIndexRoute: AppComplaintsIndexRoute,
+  AppGovernanceIndexRoute: AppGovernanceIndexRoute,
   AppMarketplaceIndexRoute: AppMarketplaceIndexRoute,
   AppOrdersIndexRoute: AppOrdersIndexRoute,
   AppSecurityIndexRoute: AppSecurityIndexRoute,
@@ -626,6 +751,9 @@ const rootRouteChildren: RootRouteChildren = {
   AppWalletIndexRoute: AppWalletIndexRoute,
   AppAdminEstatesEstateIdRoute: AppAdminEstatesEstateIdRoute,
   AppAdminUsersUserIdRoute: AppAdminUsersUserIdRoute,
+  AppGovernanceChatChannelIdRoute: AppGovernanceChatChannelIdRoute,
+  AppGovernanceMeetingsMeetingIdRoute: AppGovernanceMeetingsMeetingIdRoute,
+  AppGovernanceMeetingsNewRoute: AppGovernanceMeetingsNewRoute,
   AppAdminAuditIndexRoute: AppAdminAuditIndexRoute,
   AppAdminEstatesIndexRoute: AppAdminEstatesIndexRoute,
   AppAdminFinanceIndexRoute: AppAdminFinanceIndexRoute,
@@ -634,6 +762,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppAdminSecurityIndexRoute: AppAdminSecurityIndexRoute,
   AppAdminTeamIndexRoute: AppAdminTeamIndexRoute,
   AppAdminUsersIndexRoute: AppAdminUsersIndexRoute,
+  AppGovernanceChatIndexRoute: AppGovernanceChatIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

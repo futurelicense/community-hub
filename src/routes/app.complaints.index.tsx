@@ -1,11 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { AppShell, Card, Button, Input, Label, Badge } from "@/components/AppShell";
 import { timeAgo } from "@/lib/format";
 import { Megaphone, Plus } from "lucide-react";
 import { requireMembership } from "@/lib/guards";
 import { useAuth } from "@/contexts/AuthContext";
-import { useComplaints, useCreateComplaint, useUpdateComplaintStatus } from "@/hooks/useComplaints";
+import {
+  useComplaints,
+  useCreateComplaint,
+  useUpdateComplaintStatus,
+} from "@/hooks/useComplaints";
+import { useMyGovernanceRoles } from "@/hooks/useGovernance";
+import { COMPLAINT_CATEGORIES, complaintRouteLabel } from "@/lib/complaint-routing";
 
 export const Route = createFileRoute("/app/complaints/")({
   beforeLoad: () => requireMembership(),
@@ -13,7 +19,9 @@ export const Route = createFileRoute("/app/complaints/")({
 });
 
 function ComplaintsPage() {
-  const { role } = useAuth();
+  const { role, membership } = useAuth();
+  const myRoles = useMyGovernanceRoles();
+  const myRoleIds = useMemo(() => new Set(myRoles.map((r) => r.governance_role_id)), [myRoles]);
   const { data: complaints = [], isLoading } = useComplaints();
   const createComplaint = useCreateComplaint();
   const updateStatus = useUpdateComplaintStatus();
@@ -24,17 +32,29 @@ function ComplaintsPage() {
 
   const isManager = role === "manager";
 
+  const canHandle = (c: (typeof complaints)[0]) => {
+    if (isManager) return true;
+    if (c.assigned_member_id === membership?.id) return true;
+    if (c.assigned_governance_role_id && myRoleIds.has(c.assigned_governance_role_id)) return true;
+    return false;
+  };
+
   const submit = async () => {
     await createComplaint.mutateAsync({ title, description, category });
     setOpen(false);
     setTitle("");
     setDescription("");
+    setCategory("general");
   };
 
   return (
     <AppShell
       title="Complaints"
-      subtitle={isManager ? "Review and resolve resident issues." : "Report issues to estate management."}
+      subtitle={
+        isManager
+          ? "Review issues — auto-routed to portfolio heads."
+          : "Report issues — routed to the right committee lead."
+      }
       actions={
         !isManager ? (
           <Button onClick={() => setOpen(true)}>
@@ -50,7 +70,9 @@ function ComplaintsPage() {
           <Megaphone className="mx-auto h-10 w-10 text-gold" />
           <h2 className="mt-4 font-display text-2xl">No complaints yet</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            {isManager ? "Residents can submit complaints from their dashboard." : "Tap New complaint to report an issue."}
+            {isManager
+              ? "Residents can submit complaints — they route to Security Lead, Treasurer, Block Head, etc."
+              : "Tap New complaint to report an issue."}
           </p>
         </Card>
       ) : (
@@ -59,7 +81,7 @@ function ComplaintsPage() {
             <Card key={c.id} className="!p-4">
               <div className="flex flex-wrap items-start gap-3">
                 <div className="flex-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{c.title}</span>
                     <Badge tone={c.status === "resolved" ? "success" : c.status === "in_progress" ? "gold" : "danger"}>
                       {c.status.replace("_", " ")}
@@ -69,8 +91,13 @@ function ComplaintsPage() {
                   <p className="mt-2 text-xs text-muted-foreground capitalize">
                     {c.category} · {timeAgo(c.created_at)}
                   </p>
+                  <p className="mt-1 text-xs text-gold">
+                    Routed to {c.assigned_role?.title ?? complaintRouteLabel(c.category)}
+                    {c.assignee?.full_name ? ` · ${c.assignee.full_name}` : ""}
+                    {!c.assignee?.full_name && c.assigned_role ? " (awaiting assignee)" : ""}
+                  </p>
                 </div>
-                {isManager && c.status !== "resolved" && (
+                {canHandle(c) && c.status !== "resolved" && (
                   <div className="flex flex-wrap gap-2">
                     {c.status === "open" && (
                       <Button variant="outline" onClick={() => updateStatus.mutate({ id: c.id, status: "in_progress" })}>
@@ -87,8 +114,11 @@ function ComplaintsPage() {
       )}
 
       {open && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-background/70 backdrop-blur-sm p-4" onClick={() => setOpen(false)}>
-          <Card className="w-full max-w-md" >
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-background/70 backdrop-blur-sm p-4"
+          onClick={() => setOpen(false)}
+        >
+          <Card className="w-full max-w-md">
             <div onClick={(e) => e.stopPropagation()}>
               <h3 className="font-display text-2xl">New complaint</h3>
               <div className="mt-4 grid gap-4">
@@ -103,11 +133,11 @@ function ComplaintsPage() {
                     onChange={(e) => setCategory(e.target.value)}
                     className="w-full rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm"
                   >
-                    <option value="general">General</option>
-                    <option value="maintenance">Maintenance</option>
-                    <option value="security">Security</option>
-                    <option value="noise">Noise</option>
-                    <option value="billing">Billing</option>
+                    {COMPLAINT_CATEGORIES.map((cat) => (
+                      <option key={cat.value} value={cat.value}>
+                        {cat.label} → {cat.routedTo}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div>

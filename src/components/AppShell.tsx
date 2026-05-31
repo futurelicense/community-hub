@@ -16,6 +16,7 @@ import {
   Package,
   Shield,
   ChevronLeft,
+  Gavel,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useEstateModules } from "@/hooks/useEstateModules";
@@ -25,6 +26,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useLogout } from "@/hooks/useLogout";
 import { parseEstateBranding } from "@/lib/estate-branding";
 import { ResidentTabBar } from "@/components/resident/ResidentTabBar";
+import { NotificationBell } from "@/components/NotificationBell";
 import { MyVilaLogo, MyVilaWordmark } from "@/components/MyVilaBrand";
 import myvilaLogo from "@/assets/myvila-logo.png";
 
@@ -39,6 +41,7 @@ const navByRole: Record<Role, NavItem[]> = {
     { to: "/app/orders", label: "Orders", icon: Package },
     { to: "/app/artisans", label: "Artisans", icon: Wrench },
     { to: "/app/complaints", label: "Complaints", icon: Megaphone },
+    { to: "/app/governance", label: "Governance", icon: Gavel },
   ],
   guard: [
     { to: "/app/guard", label: "Overview", icon: LayoutDashboard },
@@ -49,6 +52,7 @@ const navByRole: Record<Role, NavItem[]> = {
     { to: "/app/manager", label: "Overview", icon: LayoutDashboard },
     { to: "/app/wallet", label: "Levies", icon: Wallet },
     { to: "/app/complaints", label: "Complaints", icon: Megaphone },
+    { to: "/app/governance", label: "Governance", icon: Gavel },
     { to: "/app/visitors", label: "Access Log", icon: ClipboardList },
     { to: "/app/artisans", label: "Artisan Network", icon: Wrench },
     { to: "/app/marketplace", label: "Marketplace", icon: ShoppingBag },
@@ -92,6 +96,7 @@ export function AppShell({
     isResidentMobile &&
     (path.includes("/new") ||
       path.includes("/checkout") ||
+      (path.startsWith("/app/governance/") && path !== "/app/governance" && path !== "/app/governance/") ||
       (path !== "/app/resident" &&
         path !== "/app/resident/" &&
         path !== "/app/resident/more" &&
@@ -103,6 +108,7 @@ export function AppShell({
       return base.filter((n) => {
         if (n.to.startsWith("/app/marketplace") || n.to === "/app/orders") return isModuleEnabled(modules, "marketplace");
         if (n.to.startsWith("/app/artisans")) return isModuleEnabled(modules, "artisans");
+        if (n.to.startsWith("/app/governance")) return isModuleEnabled(modules, "governance");
         return true;
       });
     }
@@ -159,6 +165,7 @@ export function AppShell({
             </div>
             <div className="flex shrink-0 items-center gap-2">
               {actions}
+              <NotificationBell compact />
               <button
                 type="button"
                 onClick={() => void logout()}
@@ -307,7 +314,10 @@ export function AppShell({
             <h1 className="font-display text-xl leading-none sm:text-2xl">{title}</h1>
             {subtitle && <p className="mt-1 text-xs text-muted-foreground sm:text-sm">{subtitle}</p>}
           </div>
-          <div className="flex items-center gap-2">{actions}</div>
+          <div className="flex items-center gap-2">
+            <NotificationBell />
+            {actions}
+          </div>
         </header>
         <main className="p-4 sm:p-8">{children}</main>
       </div>

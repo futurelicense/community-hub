@@ -34,6 +34,7 @@ export type PlatformEstateRow = {
 export type EstateModules = {
   marketplace: boolean;
   artisans: boolean;
+  governance: boolean;
 };
 
 export type EstateBranding = {
@@ -398,6 +399,16 @@ export type Database = {
       cart_items: { Row: CartItemRow; Insert: Partial<CartItemRow>; Update: Partial<CartItemRow> };
       artisans: { Row: Artisan; Insert: Partial<Artisan>; Update: Partial<Artisan> };
       artisan_bookings: { Row: ArtisanBooking; Insert: Partial<ArtisanBooking>; Update: Partial<ArtisanBooking> };
+      governance_roles: { Row: Record<string, unknown>; Insert: Record<string, unknown>; Update: Record<string, unknown> };
+      governance_assignments: { Row: Record<string, unknown>; Insert: Record<string, unknown>; Update: Record<string, unknown> };
+      estate_meetings: { Row: Record<string, unknown>; Insert: Record<string, unknown>; Update: Record<string, unknown> };
+      meeting_agenda_items: { Row: Record<string, unknown>; Insert: Record<string, unknown>; Update: Record<string, unknown> };
+      meeting_minutes: { Row: Record<string, unknown>; Insert: Record<string, unknown>; Update: Record<string, unknown> };
+      meeting_action_items: { Row: Record<string, unknown>; Insert: Record<string, unknown>; Update: Record<string, unknown> };
+      committee_channels: { Row: Record<string, unknown>; Insert: Record<string, unknown>; Update: Record<string, unknown> };
+      committee_messages: { Row: Record<string, unknown>; Insert: Record<string, unknown>; Update: Record<string, unknown> };
+      estate_notifications: { Row: Record<string, unknown>; Insert: Record<string, unknown>; Update: Record<string, unknown> };
+      complaints: { Row: Record<string, unknown>; Insert: Record<string, unknown>; Update: Record<string, unknown> };
     };
     Functions: {
       verify_visitor_code: { Args: { p_code: string }; Returns: Json };
@@ -512,6 +523,17 @@ export type Database = {
         Returns: Json;
       };
       wallet_topup_paystack: { Args: { p_reference: string; p_amount: number }; Returns: Json };
+      seed_default_governance_roles: { Args: Record<string, never>; Returns: number };
+      list_estate_members_for_governance: { Args: Record<string, never>; Returns: Json };
+      create_complaint_routed: {
+        Args: { p_title: string; p_description: string; p_category?: string };
+        Returns: string;
+      };
+      update_complaint_status: { Args: { p_complaint_id: string; p_status: string }; Returns: undefined };
+      list_my_notifications: { Args: { p_limit?: number }; Returns: Json };
+      mark_notifications_read: { Args: { p_ids?: string[] | null }; Returns: number };
+      unread_notification_count: { Args: Record<string, never>; Returns: number };
+      process_meeting_reminders: { Args: Record<string, never>; Returns: Json };
     };
   };
 };

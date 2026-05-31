@@ -21,7 +21,8 @@ const ALL_TABS = [
     match: (p: string) =>
       p.startsWith("/app/resident/more") ||
       p.startsWith("/app/artisans") ||
-      p.startsWith("/app/complaints"),
+      p.startsWith("/app/complaints") ||
+      p.startsWith("/app/governance"),
     module: null,
   },
 ] as const;

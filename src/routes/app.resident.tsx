@@ -11,12 +11,15 @@ import {
   Megaphone,
   AlertTriangle,
   LogIn,
+  Calendar,
 } from "lucide-react";
 import { useReportIncident } from "@/hooks/useIncidents";
 import { requireRole } from "@/lib/guards";
 import { useAuth } from "@/contexts/AuthContext";
 import { useEstateModules } from "@/hooks/useEstateModules";
 import { isModuleEnabled } from "@/lib/estate-modules";
+import { useMeetings } from "@/hooks/useGovernance";
+import { formatMeetingWhen } from "@/lib/governance";
 import { useWallet } from "@/hooks/useWallet";
 import { useVisitors } from "@/hooks/useVisitors";
 import { useBookings } from "@/hooks/useArtisans";
@@ -45,10 +48,16 @@ function ResidentHome() {
   const { data: bookings = [] } = useBookings();
   const { data: cart = [] } = useCart();
   const { data: entries = [] } = useEntries(6);
+  const { data: meetings = [] } = useMeetings();
 
   const activeVisitors = visitors.filter((v) => v.status !== "exited").length;
   const openBookings = bookings.filter((b) => b.status !== "completed").length;
   const cartCount = cart.reduce((s, i) => s + i.qty, 0);
+  const nextMeeting = isModuleEnabled(modules, "governance")
+    ? meetings
+        .filter((m) => m.status === "scheduled" && new Date(m.scheduled_at) >= new Date())
+        .sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime())[0]
+    : undefined;
 
   const triggerPanic = async () => {
     if (!confirm("Send emergency PANIC alert to estate security?")) return;
@@ -125,6 +134,21 @@ function ResidentHome() {
           </Link>
         ))}
       </div>
+
+      {nextMeeting && (
+        <Link to="/app/governance/meetings/$meetingId" params={{ meetingId: nextMeeting.id }} className="mt-6 block">
+          <MobileCard className="flex items-center gap-4 !py-4">
+            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary/15 text-gold">
+              <Calendar className="h-5 w-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Next meeting</div>
+              <div className="truncate font-medium">{nextMeeting.title}</div>
+              <div className="text-xs text-muted-foreground">{formatMeetingWhen(nextMeeting.scheduled_at)}</div>
+            </div>
+          </MobileCard>
+        </Link>
+      )}
 
       {/* Panic */}
       <button

@@ -78,6 +78,11 @@ export async function requireEstateModule(module: keyof EstateModules) {
   return member;
 }
 
+/** Require governance module enabled for current estate. */
+export async function requireGovernanceModule() {
+  return requireEstateModule("governance");
+}
+
 export async function redirectIfAuthenticated() {
   if (!isSupabaseConfigured) return;
   const {

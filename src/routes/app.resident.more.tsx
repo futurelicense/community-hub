@@ -14,6 +14,7 @@ import {
   LogOut,
   ChevronRight,
   User,
+  Gavel,
 } from "lucide-react";
 
 export const Route = createFileRoute("/app/resident/more")({
@@ -25,6 +26,7 @@ const LINKS = [
   { to: "/app/artisans", icon: Wrench, label: "Book artisan", desc: "Plumbing, electrical, cleaning", module: "artisans" as const },
   { to: "/app/orders", icon: Package, label: "My orders", desc: "Marketplace deliveries", module: "marketplace" as const },
   { to: "/app/complaints", icon: Megaphone, label: "Complaints", desc: "Report issues to management", module: null as null },
+  { to: "/app/governance", icon: Gavel, label: "Governance", desc: "Meetings, roles & committee chat", module: "governance" as const },
   { to: "/onboarding/resident", icon: Building2, label: "Estate settings", desc: "Unit & household", module: null },
 ] as const;
 

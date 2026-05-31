@@ -63,7 +63,7 @@ Run migration `20250523100000_incidents_wallet_send_paystack.sql` for Paystack r
 
 ### Platform admin
 
-Run migrations in order through `20250523170000_platform_whitelabel_finance_ops.sql`. Grants `admin@estate.com` platform admin when that user exists.
+Run migrations in order through `20250531130000_governance_notifications_complaint_routing.sql`. Grants `admin@estate.com` platform admin when that user exists.
 
 Platform admins (`/app/admin`) can:
 
@@ -91,6 +91,35 @@ Codes are **scoped to one estate**. The guard/manager account must belong to the
 | Invite expired / not yet valid | `valid_to` / `valid_from` window | Resident creates a new invite with wider window |
 
 Apply migration `20250523140000_verify_visitor_estate_scope.sql` for clearer estate-mismatch errors.
+
+### Estate governance (meetings & leadership)
+
+Apply migration `20250531120000_estate_governance.sql` for:
+
+- **Governance roles:** Chairman, Secretary, Treasurer, Security Lead, Block Head (seed via manager UI)
+- **Meetings:** weekly / monthly / quarterly cadence, Zoom/Meet links, agendas, minutes, action items
+- **Committee chat:** role-scoped channels for leadership teams
+
+Managers and assigned governance leads can schedule meetings and assign roles. All residents can view meetings and published minutes when the **governance** module is enabled (default on).
+
+Apply migration `20250531130000_governance_notifications_complaint_routing.sql` for:
+
+- **In-app notifications** (bell icon) for meetings and routed complaints
+- **Complaint routing** by category → Security Lead, Treasurer, Block Head, Chairman
+- **Meeting reminders** — 24h and 1h before (requires scheduled job)
+
+Schedule meeting reminders in Supabase SQL Editor or pg_cron:
+
+```sql
+-- Run every 15 minutes (Supabase Dashboard → Database → Extensions → pg_cron)
+select cron.schedule(
+  'meeting-reminders',
+  '*/15 * * * *',
+  $$ select public.process_meeting_reminders(); $$
+);
+```
+
+Or call manually during testing: `select public.process_meeting_reminders();`
 
 Seed data includes **Verdant Heights** (`verdant-heights`) with products, artisans, levies, and sample gate entries.
 
