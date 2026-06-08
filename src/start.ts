@@ -1,7 +1,7 @@
 import { createStart, createMiddleware } from "@tanstack/react-start";
 
 import { renderErrorPage } from "./lib/error-page";
-import { createSupabaseServerClient } from "./lib/supabase/server";
+import { createSupabaseServerClient } from "./lib/supabase/server.server";
 import { isSupabaseConfigured } from "./lib/supabase/env";
 
 const errorMiddleware = createMiddleware().server(async ({ next }) => {

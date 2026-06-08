@@ -1,11 +1,11 @@
+import { createIsomorphicFn } from "@tanstack/react-start";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { supabase } from "./client";
 import type { Database } from "./database.types";
 
-export async function getSupabase(): Promise<SupabaseClient<Database>> {
-  if (typeof window === "undefined") {
-    const { createSupabaseServerClient } = await import("./server");
-    return createSupabaseServerClient();
-  }
-  const { supabase } = await import("./client");
-  return supabase;
-}
+export const getSupabase = createIsomorphicFn()
+  .server((): SupabaseClient<Database> => {
+    const { getSupabase: getServerSupabase } = require("./getSupabase.server") as typeof import("./getSupabase.server");
+    return getServerSupabase();
+  })
+  .client((): SupabaseClient<Database> => supabase);
