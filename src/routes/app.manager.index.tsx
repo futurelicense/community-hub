@@ -11,7 +11,7 @@ import { supabase } from "@/lib/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { useManagerOverview } from "@/hooks/useMemberService";
 
-export const Route = createFileRoute("/app/manager")({
+export const Route = createFileRoute("/app/manager/")({
   beforeLoad: () => requireRole("manager"),
   component: ManagerHome,
 });

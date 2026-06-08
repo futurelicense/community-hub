@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef } from "react";
 import { useMeetingRecorder } from "@/hooks/useMeetingRecorder";
 import { Button } from "@/components/AppShell";
 import { Loader2, Mic, Pause, Play, RotateCcw, Square, Upload } from "lucide-react";
@@ -7,6 +8,7 @@ type Props = {
   disclosed: boolean;
   onDisclosedChange: (v: boolean) => void;
   uploading?: boolean;
+  uploadError?: string | null;
   onUpload: (file: File) => Promise<void>;
 };
 
@@ -15,21 +17,36 @@ export function MeetingAudioRecorder({
   disclosed,
   onDisclosedChange,
   uploading = false,
+  uploadError = null,
   onUpload,
 }: Props) {
   const recorder = useMeetingRecorder();
+  const autoSubmittedRef = useRef(false);
 
-  const startRecording = async () => {
-    if (!disclosed) return;
-    await recorder.start();
-  };
-
-  const submitRecording = async () => {
+  const submitRecording = useCallback(async () => {
     const file = recorder.buildFile(meetingId);
     if (!file) return;
     await onUpload(file);
     recorder.reset();
+    autoSubmittedRef.current = false;
+  }, [meetingId, onUpload, recorder]);
+
+  const startRecording = async () => {
+    if (!disclosed) return;
+    autoSubmittedRef.current = false;
+    await recorder.start();
   };
+
+  // After stop, automatically upload and start transcription.
+  useEffect(() => {
+    if (recorder.status !== "stopped" || !recorder.previewBlob || uploading || autoSubmittedRef.current) {
+      return;
+    }
+    autoSubmittedRef.current = true;
+    void submitRecording().catch(() => {
+      autoSubmittedRef.current = false;
+    });
+  }, [recorder.status, recorder.previewBlob, uploading, submitRecording]);
 
   const busy = uploading || recorder.isActive;
 
@@ -51,7 +68,8 @@ export function MeetingAudioRecorder({
               {recorder.status === "idle" && "Use your device microphone during the meeting"}
               {recorder.status === "recording" && `Recording · ${recorder.elapsedLabel}`}
               {recorder.status === "paused" && `Paused · ${recorder.elapsedLabel}`}
-              {recorder.status === "stopped" && `Ready to transcribe · ${recorder.elapsedLabel}`}
+              {recorder.status === "stopped" && uploading && `Uploading & transcribing · ${recorder.elapsedLabel}`}
+              {recorder.status === "stopped" && !uploading && `Processing recording · ${recorder.elapsedLabel}`}
             </div>
           </div>
         </div>
@@ -94,7 +112,7 @@ export function MeetingAudioRecorder({
                   </>
                 ) : (
                   <>
-                    <Upload className="h-4 w-4" /> Transcribe recording
+                    <Upload className="h-4 w-4" /> Retry transcription
                   </>
                 )}
               </Button>
@@ -115,6 +133,7 @@ export function MeetingAudioRecorder({
       </label>
 
       {recorder.error && <p className="mt-3 text-sm text-destructive">{recorder.error}</p>}
+      {uploadError && <p className="mt-3 text-sm text-destructive">{uploadError}</p>}
 
       {recorder.previewUrl && recorder.status === "stopped" && (
         <audio src={recorder.previewUrl} controls className="mt-4 w-full" preload="metadata" />

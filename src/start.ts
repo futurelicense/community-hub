@@ -1,6 +1,8 @@
 import { createStart, createMiddleware } from "@tanstack/react-start";
 
 import { renderErrorPage } from "./lib/error-page";
+import { createSupabaseServerClient } from "./lib/supabase/server";
+import { isSupabaseConfigured } from "./lib/supabase/env";
 
 const errorMiddleware = createMiddleware().server(async ({ next }) => {
   try {
@@ -17,6 +19,15 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
   }
 });
 
+/** Refresh Supabase auth cookies on every SSR request so sessions survive page refresh. */
+const authMiddleware = createMiddleware().server(async ({ next }) => {
+  if (isSupabaseConfigured) {
+    const supabase = createSupabaseServerClient();
+    await supabase.auth.getUser();
+  }
+  return next();
+});
+
 export const startInstance = createStart(() => ({
-  requestMiddleware: [errorMiddleware],
+  requestMiddleware: [errorMiddleware, authMiddleware],
 }));

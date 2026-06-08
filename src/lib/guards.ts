@@ -1,9 +1,12 @@
 import { redirect } from "@tanstack/react-router";
-import { supabase, isSupabaseConfigured } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
+import { getSupabase } from "@/lib/supabase/isomorphic";
 import { membershipHome, resolveAppHome } from "@/contexts/AuthContext";
 import type { Estate, MemberRole, Profile } from "@/lib/supabase/database.types";
 import { isModuleEnabled, parseEstateModules, type EstateModules } from "@/lib/estate-modules";
+
 export async function fetchProfileForUser(userId: string): Promise<Profile | null> {
+  const supabase = await getSupabase();
   const { data, error } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
   if (error) throw error;
   return data;
@@ -13,6 +16,13 @@ export async function requireAuth() {
   if (!isSupabaseConfigured) {
     throw redirect({ to: "/login" });
   }
+  const supabase = await getSupabase();
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+  if (error || !user) throw redirect({ to: "/login" });
+
   const {
     data: { session },
   } = await supabase.auth.getSession();
@@ -25,6 +35,7 @@ function isMissingRpc(error: { code?: string; message?: string }) {
 }
 
 async function assertResidentServiceActive(memberId: string) {
+  const supabase = await getSupabase();
   const { data, error } = await supabase.rpc("is_member_service_suspended", {
     p_member_id: memberId,
   });
@@ -39,6 +50,7 @@ async function assertResidentServiceActive(memberId: string) {
 
 export async function requireMembership(options?: { allowSuspended?: boolean }) {
   const session = await requireAuth();
+  const supabase = await getSupabase();
   const profile = await fetchProfileForUser(session.user.id);
   if (profile?.is_platform_admin) return null;
 
@@ -61,6 +73,7 @@ export async function requireMembership(options?: { allowSuspended?: boolean }) 
 
 export async function requirePlatformAdmin() {
   const session = await requireAuth();
+  const supabase = await getSupabase();
   const profile = await fetchProfileForUser(session.user.id);
   if (!profile?.is_platform_admin) {
     const { data } = await supabase
@@ -111,6 +124,7 @@ export async function requireActiveService() {
 export async function requireServiceSuspendedPage() {
   const member = await requireMembership({ allowSuspended: true });
   if (!member || member.role !== "resident") throw redirect({ to: "/app/resident" });
+  const supabase = await getSupabase();
   const { data, error } = await supabase.rpc("is_member_service_suspended", {
     p_member_id: member.id,
   });
@@ -124,16 +138,18 @@ export async function requireServiceSuspendedPage() {
 
 export async function redirectIfAuthenticated() {
   if (!isSupabaseConfigured) return;
+  const supabase = await getSupabase();
   const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  if (!session) return;
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+  if (error || !user) return;
 
-  const profile = await fetchProfileForUser(session.user.id);
+  const profile = await fetchProfileForUser(user.id);
   const { data } = await supabase
     .from("estate_members")
     .select("role")
-    .eq("user_id", session.user.id)
+    .eq("user_id", user.id)
     .eq("status", "active")
     .order("created_at", { ascending: false })
     .limit(1)

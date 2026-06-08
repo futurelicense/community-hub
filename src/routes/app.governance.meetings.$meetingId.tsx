@@ -68,8 +68,8 @@ function MeetingDetailPage() {
   }, [meeting, initializedTranscript]);
 
   useEffect(() => {
-    if (meeting?.transcript_status === "processing") {
-      setTranscriptText(meeting.transcript_text ?? "");
+    if (meeting?.transcript_status === "draft" && meeting.transcript_text) {
+      setTranscriptText(meeting.transcript_text);
     }
   }, [meeting?.transcript_status, meeting?.transcript_text]);
 
@@ -272,14 +272,15 @@ function MeetingDetailPage() {
         {canManage ? (
           <>
             <p className="mt-2 text-sm text-muted-foreground">
-              Record the meeting in your browser, then transcribe with Hugging Face. Residents can download after you
-              publish.
+              Record the meeting in your browser. When you stop, the audio is uploaded and transcribed automatically.
+              Edit the draft below, then publish for residents.
             </p>
             <MeetingAudioRecorder
               meetingId={meetingId}
               disclosed={recordingDisclosed}
               onDisclosedChange={setRecordingDisclosed}
               uploading={uploadRecording.isPending || meeting.transcript_status === "processing"}
+              uploadError={uploadRecording.error ? (uploadRecording.error as Error).message : null}
               onUpload={submitMeetingRecording}
             />
             <textarea

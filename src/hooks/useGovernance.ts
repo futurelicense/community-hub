@@ -657,12 +657,25 @@ export function useUploadMeetingRecording() {
         .eq("id", input.meetingId);
       if (error) throw error;
 
-      const { data: session } = await supabase.auth.getSession();
-      const { error: fnErr } = await supabase.functions.invoke("transcribe-meeting", {
-        body: { meetingId: input.meetingId, storagePath: path },
-        headers: session.session ? { Authorization: `Bearer ${session.session.access_token}` } : undefined,
-      });
-      if (fnErr) throw fnErr;
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        const { data, error: fnErr } = await supabase.functions.invoke("transcribe-meeting", {
+          body: { meetingId: input.meetingId, storagePath: path },
+          headers: session ? { Authorization: `Bearer ${session.access_token}` } : undefined,
+        });
+        if (fnErr) throw fnErr;
+        if (data && typeof data === "object" && "error" in data && data.error) {
+          throw new Error(String(data.error));
+        }
+      } catch (e) {
+        await supabase
+          .from("estate_meetings")
+          .update({ transcript_status: "none", updated_at: new Date().toISOString() })
+          .eq("id", input.meetingId);
+        throw e;
+      }
 
       return path;
     },

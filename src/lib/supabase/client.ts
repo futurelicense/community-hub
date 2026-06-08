@@ -1,10 +1,8 @@
-import { createClient } from "@supabase/supabase-js";
+import { createBrowserClient } from "@supabase/ssr";
 import type { Database } from "./database.types";
+import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from "./env";
 
-const url = import.meta.env.VITE_SUPABASE_URL;
-const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-
-export const isSupabaseConfigured = Boolean(url && anonKey);
+export { isSupabaseConfigured };
 
 if (!isSupabaseConfigured && import.meta.env.DEV) {
   console.warn(
@@ -12,14 +10,7 @@ if (!isSupabaseConfigured && import.meta.env.DEV) {
   );
 }
 
-export const supabase = createClient<Database>(
-  url ?? "https://placeholder.supabase.co",
-  anonKey ?? "placeholder-anon-key",
-  {
-    auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: true,
-    },
-  },
+export const supabase = createBrowserClient<Database>(
+  supabaseUrl ?? "https://placeholder.supabase.co",
+  supabaseAnonKey ?? "placeholder-anon-key",
 );
