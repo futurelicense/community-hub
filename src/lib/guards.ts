@@ -20,7 +20,15 @@ export async function requireAuth() {
   return session;
 }
 
-export async function requireMembership() {
+async function assertResidentServiceActive(memberId: string) {
+  const { data, error } = await supabase.rpc("is_member_service_suspended", {
+    p_member_id: memberId,
+  });
+  if (error) throw error;
+  if (data) throw redirect({ to: "/app/service-suspended" });
+}
+
+export async function requireMembership(options?: { allowSuspended?: boolean }) {
   const session = await requireAuth();
   const profile = await fetchProfileForUser(session.user.id);
   if (profile?.is_platform_admin) return null;
@@ -36,6 +44,9 @@ export async function requireMembership() {
 
   if (error) throw error;
   if (!data) throw redirect({ to: "/onboarding/resident" });
+  if (!options?.allowSuspended && data.role === "resident") {
+    await assertResidentServiceActive(data.id);
+  }
   return data;
 }
 
@@ -81,6 +92,22 @@ export async function requireEstateModule(module: keyof EstateModules) {
 /** Require governance module enabled for current estate. */
 export async function requireGovernanceModule() {
   return requireEstateModule("governance");
+}
+
+/** Residents with expired service may only use wallet until they pay. */
+export async function requireActiveService() {
+  return requireRole("resident");
+}
+
+export async function requireServiceSuspendedPage() {
+  const member = await requireMembership({ allowSuspended: true });
+  if (!member || member.role !== "resident") throw redirect({ to: "/app/resident" });
+  const { data, error } = await supabase.rpc("is_member_service_suspended", {
+    p_member_id: member.id,
+  });
+  if (error) throw error;
+  if (!data) throw redirect({ to: "/app/resident" });
+  return member;
 }
 
 export async function redirectIfAuthenticated() {

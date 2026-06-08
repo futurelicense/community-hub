@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { EstateBrandingEffect } from "@/components/EstateBrandingEffect";
+import { ResidentLocationBeacon } from "@/components/ResidentLocationBeacon";
 import {
   Outlet,
   Link,
@@ -122,6 +123,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <EstateBrandingEffect />
+        <ResidentLocationBeacon />
         <Outlet />
       </AuthProvider>
     </QueryClientProvider>

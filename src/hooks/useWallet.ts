@@ -147,6 +147,7 @@ export function usePayLevy() {
       if (membership) {
         qc.invalidateQueries({ queryKey: queryKeys.wallet(membership.id) });
         qc.invalidateQueries({ queryKey: queryKeys.levyPayments(membership.id) });
+        qc.invalidateQueries({ queryKey: ["memberServiceSuspended", membership.id] });
       }
     },
   });

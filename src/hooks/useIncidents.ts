@@ -12,6 +12,8 @@ export type SecurityIncident = {
   title: string;
   description: string | null;
   location: string | null;
+  latitude: number | null;
+  longitude: number | null;
   status: "open" | "acknowledged" | "resolved";
   created_at: string;
 };
@@ -64,12 +66,16 @@ export function useReportIncident() {
       title?: string;
       description?: string;
       location?: string;
+      latitude?: number;
+      longitude?: number;
     }) => {
       const { data, error } = await supabase.rpc("report_security_incident", {
         p_incident_type: input.incidentType,
         p_title: input.title ?? (input.incidentType === "panic" ? "PANIC ALERT" : "Security incident"),
         p_description: input.description ?? null,
         p_location: input.location ?? null,
+        p_latitude: input.latitude ?? null,
+        p_longitude: input.longitude ?? null,
       });
       if (error) throw error;
       return data as string;

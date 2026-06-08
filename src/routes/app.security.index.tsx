@@ -9,6 +9,7 @@ import { useVerifyVisitor } from "@/hooks/useVisitors";
 import { useEntries } from "@/hooks/useEntries";
 import { useVisitors } from "@/hooks/useVisitors";
 import { useAcknowledgeIncident, useIncidents, useReportIncident } from "@/hooks/useIncidents";
+import { openStreetMapUrl } from "@/lib/location";
 import { supabase } from "@/lib/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
@@ -237,6 +238,16 @@ function Security() {
                         <div className="text-xs text-muted-foreground">
                           {inc.location ?? "—"} · {timeAgo(inc.created_at)}
                         </div>
+                        {inc.latitude != null && inc.longitude != null && (
+                          <a
+                            href={openStreetMapUrl(inc.latitude, inc.longitude)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="mt-1 inline-block text-xs text-gold hover:underline"
+                          >
+                            Open GPS on map
+                          </a>
+                        )}
                       </div>
                       <Badge tone={inc.status === "open" ? "danger" : inc.status === "acknowledged" ? "gold" : "success"}>
                         {inc.status}

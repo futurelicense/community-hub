@@ -18,7 +18,7 @@ import { isPaystackConfigured, openPaystackTopup } from "@/lib/paystack";
 import { allowDemoWalletTopup } from "@/lib/config";
 
 export const Route = createFileRoute("/app/wallet/")({
-  beforeLoad: () => requireMembership(),
+  beforeLoad: () => requireMembership({ allowSuspended: true }),
   component: WalletPage,
 });
 

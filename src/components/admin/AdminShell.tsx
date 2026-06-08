@@ -9,6 +9,7 @@ import {
   UserCog,
   ScrollText,
   Activity,
+  Map,
   LogOut,
   Menu,
   X,
@@ -21,6 +22,7 @@ import { MyVilaLogo, MyVilaWordmark } from "@/components/MyVilaBrand";
 
 const NAV = [
   { to: "/app/admin", label: "Overview", icon: LayoutDashboard, end: true },
+  { to: "/app/admin/map", label: "God-eye map", icon: Map },
   { to: "/app/admin/estates", label: "Estates", icon: Building2 },
   { to: "/app/admin/users", label: "Users", icon: Users },
   { to: "/app/admin/security", label: "Security", icon: Shield },

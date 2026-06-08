@@ -35,6 +35,8 @@ export type GovernanceAssignment = {
   member?: { full_name: string | null; unit_label: string | null };
 };
 
+export type TranscriptStatus = "none" | "processing" | "draft" | "published";
+
 export type EstateMeeting = {
   id: string;
   estate_id: string;
@@ -47,6 +49,10 @@ export type EstateMeeting = {
   meeting_link: string | null;
   status: MeetingStatus;
   agenda_notes: string | null;
+  transcript_text?: string;
+  transcript_status?: TranscriptStatus;
+  audio_storage_path?: string | null;
+  recording_disclosed?: boolean;
   remind_24h?: boolean;
   remind_1h?: boolean;
   created_by: string | null;
@@ -626,4 +632,66 @@ export function useAccessibleChannels() {
 
   if (role === "manager") return channels;
   return channels.filter((c) => !c.governance_role_id || myRoleIds.has(c.governance_role_id!));
+}
+
+export function useUploadMeetingRecording() {
+  const qc = useQueryClient();
+  const { membership } = useAuth();
+
+  return useMutation({
+    mutationFn: async (input: { meetingId: string; file: File; disclosed: boolean }) => {
+      const path = `${membership!.estate_id}/${input.meetingId}/${Date.now()}-${input.file.name}`;
+      const { error: uploadErr } = await supabase.storage
+        .from("meeting-recordings")
+        .upload(path, input.file, { upsert: true, contentType: input.file.type });
+      if (uploadErr) throw uploadErr;
+
+      const { error } = await supabase
+        .from("estate_meetings")
+        .update({
+          audio_storage_path: path,
+          recording_disclosed: input.disclosed,
+          transcript_status: "processing",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", input.meetingId);
+      if (error) throw error;
+
+      const { data: session } = await supabase.auth.getSession();
+      const { error: fnErr } = await supabase.functions.invoke("transcribe-meeting", {
+        body: { meetingId: input.meetingId, storagePath: path },
+        headers: session.session ? { Authorization: `Bearer ${session.session.access_token}` } : undefined,
+      });
+      if (fnErr) throw fnErr;
+
+      return path;
+    },
+    onSuccess: (_d, vars) => {
+      qc.invalidateQueries({ queryKey: queryKeys.meeting(vars.meetingId) });
+      if (membership) qc.invalidateQueries({ queryKey: queryKeys.meetings(membership.estate_id) });
+    },
+  });
+}
+
+export function useUpdateMeetingTranscript() {
+  const qc = useQueryClient();
+  const { membership } = useAuth();
+
+  return useMutation({
+    mutationFn: async (input: { meetingId: string; transcriptText: string; publish?: boolean }) => {
+      const { error } = await supabase
+        .from("estate_meetings")
+        .update({
+          transcript_text: input.transcriptText,
+          transcript_status: input.publish ? "published" : "draft",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", input.meetingId);
+      if (error) throw error;
+    },
+    onSuccess: (_d, vars) => {
+      qc.invalidateQueries({ queryKey: queryKeys.meeting(vars.meetingId) });
+      if (membership) qc.invalidateQueries({ queryKey: queryKeys.meetings(membership.estate_id) });
+    },
+  });
 }

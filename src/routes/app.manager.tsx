@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, Card, Badge } from "@/components/AppShell";
 import { formatNaira, timeAgo } from "@/lib/format";
-import { ArrowRight, Wallet, Users, Wrench, Megaphone, TrendingUp } from "lucide-react";
+import { AlertTriangle, ArrowRight, Wallet, Users, Wrench, Megaphone, TrendingUp, ShieldAlert, UserX } from "lucide-react";
 import { requireRole } from "@/lib/guards";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBookings } from "@/hooks/useArtisans";
@@ -9,6 +9,7 @@ import { useEntries } from "@/hooks/useEntries";
 import { useVisitors } from "@/hooks/useVisitors";
 import { supabase } from "@/lib/supabase/client";
 import { useQuery } from "@tanstack/react-query";
+import { useManagerOverview } from "@/hooks/useMemberService";
 
 export const Route = createFileRoute("/app/manager")({
   beforeLoad: () => requireRole("manager"),
@@ -34,6 +35,7 @@ function ManagerHome() {
     },
   });
 
+  const { data: overview } = useManagerOverview();
   const { data: levySummary = [] } = useQuery({
     queryKey: ["levy-summary", estate?.id],
     enabled: Boolean(estate?.id),
@@ -58,6 +60,52 @@ function ManagerHome() {
 
   return (
     <AppShell title="Estate operations" subtitle={`${estate?.name ?? "Estate"} · ${estate?.city ?? ""}`}>
+      {(overview?.activePanicCount ?? 0) > 0 ||
+      (overview?.suspendedResidents ?? 0) > 0 ||
+      (overview?.unmatchedPayments ?? 0) > 0 ? (
+        <div className="mb-6 grid gap-3 sm:grid-cols-3">
+          <Link to="/app/manager/operations" className="block">
+            <Card className="!p-4 transition hover:-translate-y-0.5">
+              <div className="flex items-center gap-3">
+                <div className="grid h-9 w-9 place-items-center rounded-lg bg-destructive/10 text-destructive">
+                  <ShieldAlert className="h-4 w-4" />
+                </div>
+                <div>
+                  <div className="text-2xl font-display">{overview?.activePanicCount ?? 0}</div>
+                  <div className="text-xs text-muted-foreground">Active panic alerts</div>
+                </div>
+              </div>
+            </Card>
+          </Link>
+          <Link to="/app/manager/operations" className="block">
+            <Card className="!p-4 transition hover:-translate-y-0.5">
+              <div className="flex items-center gap-3">
+                <div className="grid h-9 w-9 place-items-center rounded-lg bg-destructive/10 text-destructive">
+                  <UserX className="h-4 w-4" />
+                </div>
+                <div>
+                  <div className="text-2xl font-display">{overview?.suspendedResidents ?? 0}</div>
+                  <div className="text-xs text-muted-foreground">Suspended residents</div>
+                </div>
+              </div>
+            </Card>
+          </Link>
+          <Link to="/app/manager/reconciliation" className="block">
+            <Card className="!p-4 transition hover:-translate-y-0.5">
+              <div className="flex items-center gap-3">
+                <div className="grid h-9 w-9 place-items-center rounded-lg bg-primary/15 text-gold">
+                  <AlertTriangle className="h-4 w-4" />
+                </div>
+                <div>
+                  <div className="text-2xl font-display">{overview?.unmatchedPayments ?? 0}</div>
+                  <div className="text-xs text-muted-foreground">Unmatched levy payments</div>
+                </div>
+              </div>
+            </Card>
+          </Link>
+        </div>
+      ) : null}
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((s) => (
           <Card key={s.label} className="!p-5">
@@ -111,6 +159,9 @@ function ManagerHome() {
           <h2 className="text-lg">Quick links</h2>
           <div className="mt-4 space-y-2">
             {[
+              { to: "/app/manager/map", label: "Live resident map" },
+              { to: "/app/manager/operations", label: "Panic & suspensions" },
+              { to: "/app/manager/reconciliation", label: "Levy reconciliation" },
               { to: "/app/governance", label: "Governance & meetings" },
               { to: "/app/visitors", label: "Access log" },
               { to: "/app/security", label: "Gate scanner" },

@@ -13,9 +13,11 @@ import {
   useSaveMeetingMinutes,
   useUpdateActionItemStatus,
   useUpdateMeeting,
+  useUploadMeetingRecording,
+  useUpdateMeetingTranscript,
 } from "@/hooks/useGovernance";
 import { CADENCE_LABELS, formatMeetingWhen, MEETING_STATUS_LABELS } from "@/lib/governance";
-import { ExternalLink, Video } from "lucide-react";
+import { Download, ExternalLink, Mic, Video } from "lucide-react";
 
 export const Route = createFileRoute("/app/governance/meetings/$meetingId")({
   beforeLoad: () => requireGovernanceModule(),
@@ -35,11 +37,16 @@ function MeetingDetailPage() {
   const saveMinutes = useSaveMeetingMinutes();
   const createAction = useCreateActionItem();
   const updateAction = useUpdateActionItemStatus();
+  const uploadRecording = useUploadMeetingRecording();
+  const updateTranscript = useUpdateMeetingTranscript();
 
   const [agendaTitle, setAgendaTitle] = useState("");
   const [minutesText, setMinutesText] = useState("");
+  const [transcriptText, setTranscriptText] = useState("");
+  const [recordingDisclosed, setRecordingDisclosed] = useState(false);
   const [actionTitle, setActionTitle] = useState("");
   const [initializedMinutes, setInitializedMinutes] = useState(false);
+  const [initializedTranscript, setInitializedTranscript] = useState(false);
 
   useEffect(() => {
     if (minutes && !initializedMinutes) {
@@ -47,6 +54,14 @@ function MeetingDetailPage() {
       setInitializedMinutes(true);
     }
   }, [minutes, initializedMinutes]);
+
+  useEffect(() => {
+    if (meeting && !initializedTranscript) {
+      setTranscriptText(meeting.transcript_text ?? "");
+      setRecordingDisclosed(meeting.recording_disclosed ?? false);
+      setInitializedTranscript(true);
+    }
+  }, [meeting, initializedTranscript]);
 
   if (isLoading) {
     return (
@@ -80,6 +95,25 @@ function MeetingDetailPage() {
     if (!actionTitle.trim()) return;
     await createAction.mutateAsync({ meetingId, title: actionTitle });
     setActionTitle("");
+  };
+
+  const onAudioSelected = async (file: File | undefined) => {
+    if (!file || !canManage) return;
+    await uploadRecording.mutateAsync({ meetingId, file, disclosed: recordingDisclosed });
+  };
+
+  const saveTranscript = async (publish?: boolean) => {
+    await updateTranscript.mutateAsync({ meetingId, transcriptText, publish });
+  };
+
+  const downloadTranscript = () => {
+    const blob = new Blob([transcriptText], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${meeting.title.replace(/\s+/g, "-").toLowerCase()}-transcript.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -208,6 +242,64 @@ function MeetingDetailPage() {
           <p className="mt-4 whitespace-pre-wrap text-sm">{minutes.content}</p>
         ) : (
           <p className="mt-4 text-sm text-muted-foreground">Minutes not published yet.</p>
+        )}
+      </Card>
+
+      <Card className="mt-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg">Meeting transcript</h2>
+          {meeting.transcript_status === "published" && <Badge tone="success">Published</Badge>}
+          {meeting.transcript_status === "processing" && <Badge tone="gold">Transcribing…</Badge>}
+        </div>
+        {canManage ? (
+          <>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Upload meeting audio for Hugging Face transcription. Residents can download after you publish.
+            </p>
+            <label className="mt-4 flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-border px-4 py-3 text-sm hover:bg-background/50">
+              <Mic className="h-4 w-4 text-gold" />
+              <span>{uploadRecording.isPending ? "Uploading & transcribing…" : "Upload audio recording"}</span>
+              <input
+                type="file"
+                accept="audio/*,video/webm"
+                className="hidden"
+                disabled={uploadRecording.isPending}
+                onChange={(e) => onAudioSelected(e.target.files?.[0])}
+              />
+            </label>
+            <label className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={recordingDisclosed}
+                onChange={(e) => setRecordingDisclosed(e.target.checked)}
+              />
+              Residents were informed this meeting would be recorded
+            </label>
+            <textarea
+              value={transcriptText}
+              onChange={(e) => setTranscriptText(e.target.value)}
+              rows={8}
+              className="mt-4 w-full rounded-xl border border-border bg-background/60 px-4 py-2.5 text-sm"
+              placeholder="Transcript appears here after processing — edit before publishing…"
+            />
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => saveTranscript(false)} disabled={updateTranscript.isPending}>
+                Save draft
+              </Button>
+              <Button onClick={() => saveTranscript(true)} disabled={updateTranscript.isPending || !transcriptText.trim()}>
+                Publish transcript
+              </Button>
+            </div>
+          </>
+        ) : meeting.transcript_status === "published" && transcriptText ? (
+          <>
+            <p className="mt-4 whitespace-pre-wrap text-sm">{transcriptText}</p>
+            <Button variant="outline" className="mt-4" onClick={downloadTranscript}>
+              <Download className="h-4 w-4" /> Download transcript
+            </Button>
+          </>
+        ) : (
+          <p className="mt-4 text-sm text-muted-foreground">Transcript not published yet.</p>
         )}
       </Card>
 

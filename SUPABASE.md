@@ -123,6 +123,42 @@ Or call manually during testing: `select public.process_meeting_reminders();`
 
 Seed data includes **Verdant Heights** (`verdant-heights`) with products, artisans, levies, and sample gate entries.
 
+### Estate ops (panic GPS, service suspension, levy reconciliation, transcripts)
+
+Apply migration `20250608120000_estate_ops_enhancements.sql` for:
+
+- **Panic alerts** with resident reason + GPS (`latitude` / `longitude` on `security_incidents`)
+- **Service suspension** when levy/service expires — residents keep wallet access only until they pay
+- **Levy reconciliation** for managers (`/app/manager/reconciliation`)
+- **Manager operations** feed (`/app/manager/operations`) — panic alerts & suspended residents
+- **Meeting audio → transcript** via Hugging Face (`transcribe-meeting` edge function)
+
+Add to `.env`:
+
+```
+VITE_LOCATIONIQ_KEY=...
+```
+
+Deploy the edge function and set secrets in Supabase Dashboard → Edge Functions:
+
+```
+HUGGINGFACE_API_KEY=hf_...
+```
+
+Storage bucket `meeting-recordings` is created by the migration.
+
+### Platform god-eye map
+
+Apply migration `20250609120000_platform_geomap.sql` for:
+
+- **Estate geofence** (`center_latitude`, `center_longitude`, `geofence_radius_m`)
+- **Resident live locations** while the app is open (`member_location_latest`)
+- **Platform admin map** at `/app/admin/map` — all estates + active residents
+- **Off-site pipeline** — residents outside the geofence with distance from estate centre
+- **Manager map** at `/app/manager/map` for a single estate
+
+Residents share foreground GPS every ~90s when the app tab is visible (browser permission required).
+
 ## Deploy
 
 ### Vercel (recommended for this repo)

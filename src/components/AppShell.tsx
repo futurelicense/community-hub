@@ -17,6 +17,7 @@ import {
   Shield,
   ChevronLeft,
   Gavel,
+  Map,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useEstateModules } from "@/hooks/useEstateModules";
@@ -50,6 +51,8 @@ const navByRole: Record<Role, NavItem[]> = {
   ],
   manager: [
     { to: "/app/manager", label: "Overview", icon: LayoutDashboard },
+    { to: "/app/manager/map", label: "Live map", icon: Map },
+    { to: "/app/manager/operations", label: "Operations", icon: Shield },
     { to: "/app/wallet", label: "Levies", icon: Wallet },
     { to: "/app/complaints", label: "Complaints", icon: Megaphone },
     { to: "/app/governance", label: "Governance", icon: Gavel },

@@ -3,7 +3,7 @@ import { AdminCard, AdminShell, AdminStat } from "@/components/admin/AdminShell"
 import { requirePlatformAdmin } from "@/lib/guards";
 import { usePlatformActivity, usePlatformOverview } from "@/hooks/usePlatformAdmin";
 import { formatNaira, timeAgo } from "@/lib/format";
-import { AlertTriangle, ArrowRight, Building2, LogIn, Users } from "lucide-react";
+import { AlertTriangle, ArrowRight, Building2, LogIn, Map, Users } from "lucide-react";
 import { Badge } from "@/components/AppShell";
 
 export const Route = createFileRoute("/app/admin/")({
@@ -52,6 +52,7 @@ function AdminOverview() {
           </div>
           <ul className="mt-4 space-y-2">
             {[
+              { to: "/app/admin/map", label: "God-eye map", icon: Map },
               { to: "/app/admin/estates", label: "Manage estates", icon: Building2 },
               { to: "/app/admin/users", label: "Search users", icon: Users },
               { to: "/app/admin/security", label: "Security inbox", icon: AlertTriangle },

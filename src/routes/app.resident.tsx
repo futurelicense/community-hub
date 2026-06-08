@@ -13,6 +13,8 @@ import {
   LogIn,
   Calendar,
 } from "lucide-react";
+import { useState } from "react";
+import { PanicAlertDialog } from "@/components/PanicAlertDialog";
 import { useReportIncident } from "@/hooks/useIncidents";
 import { requireRole } from "@/lib/guards";
 import { useAuth } from "@/contexts/AuthContext";
@@ -43,6 +45,7 @@ function ResidentHome() {
   const { estate, membership } = useAuth();
   const modules = useEstateModules();
   const reportIncident = useReportIncident();
+  const [panicOpen, setPanicOpen] = useState(false);
   const { data: wallet } = useWallet();
   const { data: visitors = [] } = useVisitors();
   const { data: bookings = [] } = useBookings();
@@ -59,15 +62,21 @@ function ResidentHome() {
         .sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime())[0]
     : undefined;
 
-  const triggerPanic = async () => {
-    if (!confirm("Send emergency PANIC alert to estate security?")) return;
+  const submitPanic = async (input: {
+    reason: string;
+    location: string;
+    latitude: number;
+    longitude: number;
+  }) => {
     await reportIncident.mutateAsync({
       incidentType: "panic",
       title: "Resident PANIC",
-      description: `Emergency alert from ${membership?.unit_label ?? "resident unit"}.`,
-      location: membership?.unit_label ?? undefined,
+      description: input.reason,
+      location: input.location,
+      latitude: input.latitude,
+      longitude: input.longitude,
     });
-    alert("Panic alert sent. Security has been notified.");
+    alert("Panic alert sent with your GPS location. Security has been notified.");
   };
 
   return (
@@ -153,13 +162,20 @@ function ResidentHome() {
       {/* Panic */}
       <button
         type="button"
-        onClick={triggerPanic}
+        onClick={() => setPanicOpen(true)}
         disabled={reportIncident.isPending}
         className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl border border-destructive/40 bg-destructive/10 py-3.5 text-sm font-medium text-destructive active:scale-[0.99]"
       >
         <AlertTriangle className="h-4 w-4" />
         Emergency panic
       </button>
+
+      <PanicAlertDialog
+        open={panicOpen}
+        onClose={() => setPanicOpen(false)}
+        onSubmit={submitPanic}
+        unitLabel={membership?.unit_label}
+      />
 
       {/* Gate activity */}
       <SectionTitle
