@@ -159,6 +159,15 @@ Apply migration `20250609120000_platform_geomap.sql` for:
 
 Residents share foreground GPS every ~90s when the app tab is visible (browser permission required).
 
+### Vehicle stickers & visitor gate pass images
+
+Apply migration `20250610120000_vehicle_stickers.sql` for:
+
+- **Platform admin:** Estate → Modules → enable vehicle stickers + set resident quota
+- **Manager:** `/app/manager/vehicle-stickers` — issue printable QR stickers per resident vehicle
+- **Resident:** Visitor invite shares a **gate pass PNG** (code + QR + validity + house details) like a digital sticker
+- Gate scanner accepts vehicle sticker codes alongside visitor codes
+
 ## Deploy
 
 ### Vercel (recommended for this repo)

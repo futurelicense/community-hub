@@ -52,15 +52,16 @@ export function useRecordMemberLocation() {
   });
 }
 
-/** Foreground location beacon for active residents (platform map). */
-export function useResidentLocationBeacon() {
-  const { role, membership } = useAuth();
+/** Foreground location beacon for active residents (platform map).
+ *  Only runs when `active` is true (caller must check consent first). */
+export function useResidentLocationBeacon(active = false) {
+  const { membership } = useAuth();
   const record = useRecordMemberLocation();
   const recordRef = useRef(record.mutateAsync);
   recordRef.current = record.mutateAsync;
 
   useEffect(() => {
-    if (role !== "resident" || !membership?.id) return;
+    if (!active || !membership?.id) return;
     if (typeof navigator === "undefined" || !navigator.geolocation) return;
 
     let timer: ReturnType<typeof setInterval> | undefined;

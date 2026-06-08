@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useRef, useState, type ComponentType } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import { AdminCard, AdminShell, AdminTable } from "@/components/admin/AdminShell";
 import { requirePlatformAdmin } from "@/lib/guards";
 import {
@@ -23,7 +23,8 @@ import { parseEstateBranding } from "@/lib/estate-branding";
 import { parseEstateModules } from "@/lib/estate-modules";
 import { formatNaira } from "@/lib/format";
 import { Badge, Button, Input, Label } from "@/components/AppShell";
-import { Crown, Palette, ShoppingBag, Trash2, Upload, UserPlus, Wallet, Wrench } from "lucide-react";
+import { usePlatformSetVehicleStickerPolicy } from "@/hooks/useVehicleStickers";
+import { Car, Crown, Palette, ShoppingBag, Trash2, Upload, UserPlus, Wallet, Wrench } from "lucide-react";
 
 export const Route = createFileRoute("/app/admin/estates/$estateId")({
   beforeLoad: () => requirePlatformAdmin(),
@@ -110,6 +111,13 @@ function PlatformEstateDetail() {
   const branding = parseEstateBranding(estate?.branding);
   const modules = parseEstateModules(estate?.modules);
   const updateModules = usePlatformUpdateEstateModules(estateId);
+  const setStickerPolicy = usePlatformSetVehicleStickerPolicy();
+  const stickerEnabled = Boolean((estate as { vehicle_stickers_enabled?: boolean } | undefined)?.vehicle_stickers_enabled);
+  const stickerQuota = Number((estate as { vehicle_sticker_resident_quota?: number } | undefined)?.vehicle_sticker_resident_quota ?? 0);
+  const [stickerQuotaInput, setStickerQuotaInput] = useState("0");
+  useEffect(() => {
+    if (estate) setStickerQuotaInput(String(stickerQuota));
+  }, [estate?.id, stickerQuota]);
   const { data: members = [], isLoading, error } = usePlatformMembers(estateId);
   const { data: invites = [] } = usePlatformInvites(estateId);
   const { data: levies = [] } = usePlatformLevies(estateId);
@@ -468,6 +476,61 @@ function PlatformEstateDetail() {
               loading={updateModules.isPending}
               onToggle={(v) => void toggleModule("artisans", v)}
             />
+          </div>
+
+          <div className="mt-8 border-t border-border pt-6">
+            <div className="flex items-center gap-2">
+              <Car className="h-5 w-5 text-gold" />
+              <h3 className="font-display text-lg">Vehicle stickers</h3>
+            </div>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Allow the estate manager to generate printable vehicle stickers (QR + plate) for residents. Set how many
+              residents can receive stickers.
+            </p>
+            <ModuleToggle
+              icon={Car}
+              title="Manager can issue stickers"
+              description="Managers access Vehicle stickers to print resident vehicle passes."
+              enabled={stickerEnabled}
+              loading={setStickerPolicy.isPending}
+              onToggle={(v) =>
+                setStickerPolicy
+                  .mutateAsync({
+                    estateId,
+                    enabled: v,
+                    residentQuota: Number(stickerQuotaInput) || stickerQuota,
+                  })
+                  .then(() => flash(v ? "Vehicle stickers enabled." : "Vehicle stickers disabled."))
+                  .catch((e) => flash((e as Error).message))
+              }
+            />
+            <div className="mt-4 max-w-xs">
+              <Label>Resident allocation (quota)</Label>
+              <div className="mt-1 flex gap-2">
+                <Input
+                  type="number"
+                  min={0}
+                  value={stickerQuotaInput}
+                  onChange={(e) => setStickerQuotaInput(e.target.value)}
+                />
+                <Button
+                  variant="outline"
+                  disabled={setStickerPolicy.isPending}
+                  onClick={() =>
+                    setStickerPolicy
+                      .mutateAsync({
+                        estateId,
+                        enabled: stickerEnabled,
+                        residentQuota: Number(stickerQuotaInput) || 0,
+                      })
+                      .then(() => flash("Sticker quota updated."))
+                      .catch((e) => flash((e as Error).message))
+                  }
+                >
+                  Save quota
+                </Button>
+              </div>
+            </div>
           </div>
         </AdminCard>
       )}

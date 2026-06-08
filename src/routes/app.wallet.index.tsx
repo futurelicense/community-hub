@@ -67,7 +67,7 @@ function WalletPage() {
         email: user.email,
         amountNaira: amt,
         onSuccess: async (reference) => {
-          await topupPaystackMutation.mutateAsync({ reference, amount: amt });
+          await topupPaystackMutation.mutateAsync({ reference });
           setTopupOpen(false);
           setSuccessMsg("Paystack payment successful. Wallet credited.");
           setTimeout(() => setSuccessMsg(null), 4000);

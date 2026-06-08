@@ -118,12 +118,12 @@ export function useWalletTopupPaystack() {
   const { membership } = useAuth();
 
   return useMutation({
-    mutationFn: async (input: { reference: string; amount: number }) => {
-      const { data, error } = await supabase.rpc("wallet_topup_paystack", {
-        p_reference: input.reference,
-        p_amount: input.amount,
+    mutationFn: async (input: { reference: string }) => {
+      const { data, error } = await supabase.functions.invoke("verify-paystack-topup", {
+        body: { reference: input.reference },
       });
       if (error) throw error;
+      if (data?.error) throw new Error(data.error);
       return data;
     },
     onSuccess: () => {

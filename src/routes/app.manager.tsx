@@ -160,6 +160,7 @@ function ManagerHome() {
           <div className="mt-4 space-y-2">
             {[
               { to: "/app/manager/map", label: "Live resident map" },
+              { to: "/app/manager/vehicle-stickers", label: "Vehicle stickers" },
               { to: "/app/manager/operations", label: "Panic & suspensions" },
               { to: "/app/manager/reconciliation", label: "Levy reconciliation" },
               { to: "/app/governance", label: "Governance & meetings" },

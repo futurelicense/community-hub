@@ -1,8 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button, Input, Label } from "@/components/AppShell";
-import { useAuth } from "@/contexts/AuthContext";
-import { resolveAppHome } from "@/contexts/AuthContext";
+import { useAuth, resolveAppHome } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase/client";
 import { redirectIfAuthenticated } from "@/lib/guards";
 import { loginPageHead } from "@/lib/seo";
@@ -37,20 +36,23 @@ function LoginPage() {
         setError(err);
         return;
       }
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (user) {
-        const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
-        const { data: member } = await supabase
-          .from("estate_members")
-          .select("role")
-          .eq("user_id", user.id)
-          .eq("status", "active")
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        navigate({ to: resolveAppHome(profile, member?.role ?? null) });
+      // AuthProvider's onAuthStateChange will update the session.
+      // Resolve destination from the freshly-returned session directly to avoid
+      // a second round-trip and any race with the context re-render.
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user) {
+        const [{ data: profile }, { data: member }] = await Promise.all([
+          supabase.from("profiles").select("*").eq("id", session.user.id).maybeSingle(),
+          supabase
+            .from("estate_members")
+            .select("role")
+            .eq("user_id", session.user.id)
+            .eq("status", "active")
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle(),
+        ]);
+        navigate({ to: resolveAppHome(profile ?? null, member?.role ?? null) });
       } else {
         navigate({ to: "/app" });
       }

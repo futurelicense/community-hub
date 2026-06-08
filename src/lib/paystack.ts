@@ -65,7 +65,7 @@ export async function openPaystackTopup(options: {
   await loadPaystackScript();
   if (!window.PaystackPop) throw new Error("Paystack failed to initialize");
 
-  const ref = `thumbit_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+  const ref = `myvila_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
   const amountKobo = Math.round(options.amountNaira * 100);
 
   const handler = window.PaystackPop.setup({
