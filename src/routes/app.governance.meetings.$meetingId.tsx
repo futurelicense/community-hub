@@ -1,5 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { queryKeys } from "@/lib/query-keys";
 import { AppShell, Card, Button, Badge, Input, Label } from "@/components/AppShell";
 import { requireGovernanceModule } from "@/lib/guards";
 import {
@@ -17,7 +19,8 @@ import {
   useUpdateMeetingTranscript,
 } from "@/hooks/useGovernance";
 import { CADENCE_LABELS, formatMeetingWhen, MEETING_STATUS_LABELS } from "@/lib/governance";
-import { Download, ExternalLink, Mic, Video } from "lucide-react";
+import { MeetingAudioRecorder } from "@/components/governance/MeetingAudioRecorder";
+import { Download, ExternalLink, Video } from "lucide-react";
 
 export const Route = createFileRoute("/app/governance/meetings/$meetingId")({
   beforeLoad: () => requireGovernanceModule(),
@@ -26,6 +29,7 @@ export const Route = createFileRoute("/app/governance/meetings/$meetingId")({
 
 function MeetingDetailPage() {
   const { meetingId } = Route.useParams();
+  const qc = useQueryClient();
   const { canManage } = useCanManageGovernance();
   const { data: meeting, isLoading } = useMeeting(meetingId);
   const { data: agenda = [] } = useMeetingAgenda(meetingId);
@@ -63,6 +67,20 @@ function MeetingDetailPage() {
     }
   }, [meeting, initializedTranscript]);
 
+  useEffect(() => {
+    if (meeting?.transcript_status === "processing") {
+      setTranscriptText(meeting.transcript_text ?? "");
+    }
+  }, [meeting?.transcript_status, meeting?.transcript_text]);
+
+  useEffect(() => {
+    if (meeting?.transcript_status !== "processing") return;
+    const timer = setInterval(() => {
+      qc.invalidateQueries({ queryKey: queryKeys.meeting(meetingId) });
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [meeting?.transcript_status, meetingId, qc]);
+
   if (isLoading) {
     return (
       <AppShell title="Meeting" subtitle="Loading…">
@@ -97,8 +115,8 @@ function MeetingDetailPage() {
     setActionTitle("");
   };
 
-  const onAudioSelected = async (file: File | undefined) => {
-    if (!file || !canManage) return;
+  const submitMeetingRecording = async (file: File) => {
+    if (!canManage) return;
     await uploadRecording.mutateAsync({ meetingId, file, disclosed: recordingDisclosed });
   };
 
@@ -254,27 +272,16 @@ function MeetingDetailPage() {
         {canManage ? (
           <>
             <p className="mt-2 text-sm text-muted-foreground">
-              Upload meeting audio for Hugging Face transcription. Residents can download after you publish.
+              Record the meeting in your browser, then transcribe with Hugging Face. Residents can download after you
+              publish.
             </p>
-            <label className="mt-4 flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-border px-4 py-3 text-sm hover:bg-background/50">
-              <Mic className="h-4 w-4 text-gold" />
-              <span>{uploadRecording.isPending ? "Uploading & transcribing…" : "Upload audio recording"}</span>
-              <input
-                type="file"
-                accept="audio/*,video/webm"
-                className="hidden"
-                disabled={uploadRecording.isPending}
-                onChange={(e) => onAudioSelected(e.target.files?.[0])}
-              />
-            </label>
-            <label className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-              <input
-                type="checkbox"
-                checked={recordingDisclosed}
-                onChange={(e) => setRecordingDisclosed(e.target.checked)}
-              />
-              Residents were informed this meeting would be recorded
-            </label>
+            <MeetingAudioRecorder
+              meetingId={meetingId}
+              disclosed={recordingDisclosed}
+              onDisclosedChange={setRecordingDisclosed}
+              uploading={uploadRecording.isPending || meeting.transcript_status === "processing"}
+              onUpload={submitMeetingRecording}
+            />
             <textarea
               value={transcriptText}
               onChange={(e) => setTranscriptText(e.target.value)}
