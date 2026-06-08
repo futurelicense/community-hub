@@ -14,7 +14,11 @@ export const Route = createFileRoute("/app/manager/operations")({
 
 function ManagerOperationsPage() {
   const { data: incidents = [] } = useIncidents();
-  const { data: suspended = [] } = useSuspendedResidents();
+  const {
+    data: suspended = [],
+    isError: suspendedError,
+    error: suspendedErr,
+  } = useSuspendedResidents();
   const acknowledge = useAcknowledgeIncident();
 
   const panicAlerts = incidents.filter((i) => i.incident_type === "panic");
@@ -94,6 +98,12 @@ function ManagerOperationsPage() {
             <h2 className="text-lg">Suspended residents</h2>
             <Badge tone={suspended.length > 0 ? "danger" : "muted"}>{suspended.length}</Badge>
           </div>
+          {suspendedError && (
+            <p className="mb-3 text-sm text-destructive">
+              {(suspendedErr as Error).message}. Run migration{" "}
+              <code className="text-gold">20250608120000_estate_ops_enhancements.sql</code>.
+            </p>
+          )}
           <ul className="space-y-3">
             {suspended.length === 0 ? (
               <li className="text-sm text-muted-foreground">All residents have active service.</li>

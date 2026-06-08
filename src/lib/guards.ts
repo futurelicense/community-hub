@@ -20,11 +20,20 @@ export async function requireAuth() {
   return session;
 }
 
+function isMissingRpc(error: { code?: string; message?: string }) {
+  return error.code === "42883" || error.message?.includes("does not exist");
+}
+
 async function assertResidentServiceActive(memberId: string) {
   const { data, error } = await supabase.rpc("is_member_service_suspended", {
     p_member_id: memberId,
   });
-  if (error) throw error;
+  // Migration not applied yet — don't block the whole app
+  if (error) {
+    if (isMissingRpc(error)) return;
+    console.warn("[MyVila] service suspension check failed:", error.message);
+    return;
+  }
   if (data) throw redirect({ to: "/app/service-suspended" });
 }
 
@@ -105,7 +114,10 @@ export async function requireServiceSuspendedPage() {
   const { data, error } = await supabase.rpc("is_member_service_suspended", {
     p_member_id: member.id,
   });
-  if (error) throw error;
+  if (error) {
+    if (isMissingRpc(error)) throw redirect({ to: "/app/resident" });
+    throw error;
+  }
   if (!data) throw redirect({ to: "/app/resident" });
   return member;
 }

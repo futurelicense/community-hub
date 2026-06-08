@@ -22,7 +22,7 @@ function ManagerEstateMap() {
   const [radiusM, setRadiusM] = useState("800");
   const [msg, setMsg] = useState<string | null>(null);
 
-  const { data, isLoading, refetch, isFetching } = useManagerGeomap(15);
+  const { data, isLoading, isError, error, refetch, isFetching } = useManagerGeomap(15);
   const updateGeofence = useUpdateEstateGeofence();
 
   const savePin = async () => {
@@ -56,6 +56,12 @@ function ManagerEstateMap() {
       }
     >
       {msg && <Card className="mb-4 !p-3 text-sm">{msg}</Card>}
+      {isError && (
+        <Card className="mb-4 !p-4 text-sm text-destructive">
+          {(error as Error).message}. Run migrations{" "}
+          <code className="text-gold">20250609120000_platform_geomap.sql</code> on Supabase, then refresh.
+        </Card>
+      )}
 
       <Card className="mb-4 !p-4">
         <h2 className="text-sm font-medium">Estate geofence</h2>

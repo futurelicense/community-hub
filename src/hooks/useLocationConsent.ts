@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 
 type ConsentState = "granted" | "denied" | null;
 
@@ -23,7 +23,11 @@ function writeConsent(value: "granted" | "denied") {
 }
 
 export function useLocationConsent() {
-  const [consent, setConsent] = useState<ConsentState>(readConsent);
+  const [consent, setConsent] = useState<ConsentState>(null);
+
+  useEffect(() => {
+    setConsent(readConsent());
+  }, []);
 
   const grant = useCallback(() => {
     writeConsent("granted");

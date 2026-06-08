@@ -92,7 +92,7 @@ export function useResidentLocationBeacon(active = false) {
       if (timer) clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [role, membership?.id]);
+  }, [active, membership?.id]);
 }
 
 export function usePlatformGeomap(activeWithinMinutes = 15) {
