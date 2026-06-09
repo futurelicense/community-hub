@@ -5,8 +5,17 @@ type TranscribeInput = {
   storagePath: string;
 };
 
-function getHuggingFaceKey() {
-  return process.env.HUGGINGFACE_API_KEY ?? process.env.HUGGINGFACE_TOKEN ?? "";
+async function scheduleBackground(work: Promise<void>) {
+  if (process.env.VERCEL === "1") {
+    try {
+      const { waitUntil } = await import("@vercel/functions");
+      waitUntil(work);
+      return;
+    } catch {
+      // fall through to await in case @vercel/functions is unavailable
+    }
+  }
+  await work;
 }
 
 export const transcribeMeetingRecording = createServerFn({ method: "POST" })
@@ -18,7 +27,9 @@ export const transcribeMeetingRecording = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }) => {
     const { createSupabaseServerClient } = await import("./supabase/server.server");
-    const { createSupabaseAdminClient } = await import("./supabase/admin.server");
+    const { runTranscriptionJob, markTranscriptionFailed } = await import(
+      "./transcribe-meeting-core.server"
+    );
 
     const userClient = createSupabaseServerClient();
     const {
@@ -37,54 +48,16 @@ export const transcribeMeetingRecording = createServerFn({ method: "POST" })
       throw new Error("Invalid storage path for this meeting");
     }
 
-    const hfKey = getHuggingFaceKey();
-    if (!hfKey) {
-      throw new Error(
-        "HUGGINGFACE_API_KEY not configured on the app server. Add it in Vercel env vars.",
-      );
-    }
+    const job = runTranscriptionJob(data).catch(async (err) => {
+      console.error("[transcribe-meeting]", err);
+      try {
+        await markTranscriptionFailed(data.meetingId);
+      } catch (resetErr) {
+        console.error("[transcribe-meeting] failed to reset status", resetErr);
+      }
+    });
 
-    const admin = createSupabaseAdminClient();
+    await scheduleBackground(job);
 
-    const { data: fileData, error: downloadErr } = await admin.storage
-      .from("meeting-recordings")
-      .download(data.storagePath);
-    if (downloadErr || !fileData) {
-      throw downloadErr ?? new Error("Could not download audio from meeting-recordings bucket");
-    }
-
-    const audioBytes = new Uint8Array(await fileData.arrayBuffer());
-    if (audioBytes.byteLength === 0) throw new Error("Downloaded audio file is empty");
-
-    const hfRes = await fetch(
-      "https://api-inference.huggingface.co/models/openai/whisper-large-v3",
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${hfKey}`,
-          "Content-Type": "application/octet-stream",
-        },
-        body: audioBytes,
-      },
-    );
-
-    if (!hfRes.ok) {
-      const errText = await hfRes.text();
-      throw new Error(`Hugging Face error (${hfRes.status}): ${errText.slice(0, 500)}`);
-    }
-
-    const hfJson = (await hfRes.json()) as { text?: string };
-    const transcript = hfJson.text?.trim() ?? "";
-
-    const { error: updateErr } = await admin
-      .from("estate_meetings")
-      .update({
-        transcript_text: transcript,
-        transcript_status: transcript ? "draft" : "none",
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", data.meetingId);
-    if (updateErr) throw updateErr;
-
-    return { ok: true as const, transcriptLength: transcript.length };
+    return { started: true as const };
   });

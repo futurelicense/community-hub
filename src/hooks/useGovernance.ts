@@ -659,15 +659,24 @@ export function useUploadMeetingRecording() {
       if (error) throw error;
 
       try {
-        await transcribeMeetingRecording({
+        const result = await transcribeMeetingRecording({
           data: { meetingId: input.meetingId, storagePath: path },
         });
+        if (!result?.started) {
+          throw new Error("Transcription did not start");
+        }
       } catch (e) {
         await supabase
           .from("estate_meetings")
           .update({ transcript_status: "none", updated_at: new Date().toISOString() })
           .eq("id", input.meetingId);
-        throw e instanceof Error ? e : new Error("Transcription failed");
+        const message = e instanceof Error ? e.message : "Transcription failed";
+        if (/fetch failed/i.test(message)) {
+          throw new Error(
+            "Could not reach the transcription server. Confirm Vercel env vars SUPABASE_SERVICE_ROLE_KEY and HUGGINGFACE_API_KEY are set, then redeploy.",
+          );
+        }
+        throw e instanceof Error ? e : new Error(message);
       }
 
       return path;
