@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase/client";
+import { formatFunctionsInvokeError } from "@/lib/functions-invoke";
 import { useAuth } from "@/contexts/AuthContext";
 import { queryKeys } from "@/lib/query-keys";
 import type {
@@ -658,14 +659,10 @@ export function useUploadMeetingRecording() {
       if (error) throw error;
 
       try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
         const { data, error: fnErr } = await supabase.functions.invoke("transcribe-meeting", {
           body: { meetingId: input.meetingId, storagePath: path },
-          headers: session ? { Authorization: `Bearer ${session.access_token}` } : undefined,
         });
-        if (fnErr) throw fnErr;
+        if (fnErr) throw new Error(await formatFunctionsInvokeError(fnErr));
         if (data && typeof data === "object" && "error" in data && data.error) {
           throw new Error(String(data.error));
         }
@@ -674,7 +671,8 @@ export function useUploadMeetingRecording() {
           .from("estate_meetings")
           .update({ transcript_status: "none", updated_at: new Date().toISOString() })
           .eq("id", input.meetingId);
-        throw e;
+        if (e instanceof Error) throw e;
+        throw new Error(await formatFunctionsInvokeError(e));
       }
 
       return path;

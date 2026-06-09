@@ -1,0 +1,4 @@
+# Supabase local/dev config (Edge Functions)
+
+[functions.transcribe-meeting]
+verify_jwt = true
