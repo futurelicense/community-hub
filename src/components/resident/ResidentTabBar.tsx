@@ -23,6 +23,7 @@ const ALL_TABS = [
       p.startsWith("/app/resident/more") ||
       p.startsWith("/app/artisans") ||
       p.startsWith("/app/complaints") ||
+      p.startsWith("/app/discussions") ||
       p.startsWith("/app/governance") ||
       p.startsWith("/app/settings"),
     module: null,

@@ -1,15 +1,17 @@
 import { createFileRoute, redirect, Link } from "@tanstack/react-router";
 import { AppShell, Card } from "@/components/AppShell";
 import { ArrowRight, Building2, Users } from "lucide-react";
-import { fetchProfileForUser, requireAuth } from "@/lib/guards";
+import { appRouteOptions, fetchProfileForUser, requireAuth } from "@/lib/guards";
 import { resolveAppHome } from "@/contexts/AuthContext";
 import type { MemberRole } from "@/lib/supabase/database.types";
-import { supabase } from "@/lib/supabase/client";
+import { getSupabase } from "@/lib/supabase/isomorphic";
 
 export const Route = createFileRoute("/app/")({
+  ...appRouteOptions,
   beforeLoad: async () => {
     const session = await requireAuth();
     const profile = await fetchProfileForUser(session.user.id);
+    const supabase = await getSupabase();
     const { data } = await supabase
       .from("estate_members")
       .select("role")

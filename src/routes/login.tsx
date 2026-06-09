@@ -8,6 +8,7 @@ import { loginPageHead } from "@/lib/seo";
 import { MyVilaLogo } from "@/components/MyVilaBrand";
 
 export const Route = createFileRoute("/login")({
+  ssr: true,
   beforeLoad: () => redirectIfAuthenticated(),
   head: () => loginPageHead(),
   component: LoginPage,

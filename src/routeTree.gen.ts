@@ -25,6 +25,7 @@ import { Route as AppOrdersIndexRouteImport } from './routes/app.orders.index'
 import { Route as AppMarketplaceIndexRouteImport } from './routes/app.marketplace.index'
 import { Route as AppManagerIndexRouteImport } from './routes/app.manager.index'
 import { Route as AppGovernanceIndexRouteImport } from './routes/app.governance.index'
+import { Route as AppDiscussionsIndexRouteImport } from './routes/app.discussions.index'
 import { Route as AppComplaintsIndexRouteImport } from './routes/app.complaints.index'
 import { Route as AppArtisansIndexRouteImport } from './routes/app.artisans.index'
 import { Route as AppAdminIndexRouteImport } from './routes/app.admin.index'
@@ -35,6 +36,7 @@ import { Route as AppManagerReconciliationRouteImport } from './routes/app.manag
 import { Route as AppManagerOperationsRouteImport } from './routes/app.manager.operations'
 import { Route as AppManagerMapRouteImport } from './routes/app.manager.map'
 import { Route as AppGovernanceRolesRouteImport } from './routes/app.governance.roles'
+import { Route as AppDiscussionsChannelIdRouteImport } from './routes/app.discussions.$channelId'
 import { Route as AppAdminMapRouteImport } from './routes/app.admin.map'
 import { Route as AppGovernanceChatIndexRouteImport } from './routes/app.governance.chat.index'
 import { Route as AppAdminUsersIndexRouteImport } from './routes/app.admin.users.index'
@@ -131,6 +133,11 @@ const AppGovernanceIndexRoute = AppGovernanceIndexRouteImport.update({
   path: '/app/governance/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppDiscussionsIndexRoute = AppDiscussionsIndexRouteImport.update({
+  id: '/app/discussions/',
+  path: '/app/discussions/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppComplaintsIndexRoute = AppComplaintsIndexRouteImport.update({
   id: '/app/complaints/',
   path: '/app/complaints/',
@@ -181,6 +188,11 @@ const AppManagerMapRoute = AppManagerMapRouteImport.update({
 const AppGovernanceRolesRoute = AppGovernanceRolesRouteImport.update({
   id: '/app/governance/roles',
   path: '/app/governance/roles',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppDiscussionsChannelIdRoute = AppDiscussionsChannelIdRouteImport.update({
+  id: '/app/discussions/$channelId',
+  path: '/app/discussions/$channelId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppAdminMapRoute = AppAdminMapRouteImport.update({
@@ -273,6 +285,7 @@ export interface FileRoutesByFullPath {
   '/onboarding/resident': typeof OnboardingResidentRoute
   '/app/': typeof AppIndexRoute
   '/app/admin/map': typeof AppAdminMapRoute
+  '/app/discussions/$channelId': typeof AppDiscussionsChannelIdRoute
   '/app/governance/roles': typeof AppGovernanceRolesRoute
   '/app/manager/map': typeof AppManagerMapRoute
   '/app/manager/operations': typeof AppManagerOperationsRoute
@@ -283,6 +296,7 @@ export interface FileRoutesByFullPath {
   '/app/admin/': typeof AppAdminIndexRoute
   '/app/artisans/': typeof AppArtisansIndexRoute
   '/app/complaints/': typeof AppComplaintsIndexRoute
+  '/app/discussions/': typeof AppDiscussionsIndexRoute
   '/app/governance/': typeof AppGovernanceIndexRoute
   '/app/manager/': typeof AppManagerIndexRoute
   '/app/marketplace/': typeof AppMarketplaceIndexRoute
@@ -316,6 +330,7 @@ export interface FileRoutesByTo {
   '/onboarding/resident': typeof OnboardingResidentRoute
   '/app': typeof AppIndexRoute
   '/app/admin/map': typeof AppAdminMapRoute
+  '/app/discussions/$channelId': typeof AppDiscussionsChannelIdRoute
   '/app/governance/roles': typeof AppGovernanceRolesRoute
   '/app/manager/map': typeof AppManagerMapRoute
   '/app/manager/operations': typeof AppManagerOperationsRoute
@@ -326,6 +341,7 @@ export interface FileRoutesByTo {
   '/app/admin': typeof AppAdminIndexRoute
   '/app/artisans': typeof AppArtisansIndexRoute
   '/app/complaints': typeof AppComplaintsIndexRoute
+  '/app/discussions': typeof AppDiscussionsIndexRoute
   '/app/governance': typeof AppGovernanceIndexRoute
   '/app/manager': typeof AppManagerIndexRoute
   '/app/marketplace': typeof AppMarketplaceIndexRoute
@@ -360,6 +376,7 @@ export interface FileRoutesById {
   '/onboarding/resident': typeof OnboardingResidentRoute
   '/app/': typeof AppIndexRoute
   '/app/admin/map': typeof AppAdminMapRoute
+  '/app/discussions/$channelId': typeof AppDiscussionsChannelIdRoute
   '/app/governance/roles': typeof AppGovernanceRolesRoute
   '/app/manager/map': typeof AppManagerMapRoute
   '/app/manager/operations': typeof AppManagerOperationsRoute
@@ -370,6 +387,7 @@ export interface FileRoutesById {
   '/app/admin/': typeof AppAdminIndexRoute
   '/app/artisans/': typeof AppArtisansIndexRoute
   '/app/complaints/': typeof AppComplaintsIndexRoute
+  '/app/discussions/': typeof AppDiscussionsIndexRoute
   '/app/governance/': typeof AppGovernanceIndexRoute
   '/app/manager/': typeof AppManagerIndexRoute
   '/app/marketplace/': typeof AppMarketplaceIndexRoute
@@ -405,6 +423,7 @@ export interface FileRouteTypes {
     | '/onboarding/resident'
     | '/app/'
     | '/app/admin/map'
+    | '/app/discussions/$channelId'
     | '/app/governance/roles'
     | '/app/manager/map'
     | '/app/manager/operations'
@@ -415,6 +434,7 @@ export interface FileRouteTypes {
     | '/app/admin/'
     | '/app/artisans/'
     | '/app/complaints/'
+    | '/app/discussions/'
     | '/app/governance/'
     | '/app/manager/'
     | '/app/marketplace/'
@@ -448,6 +468,7 @@ export interface FileRouteTypes {
     | '/onboarding/resident'
     | '/app'
     | '/app/admin/map'
+    | '/app/discussions/$channelId'
     | '/app/governance/roles'
     | '/app/manager/map'
     | '/app/manager/operations'
@@ -458,6 +479,7 @@ export interface FileRouteTypes {
     | '/app/admin'
     | '/app/artisans'
     | '/app/complaints'
+    | '/app/discussions'
     | '/app/governance'
     | '/app/manager'
     | '/app/marketplace'
@@ -491,6 +513,7 @@ export interface FileRouteTypes {
     | '/onboarding/resident'
     | '/app/'
     | '/app/admin/map'
+    | '/app/discussions/$channelId'
     | '/app/governance/roles'
     | '/app/manager/map'
     | '/app/manager/operations'
@@ -501,6 +524,7 @@ export interface FileRouteTypes {
     | '/app/admin/'
     | '/app/artisans/'
     | '/app/complaints/'
+    | '/app/discussions/'
     | '/app/governance/'
     | '/app/manager/'
     | '/app/marketplace/'
@@ -535,6 +559,7 @@ export interface RootRouteChildren {
   OnboardingResidentRoute: typeof OnboardingResidentRoute
   AppIndexRoute: typeof AppIndexRoute
   AppAdminMapRoute: typeof AppAdminMapRoute
+  AppDiscussionsChannelIdRoute: typeof AppDiscussionsChannelIdRoute
   AppGovernanceRolesRoute: typeof AppGovernanceRolesRoute
   AppManagerMapRoute: typeof AppManagerMapRoute
   AppManagerOperationsRoute: typeof AppManagerOperationsRoute
@@ -544,6 +569,7 @@ export interface RootRouteChildren {
   AppAdminIndexRoute: typeof AppAdminIndexRoute
   AppArtisansIndexRoute: typeof AppArtisansIndexRoute
   AppComplaintsIndexRoute: typeof AppComplaintsIndexRoute
+  AppDiscussionsIndexRoute: typeof AppDiscussionsIndexRoute
   AppGovernanceIndexRoute: typeof AppGovernanceIndexRoute
   AppManagerIndexRoute: typeof AppManagerIndexRoute
   AppMarketplaceIndexRoute: typeof AppMarketplaceIndexRoute
@@ -681,6 +707,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppGovernanceIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/discussions/': {
+      id: '/app/discussions/'
+      path: '/app/discussions'
+      fullPath: '/app/discussions/'
+      preLoaderRoute: typeof AppDiscussionsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/complaints/': {
       id: '/app/complaints/'
       path: '/app/complaints'
@@ -749,6 +782,13 @@ declare module '@tanstack/react-router' {
       path: '/app/governance/roles'
       fullPath: '/app/governance/roles'
       preLoaderRoute: typeof AppGovernanceRolesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/discussions/$channelId': {
+      id: '/app/discussions/$channelId'
+      path: '/app/discussions/$channelId'
+      fullPath: '/app/discussions/$channelId'
+      preLoaderRoute: typeof AppDiscussionsChannelIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/admin/map': {
@@ -882,6 +922,7 @@ const rootRouteChildren: RootRouteChildren = {
   OnboardingResidentRoute: OnboardingResidentRoute,
   AppIndexRoute: AppIndexRoute,
   AppAdminMapRoute: AppAdminMapRoute,
+  AppDiscussionsChannelIdRoute: AppDiscussionsChannelIdRoute,
   AppGovernanceRolesRoute: AppGovernanceRolesRoute,
   AppManagerMapRoute: AppManagerMapRoute,
   AppManagerOperationsRoute: AppManagerOperationsRoute,
@@ -891,6 +932,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppAdminIndexRoute: AppAdminIndexRoute,
   AppArtisansIndexRoute: AppArtisansIndexRoute,
   AppComplaintsIndexRoute: AppComplaintsIndexRoute,
+  AppDiscussionsIndexRoute: AppDiscussionsIndexRoute,
   AppGovernanceIndexRoute: AppGovernanceIndexRoute,
   AppManagerIndexRoute: AppManagerIndexRoute,
   AppMarketplaceIndexRoute: AppMarketplaceIndexRoute,

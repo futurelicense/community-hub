@@ -22,6 +22,7 @@ import {
   Wallet,
   Users,
   Settings,
+  MessageCircle,
 } from "lucide-react";
 
 export const Route = createFileRoute("/app/resident/more")({
@@ -50,6 +51,13 @@ const SERVICE_LINKS = [
     label: "Send a complaint",
     desc: "Report an issue to management",
     module: null as null,
+  },
+  {
+    to: "/app/discussions",
+    icon: MessageCircle,
+    label: "Estate discussions",
+    desc: "Announcements & neighbour chat (not WhatsApp)",
+    module: "discussions" as const,
   },
   {
     to: "/app/governance",

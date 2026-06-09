@@ -24,7 +24,7 @@ import { parseEstateModules } from "@/lib/estate-modules";
 import { formatNaira } from "@/lib/format";
 import { Badge, Button, Input, Label } from "@/components/AppShell";
 import { usePlatformSetVehicleStickerPolicy } from "@/hooks/useVehicleStickers";
-import { Car, Crown, Palette, ShoppingBag, Trash2, Upload, UserPlus, Wallet, Wrench } from "lucide-react";
+import { Car, Crown, MessageCircle, Palette, ShoppingBag, Trash2, Upload, UserPlus, Wallet, Wrench } from "lucide-react";
 
 export const Route = createFileRoute("/app/admin/estates/$estateId")({
   beforeLoad: () => requirePlatformAdmin(),
@@ -165,10 +165,14 @@ function PlatformEstateDetail() {
     }
   };
 
-  const toggleModule = async (key: "marketplace" | "artisans", enabled: boolean) => {
+  const toggleModule = async (
+    key: "marketplace" | "artisans" | "discussions",
+    enabled: boolean,
+    label: string,
+  ) => {
     try {
       await updateModules.mutateAsync({ [key]: enabled });
-      flash(`${key === "marketplace" ? "Shop" : "Artisans"} ${enabled ? "enabled" : "disabled"}.`);
+      flash(`${label} ${enabled ? "enabled" : "disabled"}.`);
     } catch (e) {
       flash((e as Error).message);
     }
@@ -457,7 +461,7 @@ function PlatformEstateDetail() {
         <AdminCard className="max-w-xl">
           <h2 className="font-display text-xl">Feature modules</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Turn shop and artisan services on or off for this estate. When disabled, residents and managers no longer see those sections; checkout and bookings are blocked server-side.
+            Turn features on or off for this estate. When disabled, residents and managers no longer see those sections; access is blocked server-side.
           </p>
           <div className="mt-6 space-y-4">
             <ModuleToggle
@@ -466,7 +470,7 @@ function PlatformEstateDetail() {
               description="In-estate grocery, essentials, and orders."
               enabled={modules.marketplace}
               loading={updateModules.isPending}
-              onToggle={(v) => void toggleModule("marketplace", v)}
+              onToggle={(v) => void toggleModule("marketplace", v, "Shop")}
             />
             <ModuleToggle
               icon={Wrench}
@@ -474,7 +478,15 @@ function PlatformEstateDetail() {
               description="Book plumbers, electricians, and other verified artisans."
               enabled={modules.artisans}
               loading={updateModules.isPending}
-              onToggle={(v) => void toggleModule("artisans", v)}
+              onToggle={(v) => void toggleModule("artisans", v, "Artisans")}
+            />
+            <ModuleToggle
+              icon={MessageCircle}
+              title="Discussions"
+              description="Estate chat — #announcements (managers) and #general (everyone). Supplementary to WhatsApp."
+              enabled={modules.discussions}
+              loading={updateModules.isPending}
+              onToggle={(v) => void toggleModule("discussions", v, "Discussions")}
             />
           </div>
 

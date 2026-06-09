@@ -4,8 +4,8 @@ import { supabase } from "./client";
 import type { Database } from "./database.types";
 
 export const getSupabase = createIsomorphicFn()
-  .server((): SupabaseClient<Database> => {
-    const { getSupabase: getServerSupabase } = require("./getSupabase.server") as typeof import("./getSupabase.server");
-    return getServerSupabase();
+  .server(async (): Promise<SupabaseClient<Database>> => {
+    const { createSupabaseServerClient } = await import("./server.server");
+    return createSupabaseServerClient();
   })
   .client((): SupabaseClient<Database> => supabase);

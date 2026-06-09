@@ -2,12 +2,14 @@ export type EstateModules = {
   marketplace: boolean;
   artisans: boolean;
   governance: boolean;
+  discussions: boolean;
 };
 
 const DEFAULT_MODULES: EstateModules = {
   marketplace: true,
   artisans: true,
   governance: true,
+  discussions: true,
 };
 
 export function parseEstateModules(raw: unknown): EstateModules {
@@ -17,6 +19,7 @@ export function parseEstateModules(raw: unknown): EstateModules {
     marketplace: m.marketplace !== false,
     artisans: m.artisans !== false,
     governance: m.governance !== false,
+    discussions: m.discussions !== false,
   };
 }
 

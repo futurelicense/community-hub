@@ -1,5 +1,7 @@
 -- Vehicle parking stickers: platform admin policy + manager issuance
 
+create extension if not exists pgcrypto;
+
 alter table public.estates
   add column if not exists vehicle_stickers_enabled boolean not null default false,
   add column if not exists vehicle_sticker_resident_quota int not null default 0;
@@ -103,7 +105,7 @@ begin
   if v_used >= v_quota and not exists (
     select 1 from public.vehicle_stickers where estate_id = v_estate_id and member_id = p_member_id and status = 'active'
   ) then raise exception 'Resident sticker quota reached (%).', v_quota; end if;
-  v_code := upper(substr(encode(gen_random_bytes(4), 'hex'), 1, 6));
+  v_code := upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6));
   for v_attempt in 1..8 loop
     begin
       insert into public.vehicle_stickers (estate_id, member_id, vehicle_plate, sticker_code, issued_by)
@@ -114,7 +116,7 @@ begin
       returning id, sticker_code into v_id, v_code;
       exit;
     exception when unique_violation then
-      v_code := upper(substr(encode(gen_random_bytes(4), 'hex'), 1, 6));
+      v_code := upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6));
     end;
   end loop;
   return jsonb_build_object('id', v_id, 'sticker_code', v_code, 'vehicle_plate', v_plate, 'member_id', p_member_id);

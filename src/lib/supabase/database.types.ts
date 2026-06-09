@@ -35,6 +35,7 @@ export type EstateModules = {
   marketplace: boolean;
   artisans: boolean;
   governance: boolean;
+  discussions: boolean;
 };
 
 export type EstateBranding = {

@@ -18,6 +18,7 @@ import {
   Users,
   Receipt,
   Sparkles,
+  MessageCircle,
 } from "lucide-react";
 import { useState } from "react";
 import { PanicAlertDialog } from "@/components/PanicAlertDialog";
@@ -107,6 +108,16 @@ function ResidentHome() {
       label: "Send a complaint",
       desc: "Tell management about an issue",
     },
+    ...(isModuleEnabled(modules, "discussions")
+      ? [
+          {
+            to: "/app/discussions",
+            icon: MessageCircle,
+            label: "Estate discussions",
+            desc: "Official news & neighbour chat",
+          },
+        ]
+      : []),
   ];
 
   const submitPanic = async (input: {

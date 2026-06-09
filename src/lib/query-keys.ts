@@ -16,6 +16,8 @@ export const queryKeys = {
   actionItems: (estateId: string) => ["action-items", estateId] as const,
   committeeChannels: (estateId: string) => ["committee-channels", estateId] as const,
   committeeMessages: (channelId: string) => ["committee-messages", channelId] as const,
+  discussionChannels: (estateId: string) => ["discussion-channels", estateId] as const,
+  discussionMessages: (channelId: string) => ["discussion-messages", channelId] as const,
   notifications: (memberId: string) => ["notifications", memberId] as const,
   notificationCount: (memberId: string) => ["notification-count", memberId] as const,
 };

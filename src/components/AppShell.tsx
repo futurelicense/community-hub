@@ -19,6 +19,7 @@ import {
   Gavel,
   Map,
   Car,
+  MessageCircle,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useEstateModules } from "@/hooks/useEstateModules";
@@ -44,6 +45,7 @@ const navByRole: Record<Role, NavItem[]> = {
     { to: "/app/orders", label: "Orders", icon: Package },
     { to: "/app/artisans", label: "Artisans", icon: Wrench },
     { to: "/app/complaints", label: "Complaints", icon: Megaphone },
+    { to: "/app/discussions", label: "Discussions", icon: MessageCircle },
     { to: "/app/governance", label: "Governance", icon: Gavel },
   ],
   guard: [
@@ -58,6 +60,7 @@ const navByRole: Record<Role, NavItem[]> = {
     { to: "/app/manager/vehicle-stickers", label: "Vehicle stickers", icon: Car },
     { to: "/app/wallet", label: "Levies", icon: Wallet },
     { to: "/app/complaints", label: "Complaints", icon: Megaphone },
+    { to: "/app/discussions", label: "Discussions", icon: MessageCircle },
     { to: "/app/governance", label: "Governance", icon: Gavel },
     { to: "/app/visitors", label: "Access Log", icon: ClipboardList },
     { to: "/app/artisans", label: "Artisan Network", icon: Wrench },
@@ -104,6 +107,7 @@ export function AppShell({
       path.includes("/checkout") ||
       path === "/app/settings" ||
       (path.startsWith("/app/governance/") && path !== "/app/governance" && path !== "/app/governance/") ||
+      path.startsWith("/app/discussions/") ||
       (path !== "/app/resident" &&
         path !== "/app/resident/" &&
         path !== "/app/resident/more" &&
@@ -116,6 +120,7 @@ export function AppShell({
         if (n.to.startsWith("/app/marketplace") || n.to === "/app/orders") return isModuleEnabled(modules, "marketplace");
         if (n.to.startsWith("/app/artisans")) return isModuleEnabled(modules, "artisans");
         if (n.to.startsWith("/app/governance")) return isModuleEnabled(modules, "governance");
+        if (n.to.startsWith("/app/discussions")) return isModuleEnabled(modules, "discussions");
         return true;
       });
     }

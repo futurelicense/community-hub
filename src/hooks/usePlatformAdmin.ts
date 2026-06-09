@@ -321,14 +321,21 @@ export function usePlatformUpdateEstate() {
 export function usePlatformUpdateEstateModules(estateId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { marketplace?: boolean; artisans?: boolean }) => {
+    mutationFn: async (input: {
+      marketplace?: boolean;
+      artisans?: boolean;
+      governance?: boolean;
+      discussions?: boolean;
+    }) => {
       const { data, error } = await supabase.rpc("platform_update_estate_modules", {
         p_estate_id: estateId,
         p_marketplace: input.marketplace,
         p_artisans: input.artisans,
+        p_governance: input.governance,
+        p_discussions: input.discussions,
       });
       if (error) throw error;
-      return data as { marketplace: boolean; artisans: boolean };
+      return data as { marketplace: boolean; artisans: boolean; governance: boolean; discussions: boolean };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: platformKeys.estate(estateId) });
