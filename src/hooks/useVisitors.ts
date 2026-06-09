@@ -57,8 +57,11 @@ export function useCreateVisitor() {
     }) => {
       if (!membership) throw new Error("No membership");
 
-      let code = genCode(6);
-      for (let attempt = 0; attempt < 5; attempt++) {
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const entryCode = genCode(6);
+        let exitCode = genCode(6);
+        while (exitCode === entryCode) exitCode = genCode(6);
+
         const { data, error } = await supabase
           .from("visitors")
           .insert({
@@ -67,7 +70,8 @@ export function useCreateVisitor() {
             name: input.name,
             phone: input.phone,
             vehicle: input.vehicle || null,
-            code,
+            code: entryCode,
+            exit_code: exitCode,
             valid_from: new Date(input.validFrom).toISOString(),
             valid_to: new Date(input.validTo).toISOString(),
             status: "pending",
@@ -75,11 +79,12 @@ export function useCreateVisitor() {
           .select()
           .single();
 
-        if (!error) return { visitor: data as Visitor, code };
+        if (!error) {
+          return { visitor: data as Visitor, code: entryCode, exitCode };
+        }
         if (error.code !== "23505") throw error;
-        code = genCode(6);
       }
-      throw new Error("Could not generate unique visitor code");
+      throw new Error("Could not generate unique visitor codes");
     },
     onSuccess: () => {
       if (membership) qc.invalidateQueries({ queryKey: queryKeys.visitors(membership.estate_id) });

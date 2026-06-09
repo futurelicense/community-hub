@@ -8,42 +8,44 @@ export function ResidentLocationBeacon() {
   const { role } = useAuth();
   const { consent, grant, deny } = useLocationConsent();
 
-  // Only residents are tracked; consent dialog is only shown to residents
   const isResident = role === "resident";
   const showDialog = isResident && consent === null;
 
-  // The beacon hook starts only when consent is granted
   useResidentLocationBeaconConditional(isResident && consent === "granted");
 
   if (!showDialog) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card p-4 shadow-2xl sm:bottom-6 sm:inset-x-auto sm:left-1/2 sm:w-full sm:max-w-sm sm:-translate-x-1/2 sm:rounded-2xl sm:border">
-      <div className="flex items-start gap-3">
-        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/15 text-gold">
-          <MapPin className="h-5 w-5" />
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-background/70 p-5 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="location-consent-title"
+    >
+      <div className="w-full max-w-sm rounded-3xl border border-border bg-card p-6 shadow-2xl">
+        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-primary/15 text-gold">
+          <MapPin className="h-7 w-7" />
         </div>
-        <div className="flex-1">
-          <p className="text-sm font-semibold text-foreground">Share your location with estate management?</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Your approximate GPS position will be shared with your estate manager and security staff while you use
-            the app. This helps with emergency response and estate map features. You can change this in settings.
-          </p>
+        <h2 id="location-consent-title" className="mt-4 text-center text-lg font-semibold text-foreground">
+          Share your location with estate management?
+        </h2>
+        <p className="mt-2 text-center text-sm leading-relaxed text-muted-foreground">
+          Your approximate GPS position helps with emergency response and the estate map while you use the app. You can
+          change this later in settings.
+        </p>
+        <div className="mt-6 flex flex-col gap-3">
+          <Button className="w-full !rounded-2xl !py-3.5 !text-base" onClick={grant}>
+            Allow location
+          </Button>
+          <Button variant="outline" className="w-full !rounded-2xl !py-3.5 !text-base" onClick={deny}>
+            Not now
+          </Button>
         </div>
-      </div>
-      <div className="mt-4 flex gap-2">
-        <Button variant="outline" className="flex-1 text-xs" onClick={deny}>
-          Not now
-        </Button>
-        <Button className="flex-1 text-xs" onClick={grant}>
-          Allow
-        </Button>
       </div>
     </div>
   );
 }
 
-/** Wrapper that conditionally activates the beacon based on consent. */
 function useResidentLocationBeaconConditional(active: boolean) {
   useResidentLocationBeacon(active);
 }

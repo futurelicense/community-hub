@@ -90,7 +90,16 @@ function VisitorsList() {
                       {v.status === "pending" ? "Waiting" : v.status === "arrived" ? "At gate" : "Left"}
                     </Badge>
                   </div>
-                  <div className="mt-2 font-mono text-2xl tracking-[0.15em] text-gold">{v.code}</div>
+                  <div className="mt-2 space-y-1">
+                    <div className="font-mono text-lg tracking-[0.12em] text-gold">
+                      In: {v.code}
+                    </div>
+                    {v.exit_code && (
+                      <div className="font-mono text-lg tracking-[0.12em] text-muted-foreground">
+                        Out: {v.exit_code}
+                      </div>
+                    )}
+                  </div>
                   <div className="mt-3 flex flex-wrap gap-4 text-sm text-muted-foreground">
                     <span className="inline-flex items-center gap-1.5">
                       <Phone className="h-4 w-4" /> {v.phone}

@@ -2,7 +2,8 @@ import QRCode from "qrcode";
 
 export type VisitorPassInput = {
   guestName: string;
-  code: string;
+  entryCode: string;
+  exitCode: string;
   estateName: string;
   hostUnit: string;
   validFrom: string;
@@ -12,9 +13,11 @@ export type VisitorPassInput = {
 };
 
 const W = 420;
-const H = 720;
+const H = 880;
 const DARK_GREEN = "#1a3d2e";
+const DARK_GRAY = "#2a2a2a";
 const LIME = "#c8e650";
+const GOLD = "#f5d76e";
 const LIME_SOFT = "#e8f5c4";
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -44,6 +47,61 @@ export function formatPassDate(isoOrLocal: string): string {
   return `${time} ${date}`;
 }
 
+async function drawCodeBlock(
+  ctx: CanvasRenderingContext2D,
+  opts: {
+    x: number;
+    y: number;
+    w: number;
+    headerBg: string;
+    codeColor: string;
+    title: string;
+    code: string;
+    subtitle: string;
+  },
+) {
+  const { x, y, w, headerBg, codeColor, title, code, subtitle } = opts;
+  const headerH = 88;
+  const qrSize = 120;
+  const blockH = headerH + qrSize + 36;
+
+  roundRect(ctx, x, y, w, blockH, 14);
+  ctx.save();
+  ctx.clip();
+
+  ctx.fillStyle = headerBg;
+  ctx.fillRect(x, y, w, headerH);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "600 12px Inter, system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(title, x + w / 2, y + 28);
+
+  ctx.fillStyle = codeColor;
+  ctx.font = "700 32px ui-monospace, monospace";
+  ctx.fillText(code, x + w / 2, y + 62);
+
+  ctx.fillStyle = "rgba(255,255,255,0.75)";
+  ctx.font = "10px Inter, system-ui, sans-serif";
+  ctx.fillText(subtitle, x + w / 2, y + 80);
+
+  const qrDataUrl = await QRCode.toDataURL(code, {
+    width: 200,
+    margin: 1,
+    errorCorrectionLevel: "H",
+    color: { dark: "#000000", light: "#ffffff" },
+  });
+  const qrImg = await loadImage(qrDataUrl);
+  const qrX = x + (w - qrSize) / 2;
+  const qrY = y + headerH + 8;
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(qrX - 4, qrY - 4, qrSize + 8, qrSize + 8);
+  ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
+
+  ctx.restore();
+  ctx.textAlign = "left";
+}
+
 export async function renderVisitorPassImage(input: VisitorPassInput): Promise<Blob> {
   const canvas = document.createElement("canvas");
   canvas.width = W;
@@ -54,30 +112,40 @@ export async function renderVisitorPassImage(input: VisitorPassInput): Promise<B
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, W, H);
 
-  // Code header card
-  roundRect(ctx, 24, 24, W - 48, 120, 16);
-  ctx.fillStyle = DARK_GREEN;
-  ctx.fill();
+  const gap = 12;
+  const colW = (W - 48 - gap) / 2;
 
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "500 15px Inter, system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("Your Visitor's Code is", W / 2, 58);
+  await drawCodeBlock(ctx, {
+    x: 24,
+    y: 24,
+    w: colW,
+    headerBg: DARK_GREEN,
+    codeColor: LIME,
+    title: "ENTRY",
+    code: input.entryCode,
+    subtitle: "Single use · scan to enter",
+  });
 
-  ctx.fillStyle = LIME;
-  ctx.font = "700 44px ui-monospace, monospace";
-  ctx.fillText(input.code, W / 2, 108);
-  ctx.textAlign = "left";
+  await drawCodeBlock(ctx, {
+    x: 24 + colW + gap,
+    y: 24,
+    w: colW,
+    headerBg: DARK_GRAY,
+    codeColor: GOLD,
+    title: "EXIT",
+    code: input.exitCode,
+    subtitle: "Single use · scan to leave",
+  });
 
-  // Guest name
+  let y = 200;
+
   ctx.fillStyle = "#111111";
   ctx.font = "600 20px Inter, system-ui, sans-serif";
-  ctx.fillText(input.guestName, 28, 175);
+  ctx.fillText(input.guestName, 28, y);
 
-  // Validity & house details
   ctx.fillStyle = "#333333";
   ctx.font = "14px Inter, system-ui, sans-serif";
-  let y = 210;
+  y += 35;
   const lines: [string, string][] = [
     ["Valid from:", formatPassDate(input.validFrom)],
     ["Until:", formatPassDate(input.validTo)],
@@ -96,28 +164,20 @@ export async function renderVisitorPassImage(input: VisitorPassInput): Promise<B
     y += 44;
   }
 
-  // QR + callout
-  const qrDataUrl = await QRCode.toDataURL(input.code, {
-    width: 200,
-    margin: 1,
-    errorCorrectionLevel: "H",
-    color: { dark: "#000000", light: "#ffffff" },
-  });
-  const qrImg = await loadImage(qrDataUrl);
-  const qrY = y + 8;
-  ctx.strokeStyle = "#dddddd";
-  ctx.lineWidth = 1;
-  ctx.strokeRect(28, qrY, 148, 148);
-  ctx.drawImage(qrImg, 36, qrY + 8, 132, 132);
-
-  roundRect(ctx, 188, qrY + 20, W - 216, 108, 12);
+  roundRect(ctx, 28, y + 4, W - 56, 52, 12);
   ctx.fillStyle = LIME_SOFT;
   ctx.fill();
   ctx.fillStyle = DARK_GREEN;
-  ctx.font = "600 13px Inter, system-ui, sans-serif";
-  wrapLines(ctx, "Scan the QR-Code for quicker access", 200, qrY + 48, W - 232, 18);
+  ctx.font = "600 12px Inter, system-ui, sans-serif";
+  wrapLines(
+    ctx,
+    "Entry code for arrival. Exit code when leaving. Each works once — pass invalid after exit.",
+    40,
+    y + 24,
+    W - 72,
+    16,
+  );
 
-  // Brand footer
   const brand = input.brandName ?? "MyVila";
   ctx.fillStyle = "#111111";
   ctx.font = "700 28px Inter, system-ui, sans-serif";

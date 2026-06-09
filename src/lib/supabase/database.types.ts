@@ -289,6 +289,7 @@ export type Visitor = {
   phone: string;
   vehicle: string | null;
   code: string;
+  exit_code: string | null;
   valid_from: string;
   valid_to: string;
   status: VisitorStatus;

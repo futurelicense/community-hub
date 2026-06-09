@@ -39,7 +39,8 @@ function NewVisitor() {
     validFrom: toLocalInput(new Date()),
     validTo: toLocalInput(new Date(Date.now() + 1000 * 60 * 60 * 6)),
   });
-  const [code, setCode] = useState<string | null>(null);
+  const [entryCode, setEntryCode] = useState<string | null>(null);
+  const [exitCode, setExitCode] = useState<string | null>(null);
   const [passBlob, setPassBlob] = useState<Blob | null>(null);
   const [copied, setCopied] = useState(false);
   const [shareDone, setShareDone] = useState<string | null>(null);
@@ -51,12 +52,13 @@ function NewVisitor() {
     setForm((f) => ({ ...f, validFrom: toLocalInput(from), validTo: toLocalInput(to) }));
   };
 
-  const buildPass = async (visitorCode: string) => {
+  const buildPass = async (entry: string, exit: string) => {
     setBuildingPass(true);
     try {
       const blob = await renderVisitorPassImage({
         guestName: form.name,
-        code: visitorCode,
+        entryCode: entry,
+        exitCode: exit,
         estateName: estate?.name ?? "Estate",
         hostUnit: membership?.unit_label ?? "—",
         validFrom: form.validFrom,
@@ -79,26 +81,27 @@ function NewVisitor() {
       validFrom: form.validFrom,
       validTo: form.validTo,
     });
-    const c = result.code;
-    setCode(c);
-    await buildPass(c);
+    setEntryCode(result.code);
+    setExitCode(result.exitCode);
+    await buildPass(result.code, result.exitCode);
   };
 
   const copy = () => {
-    if (!code) return;
-    navigator.clipboard.writeText(code);
+    if (!entryCode || !exitCode) return;
+    navigator.clipboard.writeText(`Entry: ${entryCode}\nExit: ${exitCode}`);
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
 
   const share = async () => {
-    if (!code) return;
+    if (!entryCode || !exitCode) return;
     try {
       const blob =
         passBlob ??
         (await renderVisitorPassImage({
           guestName: form.name,
-          code,
+          entryCode,
+          exitCode,
           estateName: estate?.name ?? "Estate",
           hostUnit: membership?.unit_label ?? "—",
           validFrom: form.validFrom,
@@ -109,7 +112,8 @@ function NewVisitor() {
       const result = await shareVisitorInvite(
         {
           guestName: form.name,
-          code,
+          entryCode,
+          exitCode,
           estateName: estate?.name ?? "Estate",
           hostUnit: membership?.unit_label ?? "—",
           validFrom: new Date(form.validFrom).toLocaleString(),
@@ -128,12 +132,13 @@ function NewVisitor() {
   };
 
   const downloadPass = async () => {
-    if (!code) return;
+    if (!entryCode || !exitCode) return;
     const blob =
       passBlob ??
       (await renderVisitorPassImage({
         guestName: form.name,
-        code,
+        entryCode,
+        exitCode,
         estateName: estate?.name ?? "Estate",
         hostUnit: membership?.unit_label ?? "—",
         validFrom: form.validFrom,
@@ -141,7 +146,7 @@ function NewVisitor() {
         vehicle: form.vehicle || null,
         brandName: branding.display_name ?? "MyVila",
       }));
-    await downloadBlob(blob, `visitor-pass-${code}.png`);
+    await downloadBlob(blob, `visitor-pass-${entryCode}.png`);
   };
 
   const canGenerate = Boolean(form.name.trim() && form.phone.trim());
@@ -150,7 +155,11 @@ function NewVisitor() {
   return (
     <AppShell
       title="Invite a guest"
-      subtitle={code ? "Ready to share — send to your guest" : "Step 1: fill in details · Step 2: preview the pass below"}
+      subtitle={
+        entryCode
+          ? "Ready to share — entry & exit codes are on the pass"
+          : "Step 1: fill in details · Step 2: preview the pass below"
+      }
     >
       <SectionTitle>Guest details</SectionTitle>
       <MobileCard className="space-y-4 !p-4">
@@ -247,38 +256,39 @@ function NewVisitor() {
           disabled={!canGenerate || isBusy}
         >
           <Sparkles className="h-4 w-4" />
-          {isBusy ? "Generating pass…" : code ? "Regenerate gate pass" : "Generate gate pass"}
+          {isBusy ? "Generating pass…" : entryCode ? "Regenerate gate pass" : "Generate gate pass"}
         </Button>
         <button
           type="button"
           onClick={() => navigate({ to: "/app/visitors" })}
           className="w-full py-2 text-sm text-muted-foreground hover:text-foreground"
         >
-          {code ? "Done — back to visitors" : "Cancel"}
+          {entryCode ? "Done — back to visitors" : "Cancel"}
         </button>
       </div>
 
       <SectionTitle
         className="mt-8"
         action={
-          <Badge tone={code ? "success" : "muted"}>{code ? "Active" : "Preview"}</Badge>
+          <Badge tone={entryCode ? "success" : "muted"}>{entryCode ? "Active" : "Preview"}</Badge>
         }
       >
         Gate pass
       </SectionTitle>
       <GatePassPreview
         guestName={form.name}
-        code={code}
+        entryCode={entryCode}
+        exitCode={exitCode}
         estateName={estate?.name ?? "Estate"}
         hostUnit={membership?.unit_label ?? "—"}
         validFrom={form.validFrom}
         validTo={form.validTo}
         vehicle={form.vehicle || null}
         brandName={branding.display_name ?? "MyVila"}
-        draft={!code}
+        draft={!entryCode}
       />
 
-      {code && (
+      {entryCode && exitCode && (
         <div className="mt-4 grid grid-cols-3 gap-2">
           <Button variant="outline" className="!rounded-xl !text-xs" onClick={copy}>
             {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
@@ -296,9 +306,9 @@ function NewVisitor() {
       )}
 
       <p className="mt-4 pb-6 text-center text-xs text-muted-foreground">
-        {code
-          ? "Share the pass image on WhatsApp or show it full-screen at the gate."
-          : "The preview updates as you type. Generate to activate the code and QR."}
+        {entryCode
+          ? "Share the pass on WhatsApp. Guest uses entry at arrival and exit when leaving."
+          : "The preview updates as you type. Generate to activate both codes and QRs."}
       </p>
     </AppShell>
   );

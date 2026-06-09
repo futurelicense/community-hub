@@ -42,7 +42,12 @@ function Security() {
   const openIncidents = incidents.filter((i) => i.status === "open");
   const pendingCodes = visitors
     .filter((v) => v.status !== "exited")
-    .map((v) => ({ id: v.id, code: v.code, name: v.name }));
+    .map((v) => ({
+      id: v.id,
+      code: v.status === "arrived" && v.exit_code ? v.exit_code : v.code,
+      name: v.name,
+      kind: v.status === "arrived" ? "exit" : "entry",
+    }));
 
   const runVerify = useCallback(
     async (rawCode: string) => {

@@ -23,7 +23,7 @@ export type VerifyResult = {
 
 type GateScannerPanelProps = {
   estate: Estate | null;
-  pendingCodes?: { id: string; code: string; name: string }[];
+  pendingCodes?: { id: string; code: string; name: string; kind?: "entry" | "exit" }[];
   verifying?: boolean;
   result: VerifyResult | null;
   onScan: (code: string) => void;
@@ -317,6 +317,9 @@ export function GateScannerPanel({
                   onClick={() => fillCode(v.code)}
                   className="shrink-0 rounded-xl bg-background/60 px-4 py-3 text-left transition hover:bg-background hairline"
                 >
+                  <div className="text-[10px] font-semibold uppercase text-muted-foreground">
+                    {v.kind === "exit" ? "Exit" : "Entry"}
+                  </div>
                   <div className="font-mono text-sm font-semibold tracking-[0.25em] text-gold">{v.code}</div>
                   <div className="mt-0.5 max-w-[120px] truncate text-xs text-muted-foreground">{v.name}</div>
                 </button>

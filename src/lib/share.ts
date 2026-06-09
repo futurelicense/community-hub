@@ -1,6 +1,7 @@
 export type VisitorSharePayload = {
   guestName: string;
-  code: string;
+  entryCode: string;
+  exitCode: string;
   estateName: string;
   hostUnit: string;
   validFrom?: string;
@@ -13,14 +14,19 @@ export function buildVisitorShareText(p: VisitorSharePayload) {
     `MyVila visitor invite · ${p.estateName}`,
     ``,
     `Guest: ${p.guestName}`,
-    `Access code: ${p.code}`,
+    `Entry code: ${p.entryCode}`,
+    `Exit code: ${p.exitCode}`,
     `Host unit: ${p.hostUnit}`,
   ];
   if (p.vehicle?.trim()) lines.push(`Vehicle: ${p.vehicle.trim().toUpperCase()}`);
   if (p.validFrom && p.validTo) {
     lines.push(`Valid: ${p.validFrom} → ${p.validTo}`);
   }
-  lines.push(``, `Show this pass at the gate for entry.`);
+  lines.push(
+    ``,
+    `Use the entry code/QR when arriving and the exit code/QR when leaving.`,
+    `Each code works once. After exit, the pass is invalid.`,
+  );
   return lines.join("\n");
 }
 
@@ -34,7 +40,7 @@ export async function shareVisitorInvite(
   if (typeof navigator !== "undefined" && navigator.share) {
     try {
       if (imageBlob) {
-        const file = new File([imageBlob], `visitor-${p.code}.png`, { type: "image/png" });
+        const file = new File([imageBlob], `visitor-${p.entryCode}.png`, { type: "image/png" });
         if (navigator.canShare?.({ files: [file] })) {
           await navigator.share({ title, text, files: [file] });
           return "shared-image";
