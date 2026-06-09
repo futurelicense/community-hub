@@ -234,20 +234,91 @@
   ) !important;
 }
 
-/* Resident mobile app shell */
+/* Resident mobile app — readable, warm, easy to tap (middle-aged & elderly) */
 .resident-app {
   -webkit-tap-highlight-color: transparent;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.resident-app .text-muted-foreground {
+  color: oklch(0.78 0.02 145);
 }
 
 .resident-main {
-  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(6.25rem + env(safe-area-inset-bottom, 0px));
+  background:
+    radial-gradient(ellipse 110% 70% at 50% -15%, color-mix(in oklab, var(--primary) 18%, transparent), transparent 58%),
+    radial-gradient(ellipse 90% 55% at 100% 5%, color-mix(in oklab, var(--accent) 12%, transparent), transparent 48%),
+    radial-gradient(ellipse 70% 40% at 0% 30%, color-mix(in oklab, var(--primary) 8%, transparent), transparent 50%);
 }
 
 .resident-tab-bar {
   padding-bottom: env(safe-area-inset-bottom, 0px);
-  background: color-mix(in oklab, var(--card) 92%, transparent) !important;
-  border-top-color: color-mix(in oklab, var(--accent) 20%, transparent) !important;
-  box-shadow: 0 -8px 32px color-mix(in oklab, var(--primary) 8%, transparent);
+  background: color-mix(in oklab, var(--card) 96%, transparent) !important;
+  border-top: 2px solid color-mix(in oklab, var(--primary) 28%, transparent) !important;
+  box-shadow: 0 -12px 40px color-mix(in oklab, var(--primary) 12%, transparent);
+}
+
+.resident-wallet-card {
+  background: linear-gradient(
+    145deg,
+    #e8c45c 0%,
+    #f0d878 28%,
+    #f5e8a8 55%,
+    #d4b84a 100%
+  );
+  border: 2px solid color-mix(in oklab, white 55%, var(--brand-gold));
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--brand-gold) 40%, transparent) inset,
+    0 16px 40px -12px color-mix(in oklab, var(--brand-gold) 45%, transparent);
+  color: #1a1208;
+}
+
+.resident-hero-cta {
+  min-height: 5.5rem;
+  border-radius: 1.5rem;
+  padding: 1.25rem 1.375rem;
+}
+
+.resident-panic {
+  min-height: 4.75rem;
+  border-radius: 1.25rem;
+  border: 2px solid color-mix(in oklab, var(--destructive) 55%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--destructive) 22%, var(--card)),
+    color-mix(in oklab, var(--destructive) 12%, var(--card))
+  );
+  box-shadow: 0 0 28px color-mix(in oklab, var(--destructive) 25%, transparent);
+}
+
+.resident-stat {
+  min-height: 5.5rem;
+  padding: 1rem 0.75rem;
+}
+
+.resident-app input,
+.resident-app select,
+.resident-app textarea {
+  font-size: 1.0625rem !important;
+  min-height: 3.25rem;
+}
+
+.resident-app label,
+.resident-app .resident-label {
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
+}
+
+.resident-app button.inline-flex {
+  min-height: 3rem;
+}
+
+.resident-menu-row {
+  min-height: 4.5rem;
+  padding-top: 1.125rem;
+  padding-bottom: 1.125rem;
 }
 
 .scrollbar-hide {

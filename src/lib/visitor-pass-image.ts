@@ -36,7 +36,7 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
-function formatPassDate(isoOrLocal: string): string {
+export function formatPassDate(isoOrLocal: string): string {
   const d = new Date(isoOrLocal);
   if (Number.isNaN(d.getTime())) return isoOrLocal;
   const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: true }).toUpperCase();

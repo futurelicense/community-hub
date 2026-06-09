@@ -15,7 +15,7 @@ export const Route = createFileRoute("/app/marketplace/")({
 const CATS = ["All", "Groceries", "Gas", "Water", "Pharmacy", "Food", "Laundry", "Cleaning"];
 
 function Marketplace() {
-  const { data: products = [], isLoading } = useProducts();
+  const { data: products = [], isLoading, isError, error, refetch } = useProducts();
   const { data: cart = [] } = useCart();
   const { data: wallet } = useWallet();
   const { addToCart, changeQty, removeItem, checkout } = useCartMutations();
@@ -25,9 +25,11 @@ function Marketplace() {
   const [success, setSuccess] = useState<string | null>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
-  const filtered = products.filter(
-    (p) => (cat === "All" || p.category === cat) && (!query || p.name.toLowerCase().includes(query.toLowerCase())),
-  );
+  const filtered = products.filter((p) => {
+    const name = (p.name ?? "").toLowerCase();
+    const q = query.toLowerCase();
+    return (cat === "All" || p.category === cat) && (!q || name.includes(q));
+  });
 
   const cartCount = cart.reduce((s, i) => s + i.qty, 0);
   const cartTotal = cart.reduce((s, i) => s + i.qty * i.price, 0);
@@ -100,7 +102,17 @@ function Marketplace() {
         </div>
       </div>
 
-      {isLoading ? (
+      {isError ? (
+        <Card className="!p-12 text-center">
+          <h2 className="font-display text-xl">Could not load products</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {(error as Error)?.message ?? "Please check your connection and try again."}
+          </p>
+          <Button className="mt-6" onClick={() => void refetch()}>
+            Try again
+          </Button>
+        </Card>
+      ) : isLoading ? (
         <Card className="!p-12 text-center text-sm text-muted-foreground">Loading products…</Card>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

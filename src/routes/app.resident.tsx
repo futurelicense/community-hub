@@ -1,17 +1,23 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AppShell } from "@/components/AppShell";
+import { AppShell, Badge } from "@/components/AppShell";
 import { MobileCard, SectionTitle } from "@/components/resident/MobileCard";
+import { ResidentQuickActions } from "@/components/resident/ResidentQuickActions";
 import { formatNaira, timeAgo } from "@/lib/format";
 import {
   QrCode,
   Wallet,
   ShoppingBag,
   Wrench,
-  Bell,
   Megaphone,
   AlertTriangle,
   LogIn,
+  LogOut,
   Calendar,
+  ChevronRight,
+  Bell,
+  Users,
+  Receipt,
+  Sparkles,
 } from "lucide-react";
 import { useState } from "react";
 import { PanicAlertDialog } from "@/components/PanicAlertDialog";
@@ -22,45 +28,86 @@ import { useEstateModules } from "@/hooks/useEstateModules";
 import { isModuleEnabled } from "@/lib/estate-modules";
 import { useMeetings } from "@/hooks/useGovernance";
 import { formatMeetingWhen } from "@/lib/governance";
-import { useWallet } from "@/hooks/useWallet";
+import { useWallet, useLevies } from "@/hooks/useWallet";
 import { useVisitors } from "@/hooks/useVisitors";
 import { useBookings } from "@/hooks/useArtisans";
 import { useCart } from "@/hooks/useMarketplace";
 import { useEntries } from "@/hooks/useEntries";
+import { useNotifications } from "@/hooks/useNotifications";
 
 export const Route = createFileRoute("/app/resident")({
   beforeLoad: () => requireRole("resident"),
   component: ResidentHome,
 });
 
-const QUICK_ACTIONS = [
-  { to: "/app/visitors/new", icon: QrCode, label: "Visitor QR", primary: true, module: null as null },
-  { to: "/app/wallet", icon: Wallet, label: "Pay levy", primary: false, module: null },
-  { to: "/app/marketplace", icon: ShoppingBag, label: "Shop", primary: false, module: "marketplace" as const },
-  { to: "/app/artisans", icon: Wrench, label: "Artisan", primary: false, module: "artisans" as const },
-  { to: "/app/complaints", icon: Megaphone, label: "Complaint", primary: false, module: null },
-] as const;
-
 function ResidentHome() {
-  const { estate, membership } = useAuth();
+  const { membership } = useAuth();
   const modules = useEstateModules();
   const reportIncident = useReportIncident();
   const [panicOpen, setPanicOpen] = useState(false);
-  const { data: wallet } = useWallet();
+  const [panicSent, setPanicSent] = useState(false);
+
+  const { data: wallet, isLoading: walletLoading } = useWallet();
+  const { levies, paidLevyIds } = useLevies();
   const { data: visitors = [] } = useVisitors();
   const { data: bookings = [] } = useBookings();
   const { data: cart = [] } = useCart();
   const { data: entries = [] } = useEntries(6);
   const { data: meetings = [] } = useMeetings();
+  const { data: notifications = [] } = useNotifications(5);
 
   const activeVisitors = visitors.filter((v) => v.status !== "exited").length;
   const openBookings = bookings.filter((b) => b.status !== "completed").length;
   const cartCount = cart.reduce((s, i) => s + i.qty, 0);
+  const unpaidLevies = levies.data?.filter((l) => !paidLevyIds.has(l.id)).length ?? 0;
+  const unreadNotifications = notifications.filter((n) => !n.read_at);
+
   const nextMeeting = isModuleEnabled(modules, "governance")
     ? meetings
         .filter((m) => m.status === "scheduled" && new Date(m.scheduled_at) >= new Date())
         .sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime())[0]
     : undefined;
+
+  const quickActions = [
+    {
+      to: "/app/wallet",
+      icon: Wallet,
+      label: "Pay my bill",
+      desc: unpaidLevies > 0 ? `${unpaidLevies} payment${unpaidLevies > 1 ? "s" : ""} waiting` : "View wallet & levies",
+    },
+    {
+      to: "/app/visitors",
+      icon: Users,
+      label: "My guests",
+      desc: activeVisitors > 0 ? `${activeVisitors} guest${activeVisitors > 1 ? "s" : ""} at the gate now` : "See who you invited",
+    },
+    ...(isModuleEnabled(modules, "marketplace")
+      ? [
+          {
+            to: "/app/marketplace",
+            icon: ShoppingBag,
+            label: "Estate shop",
+            desc: cartCount > 0 ? `${cartCount} item${cartCount > 1 ? "s" : ""} in your cart` : "Order from your estate store",
+          },
+        ]
+      : []),
+    ...(isModuleEnabled(modules, "artisans")
+      ? [
+          {
+            to: "/app/artisans",
+            icon: Wrench,
+            label: "Book a handyman",
+            desc: openBookings > 0 ? `${openBookings} open request${openBookings > 1 ? "s" : ""}` : "Plumber, electrician & more",
+          },
+        ]
+      : []),
+    {
+      to: "/app/complaints",
+      icon: Megaphone,
+      label: "Send a complaint",
+      desc: "Tell management about an issue",
+    },
+  ];
 
   const submitPanic = async (input: {
     reason: string;
@@ -76,98 +123,153 @@ function ResidentHome() {
       latitude: input.latitude,
       longitude: input.longitude,
     });
-    alert("Panic alert sent with your GPS location. Security has been notified.");
+    setPanicSent(true);
+    setTimeout(() => setPanicSent(false), 5000);
   };
 
   return (
-    <AppShell title="Home" hideTitle actions={null}>
-      {/* Wallet hero */}
-      <Link to="/app/wallet" className="block">
-        <div className="relative overflow-hidden rounded-3xl bg-hero-gradient p-5 text-primary-foreground shadow-glow active:scale-[0.99] transition">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wider opacity-80">Wallet balance</p>
-              <p className="mt-1 font-display text-4xl tracking-tight">{formatNaira(wallet?.balance ?? 0)}</p>
-              <p className="mt-2 text-xs opacity-75">{estate?.name ?? "Your estate"}</p>
+    <AppShell title="Home" actions={null}>
+      {/* Primary CTA — guest invite */}
+      <Link to="/app/visitors/new" className="block">
+        <div className="resident-hero-cta relative overflow-hidden bg-accent-gradient text-accent-foreground shadow-glow active:scale-[0.99] transition">
+          <div className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/12 blur-2xl" />
+          <div className="relative flex items-center gap-4">
+            <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-black/15">
+              <QrCode className="h-8 w-8" strokeWidth={2} />
             </div>
-            <div className="grid h-11 w-11 place-items-center rounded-2xl bg-black/15">
-              <Wallet className="h-5 w-5" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold opacity-95">Most used · Gate pass</p>
+              <p className="mt-0.5 font-display text-2xl leading-tight">Invite a guest</p>
+              <p className="mt-1.5 text-base leading-snug opacity-95">
+                Tap here to let someone in at the gate
+              </p>
             </div>
-          </div>
-          <div className="mt-4 flex gap-2">
-            <span className="rounded-full bg-black/15 px-3 py-1 text-xs font-medium">Top up</span>
-            <span className="rounded-full bg-black/15 px-3 py-1 text-xs font-medium">Pay levy</span>
+            <ChevronRight className="h-7 w-7 shrink-0 opacity-90" strokeWidth={2.5} />
           </div>
         </div>
       </Link>
 
-      {/* Stats strip */}
-      <div className={"mt-4 grid gap-2 " + (isModuleEnabled(modules, "marketplace") && isModuleEnabled(modules, "artisans") ? "grid-cols-3" : "grid-cols-2")}>
+      {/* Wallet snapshot */}
+      <Link to="/app/wallet" className="mt-4 block">
+        <div className="resident-wallet-card resident-hero-cta relative overflow-hidden active:scale-[0.99] transition">
+          <div className="pointer-events-none absolute -right-6 top-0 h-32 w-32 rounded-full bg-white/35 blur-2xl" />
+          <div className="relative flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold uppercase tracking-wide text-[#3d2e0a]/80">Your wallet</p>
+              {walletLoading ? (
+                <div className="mt-3 h-12 w-44 animate-pulse rounded-xl bg-[#3d2e0a]/15" />
+              ) : (
+                <p className="mt-1 font-display text-4xl font-bold tracking-tight text-[#1a1208]">
+                  {formatNaira(wallet?.balance ?? 0)}
+                </p>
+              )}
+              <p className="mt-2 text-base font-medium text-[#3d2e0a]">
+                {unpaidLevies > 0
+                  ? `${unpaidLevies} bill${unpaidLevies > 1 ? "s" : ""} to pay`
+                  : "All bills paid — well done!"}
+              </p>
+            </div>
+            <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#1a1208]/12 text-[#1a1208]">
+              <Wallet className="h-7 w-7" strokeWidth={2.5} />
+            </div>
+          </div>
+          <div className="relative mt-4 flex flex-wrap gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#1a1208]/15 bg-white/55 px-4 py-2 text-sm font-semibold text-[#1a1208]">
+              <Receipt className="h-4 w-4" />
+              Tap to pay or top up
+            </span>
+          </div>
+        </div>
+      </Link>
+
+      {/* Live stats */}
+      <SectionTitle className="mt-6">At a glance</SectionTitle>
+      <div
+        className={
+          "grid gap-3 " +
+          (isModuleEnabled(modules, "marketplace") && isModuleEnabled(modules, "artisans")
+            ? "grid-cols-3"
+            : "grid-cols-2")
+        }
+      >
         {[
-          { label: "Visitors", value: String(activeVisitors), to: "/app/visitors", show: true },
-          { label: "Bookings", value: String(openBookings), to: "/app/artisans", show: isModuleEnabled(modules, "artisans") },
-          { label: "Cart", value: String(cartCount), to: "/app/marketplace", show: isModuleEnabled(modules, "marketplace") },
+          { label: "Guests", value: String(activeVisitors), to: "/app/visitors", icon: Users, show: true },
+          {
+            label: "Jobs",
+            value: String(openBookings),
+            to: "/app/artisans",
+            icon: Wrench,
+            show: isModuleEnabled(modules, "artisans"),
+          },
+          {
+            label: "Cart",
+            value: String(cartCount),
+            to: "/app/marketplace",
+            icon: ShoppingBag,
+            show: isModuleEnabled(modules, "marketplace"),
+          },
         ]
           .filter((s) => s.show)
           .map((s) => (
-          <Link key={s.label} to={s.to}>
-            <MobileCard className="!p-3 text-center active:scale-[0.98]">
-              <div className="font-display text-2xl text-gold">{s.value}</div>
-              <div className="mt-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">{s.label}</div>
-            </MobileCard>
-          </Link>
-        ))}
+            <Link key={s.label} to={s.to}>
+              <MobileCard className="resident-stat !p-3 text-center active:scale-[0.98]">
+                <s.icon className="mx-auto h-6 w-6 text-gold" />
+                <div className="mt-2 font-display text-3xl text-gold">{s.value}</div>
+                <div className="mt-1 text-sm font-medium text-muted-foreground">{s.label}</div>
+              </MobileCard>
+            </Link>
+          ))}
       </div>
 
-      {/* Quick actions — horizontal scroll */}
-      <SectionTitle className="mt-6">Quick actions</SectionTitle>
-      <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 scrollbar-hide">
-        {QUICK_ACTIONS.filter((a) => !a.module || isModuleEnabled(modules, a.module)).map((a) => (
-          <Link key={a.to} to={a.to} className="shrink-0">
-            <div
-              className={
-                "flex w-[88px] flex-col items-center gap-2 rounded-2xl p-3 transition active:scale-95 " +
-                (a.primary ? "bg-gold-gradient text-primary-foreground shadow-glow" : "hairline bg-card")
-              }
-            >
-              <div
-                className={
-                  "grid h-12 w-12 place-items-center rounded-xl " +
-                  (a.primary ? "bg-black/15" : "bg-primary/15 text-gold")
-                }
-              >
-                <a.icon className="h-6 w-6" />
-              </div>
-              <span className="text-center text-[11px] font-medium leading-tight">{a.label}</span>
-            </div>
-          </Link>
-        ))}
-      </div>
-
-      {nextMeeting && (
-        <Link to="/app/governance/meetings/$meetingId" params={{ meetingId: nextMeeting.id }} className="mt-6 block">
-          <MobileCard className="flex items-center gap-4 !py-4">
-            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary/15 text-gold">
-              <Calendar className="h-5 w-5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Next meeting</div>
-              <div className="truncate font-medium">{nextMeeting.title}</div>
-              <div className="text-xs text-muted-foreground">{formatMeetingWhen(nextMeeting.scheduled_at)}</div>
-            </div>
-          </MobileCard>
-        </Link>
+      {/* Notifications preview */}
+      {unreadNotifications.length > 0 && (
+        <div className="mt-6">
+          <SectionTitle
+            action={
+              <span className="rounded-full bg-primary/15 px-2.5 py-1 text-sm font-semibold text-gold">
+                {unreadNotifications.length} new
+              </span>
+            }
+          >
+            News for you
+          </SectionTitle>
+          <div className="space-y-3">
+            {unreadNotifications.slice(0, 2).map((n) => (
+              <MobileCard key={n.id} className="flex items-start gap-4 !py-4">
+                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-primary/15 text-gold">
+                  <Bell className="h-5 w-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-base font-semibold">{n.title}</div>
+                  <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{n.body}</p>
+                  <p className="mt-1.5 text-sm text-muted-foreground">{timeAgo(n.created_at)}</p>
+                </div>
+              </MobileCard>
+            ))}
+          </div>
+        </div>
       )}
 
-      {/* Panic */}
+      {/* Emergency */}
       <button
         type="button"
         onClick={() => setPanicOpen(true)}
         disabled={reportIncident.isPending}
-        className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl border border-destructive/40 bg-destructive/10 py-3.5 text-sm font-medium text-destructive active:scale-[0.99]"
+        className="resident-panic mt-6 flex w-full items-center gap-4 px-5 py-4 text-left active:scale-[0.99] disabled:opacity-60"
       >
-        <AlertTriangle className="h-4 w-4" />
-        Emergency panic
+        <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-destructive/20 text-destructive">
+          <AlertTriangle className="h-8 w-8" strokeWidth={2.5} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-lg font-bold text-destructive">
+            {panicSent ? "Help is on the way" : "Need help?"}
+          </p>
+          <p className="mt-0.5 text-sm leading-snug text-destructive/90">
+            {panicSent
+              ? "Security has been notified."
+              : "Tap here for emergency — security will be alerted right away."}
+          </p>
+        </div>
       </button>
 
       <PanicAlertDialog
@@ -177,38 +279,71 @@ function ResidentHome() {
         unitLabel={membership?.unit_label}
       />
 
-      {/* Gate activity */}
+      <SectionTitle className="mt-6">Quick links</SectionTitle>
+      <ResidentQuickActions actions={quickActions} />
+
+      {nextMeeting && (
+        <Link
+          to="/app/governance/meetings/$meetingId"
+          params={{ meetingId: nextMeeting.id }}
+          className="mt-6 block"
+        >
+          <MobileCard className="resident-menu-row flex items-center gap-4 !px-4">
+            <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-primary/15 text-gold">
+              <Calendar className="h-7 w-7" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-medium text-muted-foreground">Upcoming meeting</div>
+              <div className="truncate text-lg font-semibold">{nextMeeting.title}</div>
+              <div className="text-sm text-muted-foreground">
+                {formatMeetingWhen(nextMeeting.scheduled_at)}
+              </div>
+            </div>
+            <ChevronRight className="h-6 w-6 shrink-0 text-gold" />
+          </MobileCard>
+        </Link>
+      )}
+
       <SectionTitle
         className="mt-8"
         action={
-          <Link to="/app/visitors" className="text-xs font-medium text-gold">
+          <Link to="/app/visitors" className="text-sm font-semibold text-gold">
             See all
           </Link>
         }
       >
-        Gate activity
+        Who came through the gate
       </SectionTitle>
-      <div className="space-y-2">
+      <div className="space-y-3">
         {entries.length === 0 ? (
-          <MobileCard className="!py-8 text-center text-sm text-muted-foreground">No gate entries yet today.</MobileCard>
+          <MobileCard className="!py-10 text-center">
+            <Sparkles className="mx-auto h-8 w-8 text-gold" />
+            <p className="mt-3 text-base text-muted-foreground">No gate visits recorded yet today.</p>
+          </MobileCard>
         ) : (
           entries.map((e) => (
-            <MobileCard key={e.id} className="flex items-center gap-3 !py-3">
+            <MobileCard key={e.id} className="flex items-center gap-4 !py-4">
               <div
                 className={
-                  "grid h-10 w-10 shrink-0 place-items-center rounded-xl " +
-                  (e.direction === "in" ? "bg-success/15 text-success" : "bg-muted text-muted-foreground")
+                  "grid h-12 w-12 shrink-0 place-items-center rounded-2xl " +
+                  (e.direction === "in" ? "bg-success/20 text-success" : "bg-muted text-muted-foreground")
                 }
               >
-                {e.direction === "in" ? <LogIn className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
+                {e.direction === "in" ? (
+                  <LogIn className="h-5 w-5" strokeWidth={2.5} />
+                ) : (
+                  <LogOut className="h-5 w-5" strokeWidth={2.5} />
+                )}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium">{e.who}</div>
-                <div className="text-xs text-muted-foreground capitalize">
-                  {e.direction === "in" ? "Entered" : "Exited"} · {e.unit}
+                <div className="truncate text-base font-semibold">{e.who}</div>
+                <div className="text-sm text-muted-foreground">
+                  {e.direction === "in" ? "Came in" : "Left"} · Unit {e.unit}
                 </div>
               </div>
-              <span className="shrink-0 text-xs text-muted-foreground">{timeAgo(e.at)}</span>
+              <Badge tone={e.direction === "in" ? "success" : "muted"}>
+                {e.direction === "in" ? "In" : "Out"}
+              </Badge>
             </MobileCard>
           ))
         )}

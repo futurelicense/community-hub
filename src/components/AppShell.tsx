@@ -28,6 +28,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useLogout } from "@/hooks/useLogout";
 import { parseEstateBranding } from "@/lib/estate-branding";
 import { ResidentTabBar } from "@/components/resident/ResidentTabBar";
+import { ProfileAvatar } from "@/components/resident/ProfileAvatar";
 import { NotificationBell } from "@/components/NotificationBell";
 import { MyVilaLogo, MyVilaWordmark } from "@/components/MyVilaBrand";
 import myvilaLogo from "@/assets/myvila-logo.png";
@@ -101,6 +102,7 @@ export function AppShell({
     isResidentMobile &&
     (path.includes("/new") ||
       path.includes("/checkout") ||
+      path === "/app/settings" ||
       (path.startsWith("/app/governance/") && path !== "/app/governance" && path !== "/app/governance/") ||
       (path !== "/app/resident" &&
         path !== "/app/resident/" &&
@@ -129,33 +131,33 @@ export function AppShell({
     const firstName = profile?.full_name?.split(" ")[0] ?? "there";
     return (
       <div className="resident-app mx-auto min-h-[100dvh] w-full max-w-lg">
-        <header className="sticky top-0 z-40 border-b border-border/50 bg-card/80 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl">
+        <header className="sticky top-0 z-40 border-b-2 border-primary/15 bg-card/90 px-4 pb-4 pt-[max(0.875rem,env(safe-area-inset-top))] backdrop-blur-xl">
           <div className="flex items-center gap-3">
             {isSubPage && canGoBack ? (
               <button
                 type="button"
                 onClick={() => router.history.back()}
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl hairline active:scale-95"
+                className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl hairline active:scale-95"
                 aria-label="Go back"
               >
-                <ChevronLeft className="h-5 w-5" />
+                <ChevronLeft className="h-6 w-6" strokeWidth={2.5} />
               </button>
             ) : (
-              <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-black/40 hairline">
-                {branding.logo_url ? (
-                  <img src={branding.logo_url} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  <img src={myvilaLogo} alt="MyVila" className="h-8 w-8 object-contain" />
-                )}
-              </div>
+              <Link to="/app/settings" className="shrink-0">
+                <ProfileAvatar
+                  name={profile?.full_name ?? firstName}
+                  avatarUrl={profile?.avatar_url}
+                  size="md"
+                />
+              </Link>
             )}
             <div className="min-w-0 flex-1">
               {!hideTitle && !isSubPage ? (
                 <>
-                  <p className="text-xs text-muted-foreground">Good {getDayPart()}</p>
-                  <h1 className="truncate font-display text-xl leading-tight">{firstName}</h1>
+                  <p className="text-sm font-medium text-gold">Good {getDayPart()}</p>
+                  <h1 className="truncate font-display text-2xl leading-tight">{firstName}</h1>
                   {estate && (
-                    <p className="truncate text-xs text-muted-foreground">
+                    <p className="truncate text-sm text-muted-foreground">
                       {estate.name}
                       {membership?.unit_label ? ` · Unit ${membership.unit_label}` : ""}
                     </p>
@@ -163,8 +165,8 @@ export function AppShell({
                 </>
               ) : (
                 <>
-                  <h1 className="truncate font-display text-lg leading-tight">{title}</h1>
-                  {subtitle && <p className="truncate text-xs text-muted-foreground">{subtitle}</p>}
+                  <h1 className="truncate font-display text-xl leading-tight">{title}</h1>
+                  {subtitle && <p className="truncate text-sm leading-snug text-muted-foreground">{subtitle}</p>}
                 </>
               )}
             </div>
@@ -174,17 +176,17 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => void logout()}
-                className="grid h-10 w-10 place-items-center rounded-xl hairline text-muted-foreground transition hover:bg-destructive/15 hover:text-destructive active:scale-95"
+                className="grid h-12 w-12 place-items-center rounded-2xl hairline text-muted-foreground transition hover:bg-destructive/15 hover:text-destructive active:scale-95"
                 aria-label="Sign out"
                 title="Sign out"
               >
-                <LogOut className="h-4 w-4" />
+                <LogOut className="h-5 w-5" />
               </button>
             </div>
           </div>
         </header>
 
-        <main className="resident-main px-4 pb-2 pt-4">{children}</main>
+        <main className="resident-main px-4 pb-3 pt-5">{children}</main>
         <ResidentTabBar />
       </div>
     );
@@ -411,5 +413,5 @@ export function Badge({ children, tone = "muted" }: { children: React.ReactNode;
     success: "bg-success/15 text-success",
     danger: "bg-destructive/15 text-destructive",
   }[tone];
-  return <span className={"inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium " + t}>{children}</span>;
+  return <span className={"inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold " + t}>{children}</span>;
 }

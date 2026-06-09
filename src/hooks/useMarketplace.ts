@@ -16,6 +16,9 @@ export function useProducts() {
         ...p,
         price: Number(p.price),
         vendor: (p.vendors as { name: string } | null)?.name ?? "Vendor",
+        emoji: p.emoji ?? "📦",
+        name: p.name ?? "Product",
+        category: p.category ?? "General",
       }));
     },
   });

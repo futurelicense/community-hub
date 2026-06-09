@@ -15,7 +15,7 @@ export function MobileCard({
       type={onClick ? "button" : undefined}
       onClick={onClick}
       className={
-        "w-full rounded-2xl hairline bg-card p-4 text-left shadow-card transition active:scale-[0.99] " +
+        "w-full rounded-2xl hairline bg-card p-5 text-left shadow-card transition active:scale-[0.99] " +
         (onClick ? "cursor-pointer hover:bg-card/90" : "") +
         " " +
         className
@@ -36,8 +36,8 @@ export function SectionTitle({
   className?: string;
 }) {
   return (
-    <div className={"mb-3 flex items-center justify-between px-0.5 " + className}>
-      <h2 className="text-sm font-semibold tracking-tight text-foreground">{children}</h2>
+    <div className={"mb-3.5 flex items-center justify-between gap-3 px-0.5 " + className}>
+      <h2 className="text-base font-bold tracking-tight text-foreground">{children}</h2>
       {action}
     </div>
   );

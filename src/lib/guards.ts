@@ -2,8 +2,54 @@ import { redirect } from "@tanstack/react-router";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { getSupabase } from "@/lib/supabase/isomorphic";
 import { membershipHome, resolveAppHome } from "@/contexts/AuthContext";
-import type { Estate, MemberRole, Profile } from "@/lib/supabase/database.types";
+import type {
+  Database,
+  Estate,
+  EstateMember,
+  MemberRole,
+  Profile,
+} from "@/lib/supabase/database.types";
 import { isModuleEnabled, parseEstateModules, type EstateModules } from "@/lib/estate-modules";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+function membershipQueryFailed(error: { message?: string }) {
+  console.error("[MyVila] membership query failed:", error.message);
+  throw redirect({ to: "/login" });
+}
+
+async function hydrateMemberEstate(
+  supabase: SupabaseClient<Database>,
+  member: EstateMember & { estates?: Estate | null },
+) {
+  if (member.estates) return member;
+  const { data: estate, error } = await supabase
+    .from("estates")
+    .select("*")
+    .eq("id", member.estate_id)
+    .maybeSingle();
+  if (error) {
+    console.warn("[MyVila] estate hydrate failed:", error.message);
+    return member;
+  }
+  return estate ? { ...member, estates: estate } : member;
+}
+
+async function getMemberEstateModules(
+  supabase: SupabaseClient<Database>,
+  member: EstateMember & { estates?: Estate | null },
+): Promise<EstateModules> {
+  if (member.estates) return parseEstateModules(member.estates.modules);
+  const { data: estate, error } = await supabase
+    .from("estates")
+    .select("modules")
+    .eq("id", member.estate_id)
+    .maybeSingle();
+  if (error) {
+    console.warn("[MyVila] estate modules load failed:", error.message);
+    return parseEstateModules(undefined);
+  }
+  return parseEstateModules(estate?.modules);
+}
 
 export async function fetchProfileForUser(userId: string): Promise<Profile | null> {
   const supabase = await getSupabase();
@@ -63,12 +109,12 @@ export async function requireMembership(options?: { allowSuspended?: boolean }) 
     .limit(1)
     .maybeSingle();
 
-  if (error) throw error;
+  if (error) membershipQueryFailed(error);
   if (!data) throw redirect({ to: "/onboarding/resident" });
   if (!options?.allowSuspended && data.role === "resident") {
     await assertResidentServiceActive(data.id);
   }
-  return data;
+  return hydrateMemberEstate(supabase, data as EstateMember & { estates?: Estate | null });
 }
 
 export async function requirePlatformAdmin() {
@@ -103,8 +149,8 @@ export async function requireRole(...roles: MemberRole[]) {
 export async function requireEstateModule(module: keyof EstateModules) {
   const member = await requireMembership();
   if (!member) throw redirect({ to: "/app/admin" });
-  const estate = member.estates as Estate;
-  const modules = parseEstateModules(estate.modules);
+  const supabase = await getSupabase();
+  const modules = await getMemberEstateModules(supabase, member);
   if (!isModuleEnabled(modules, module)) {
     throw redirect({ to: membershipHome(member.role) });
   }
