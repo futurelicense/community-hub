@@ -1,0 +1,124 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { AppShell, Button, Badge } from "@/components/AppShell";
+import { MobileCard, SectionTitle } from "@/components/resident/MobileCard";
+import { timeAgo } from "@/lib/format";
+import { Plus, QrCode, Phone, Car } from "lucide-react";
+import { requireMembership } from "@/lib/guards";
+import { useVisitors } from "@/hooks/useVisitors";
+import { useAuth } from "@/contexts/AuthContext";
+
+export const Route = createFileRoute("/app/visitors/")({
+  beforeLoad: () => requireMembership(),
+  component: VisitorsList,
+});
+
+function VisitorsList() {
+  const { data: visitors = [], isLoading } = useVisitors();
+  const { role } = useAuth();
+  const isResident = role === "resident";
+
+  return (
+    <AppShell
+      title={isResident ? "My guests" : "Visitors"}
+      subtitle={
+        isResident
+          ? "People you have invited to the gate"
+          : "Invite visitors and track gate activity"
+      }
+      actions={
+        role === "resident" ? (
+          <Link to="/app/visitors/new">
+            <Button className="!h-12 !min-w-[7rem] !rounded-2xl !px-4 !text-base !font-semibold">
+              <Plus className="h-5 w-5" /> Invite
+            </Button>
+          </Link>
+        ) : (
+          <Link to="/app/visitors/new">
+            <Button className="!h-10 !w-10 !rounded-xl !p-0">
+              <Plus className="h-5 w-5" />
+            </Button>
+          </Link>
+        )
+      }
+    >
+      {isResident && (
+        <Link to="/app/visitors/new" className="mb-5 block">
+          <div className="resident-hero-cta flex items-center gap-4 bg-accent-gradient text-accent-foreground shadow-glow active:scale-[0.99]">
+            <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-black/15">
+              <QrCode className="h-7 w-7" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-lg font-bold">Invite a new guest</p>
+              <p className="text-sm opacity-95">Create a gate pass they can show on arrival</p>
+            </div>
+          </div>
+        </Link>
+      )}
+
+      {isLoading ? (
+        <MobileCard className="!py-14 text-center text-base text-muted-foreground">Loading your guests…</MobileCard>
+      ) : visitors.length === 0 ? (
+        <MobileCard className="!py-14 text-center">
+          <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-primary/15 text-gold">
+            <QrCode className="h-8 w-8" />
+          </div>
+          <h2 className="mt-5 font-display text-2xl">No guests yet</h2>
+          <p className="mx-auto mt-3 max-w-xs text-base leading-relaxed text-muted-foreground">
+            When you invite someone, their gate pass will appear here.
+          </p>
+          {role === "resident" && (
+            <Link to="/app/visitors/new">
+              <Button className="mt-8 !rounded-2xl !px-6 !py-3 !text-base">
+                <Plus className="h-5 w-5" /> Invite your first guest
+              </Button>
+            </Link>
+          )}
+        </MobileCard>
+      ) : (
+        <div className="space-y-3">
+          {isResident && <SectionTitle>Your invites</SectionTitle>}
+          {visitors.map((v) => (
+            <MobileCard key={v.id} className="!p-5">
+              <div className="flex items-start gap-4">
+                <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-primary/15 text-gold">
+                  <QrCode className="h-7 w-7" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-lg font-semibold">{v.name}</span>
+                    <Badge tone={v.status === "arrived" ? "success" : v.status === "exited" ? "muted" : "gold"}>
+                      {v.status === "pending" ? "Waiting" : v.status === "arrived" ? "At gate" : "Left"}
+                    </Badge>
+                  </div>
+                  <div className="mt-2 space-y-1">
+                    <div className="font-mono text-lg tracking-[0.12em] text-gold">
+                      In: {v.code}
+                    </div>
+                    {v.exit_code && (
+                      <div className="font-mono text-lg tracking-[0.12em] text-muted-foreground">
+                        Out: {v.exit_code}
+                      </div>
+                    )}
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-4 text-sm text-muted-foreground">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Phone className="h-4 w-4" /> {v.phone}
+                    </span>
+                    {v.vehicle && (
+                      <span className="inline-flex items-center gap-1.5">
+                        <Car className="h-4 w-4" /> {v.vehicle}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-2 text-sm text-muted-foreground">
+                    Unit {v.host_unit} · {timeAgo(v.created_at)}
+                  </div>
+                </div>
+              </div>
+            </MobileCard>
+          ))}
+        </div>
+      )}
+    </AppShell>
+  );
+}

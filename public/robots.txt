@@ -1,0 +1,20 @@
+# MyVila App — https://myvila.app
+User-agent: *
+Allow: /
+
+Disallow: /app
+Disallow: /app/
+Disallow: /onboarding
+Disallow: /onboarding/
+Disallow: /login
+
+User-agent: GPTBot
+Disallow: /app/
+Disallow: /onboarding/
+
+User-agent: ChatGPT-User
+Disallow: /app/
+Disallow: /onboarding/
+
+# Update domain after deploy — must match VITE_SITE_URL
+Sitemap: https://myvila.app/sitemap.xml

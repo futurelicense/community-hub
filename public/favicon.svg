@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="MyVila">
+  <rect width="64" height="64" rx="14" fill="#050505"/>
+  <path d="M18 42V22h8.5c6.2 0 10 3.8 10 9.3 0 5.8-4 9.7-10.2 9.7H18zm6-5h2.4c3.1 0 4.8-1.8 4.8-4.6 0-2.6-1.6-4.3-4.6-4.3H24V37z" fill="#C9A227"/>
+  <path d="M38 42V22h6v16h10v4H38z" fill="#2ECC71"/>
+</svg>

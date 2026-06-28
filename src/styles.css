@@ -1,0 +1,389 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-display: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --shadow-glow: 0 0 60px -8px color-mix(in oklab, var(--primary) 55%, transparent),
+    0 0 100px -20px color-mix(in oklab, var(--accent) 35%, transparent);
+  --shadow-card: 0 1px 0 0 color-mix(in oklab, var(--primary) 12%, transparent) inset,
+    0 0 0 1px color-mix(in oklab, var(--accent) 8%, transparent),
+    0 24px 48px -24px color-mix(in oklab, var(--background) 40%, black);
+  --gradient-gold: var(--gradient-brand);
+  --gradient-radial: radial-gradient(
+    ellipse at top,
+    color-mix(in oklab, var(--primary) 22%, transparent),
+    transparent 55%
+  );
+}
+
+:root {
+  --radius: 1rem;
+
+  /* MyVila — black base, gold brand, green accent */
+  --brand-gold: #c9a227;
+  --brand-gold-light: #e8c45c;
+  --brand-green: #2fb65a;
+  --brand-green-dark: #1e8a42;
+  --brand-black: #050505;
+
+  --background: oklch(0.12 0.01 145);
+  --foreground: oklch(0.98 0.01 145);
+
+  --card: oklch(0.17 0.015 145);
+  --card-foreground: oklch(0.98 0.01 145);
+  --popover: oklch(0.19 0.018 145);
+  --popover-foreground: oklch(0.98 0.01 145);
+
+  --primary: oklch(0.72 0.14 88);
+  --primary-foreground: oklch(0.14 0.02 88);
+  --primary-soft: oklch(0.82 0.12 92);
+
+  --secondary: oklch(0.22 0.02 145);
+  --secondary-foreground: oklch(0.95 0.01 145);
+
+  --muted: oklch(0.2 0.015 145);
+  --muted-foreground: oklch(0.72 0.02 145);
+
+  --accent: oklch(0.68 0.19 152);
+  --accent-foreground: oklch(0.12 0.04 152);
+
+  --destructive: oklch(0.58 0.22 25);
+  --destructive-foreground: oklch(0.99 0 0);
+
+  --success: oklch(0.68 0.19 152);
+  --success-foreground: oklch(0.12 0.04 152);
+
+  --border: oklch(0.32 0.04 88);
+  --input: oklch(0.2 0.02 145);
+  --ring: oklch(0.72 0.14 88);
+
+  --gradient-brand: linear-gradient(135deg, #a67c1a 0%, var(--brand-gold) 45%, var(--brand-gold-light) 100%);
+  --gradient-accent: linear-gradient(135deg, var(--brand-green-dark) 0%, var(--brand-green) 100%);
+  --gradient-hero: linear-gradient(
+    145deg,
+    oklch(0.22 0.06 152) 0%,
+    oklch(0.55 0.12 88) 42%,
+    oklch(0.62 0.16 152) 100%
+  );
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    background-image:
+      radial-gradient(ellipse 70% 50% at 90% 100%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 55%),
+      radial-gradient(ellipse 60% 40% at 10% 90%, color-mix(in oklab, var(--primary) 12%, transparent), transparent 50%),
+      radial-gradient(ellipse 50% 30% at 50% 0%, color-mix(in oklab, var(--primary) 8%, transparent), transparent 60%);
+    background-attachment: fixed;
+  }
+
+  body:has(.myvila-landing) {
+    background-color: var(--brand-black);
+    background-image: none;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 35%, transparent);
+    color: var(--foreground);
+  }
+}
+
+@layer utilities {
+  .text-gold {
+    color: var(--primary);
+  }
+
+  .text-accent {
+    color: var(--accent);
+  }
+
+  .bg-gold-gradient {
+    background: var(--gradient-brand);
+  }
+
+  .bg-accent-gradient {
+    background: var(--gradient-accent);
+  }
+
+  .bg-hero-gradient {
+    background: var(--gradient-hero);
+  }
+
+  .text-gold-gradient {
+    background: var(--gradient-brand);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .text-accent-gradient {
+    background: var(--gradient-accent);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .shadow-glow {
+    box-shadow: var(--shadow-glow);
+  }
+
+  .shadow-card {
+    box-shadow: var(--shadow-card);
+  }
+
+  .glass {
+    background: color-mix(in oklab, var(--card) 75%, transparent);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid color-mix(in oklab, var(--primary) 22%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 10%, transparent) inset;
+  }
+
+  .hairline {
+    border: 1px solid color-mix(in oklab, var(--primary) 22%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 6%, transparent) inset;
+  }
+
+  .hairline-accent {
+    border: 1px solid color-mix(in oklab, var(--accent) 35%, transparent);
+  }
+
+  .dot-grid {
+    background-image: radial-gradient(
+      color-mix(in oklab, var(--accent) 28%, transparent) 1px,
+      transparent 1px
+    );
+    background-size: 22px 22px;
+  }
+
+  .glow-primary {
+    box-shadow: 0 0 24px color-mix(in oklab, var(--primary) 40%, transparent);
+  }
+
+  .glow-accent {
+    box-shadow: 0 0 24px color-mix(in oklab, var(--accent) 40%, transparent);
+  }
+}
+
+@keyframes scanline {
+  0%,
+  100% {
+    top: 18%;
+    opacity: 0.35;
+  }
+  50% {
+    top: 82%;
+    opacity: 1;
+  }
+}
+
+.scanline {
+  animation: scanline 2.4s ease-in-out infinite;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--primary) 90%, transparent),
+    color-mix(in oklab, var(--accent) 70%, transparent),
+    transparent
+  ) !important;
+}
+
+/* Resident mobile app — readable, warm, easy to tap (middle-aged & elderly) */
+.resident-app {
+  -webkit-tap-highlight-color: transparent;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.resident-app .text-muted-foreground {
+  color: oklch(0.78 0.02 145);
+}
+
+.resident-main {
+  padding-bottom: calc(6.25rem + env(safe-area-inset-bottom, 0px));
+  background:
+    radial-gradient(ellipse 110% 70% at 50% -15%, color-mix(in oklab, var(--primary) 18%, transparent), transparent 58%),
+    radial-gradient(ellipse 90% 55% at 100% 5%, color-mix(in oklab, var(--accent) 12%, transparent), transparent 48%),
+    radial-gradient(ellipse 70% 40% at 0% 30%, color-mix(in oklab, var(--primary) 8%, transparent), transparent 50%);
+}
+
+@media (min-width: 768px) {
+  .resident-main {
+    padding-bottom: 1.25rem;
+  }
+}
+
+.resident-tab-bar {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: color-mix(in oklab, var(--card) 96%, transparent) !important;
+  border-top: 2px solid color-mix(in oklab, var(--primary) 28%, transparent) !important;
+  box-shadow: 0 -12px 40px color-mix(in oklab, var(--primary) 12%, transparent);
+}
+
+.resident-wallet-card {
+  background: linear-gradient(
+    145deg,
+    #e8c45c 0%,
+    #f0d878 28%,
+    #f5e8a8 55%,
+    #d4b84a 100%
+  );
+  border: 2px solid color-mix(in oklab, white 55%, var(--brand-gold));
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--brand-gold) 40%, transparent) inset,
+    0 16px 40px -12px color-mix(in oklab, var(--brand-gold) 45%, transparent);
+  color: #1a1208;
+}
+
+.resident-hero-cta {
+  min-height: 5.5rem;
+  border-radius: 1.5rem;
+  padding: 1.25rem 1.375rem;
+}
+
+.resident-panic {
+  min-height: 4.75rem;
+  border-radius: 1.25rem;
+  border: 2px solid color-mix(in oklab, var(--destructive) 55%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--destructive) 22%, var(--card)),
+    color-mix(in oklab, var(--destructive) 12%, var(--card))
+  );
+  box-shadow: 0 0 28px color-mix(in oklab, var(--destructive) 25%, transparent);
+}
+
+.resident-stat {
+  min-height: 5.5rem;
+  padding: 1rem 0.75rem;
+}
+
+.resident-app input,
+.resident-app select,
+.resident-app textarea {
+  font-size: 1.0625rem !important;
+  min-height: 3.25rem;
+}
+
+.resident-app label,
+.resident-app .resident-label {
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
+}
+
+.resident-app button.inline-flex {
+  min-height: 3rem;
+}
+
+.resident-menu-row {
+  min-height: 4.5rem;
+  padding-top: 1.125rem;
+  padding-bottom: 1.125rem;
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* MyVila marketing / estate pitch landing */
+.myvila-landing {
+  --mv-black: var(--brand-black);
+  --mv-gold: var(--brand-gold);
+  --mv-gold-light: var(--brand-gold-light);
+  --mv-green: var(--brand-green);
+  --mv-green-dark: var(--brand-green-dark);
+  --mv-muted: #a3a3a3;
+  --mv-card: #111111;
+  --mv-border: rgba(201, 162, 39, 0.22);
+  min-height: 100dvh;
+  background-color: var(--mv-black);
+  color: #f5f5f4;
+  font-family: var(--font-sans);
+}
+
+.myvila-landing .font-display {
+  font-family: var(--font-sans);
+  letter-spacing: -0.03em;
+}
+
+@layer utilities {
+  .mv-text-gold {
+    color: var(--mv-gold);
+  }
+  .mv-text-green {
+    color: var(--mv-green);
+  }
+  .mv-bg-gold-gradient {
+    background: linear-gradient(135deg, #a67c1a 0%, var(--mv-gold) 45%, var(--mv-gold-light) 100%);
+  }
+  .mv-bg-green-gradient {
+    background: linear-gradient(135deg, var(--mv-green-dark) 0%, var(--mv-green) 100%);
+  }
+  .mv-hairline {
+    border: 1px solid var(--mv-border);
+  }
+  .mv-glass {
+    background: rgba(17, 17, 17, 0.75);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--mv-border);
+  }
+  .mv-glow-gold {
+    box-shadow: 0 0 40px -8px rgba(201, 162, 39, 0.45);
+  }
+  .mv-wave-bg {
+    background-image:
+      radial-gradient(ellipse 70% 50% at 90% 100%, rgba(47, 182, 90, 0.12), transparent 55%),
+      radial-gradient(ellipse 60% 40% at 10% 90%, rgba(201, 162, 39, 0.15), transparent 50%),
+      radial-gradient(ellipse 50% 30% at 50% 0%, rgba(201, 162, 39, 0.08), transparent 60%);
+  }
+}

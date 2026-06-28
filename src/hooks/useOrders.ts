@@ -1,0 +1,42 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/lib/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+
+export type PlatformOrder = {
+  id: string;
+  estate_id: string;
+  member_id: string;
+  status: string;
+  total: number;
+  created_at: string;
+  source: string;
+  external_order_id: string | null;
+  label: string | null;
+  metadata: Record<string, unknown>;
+};
+
+export function useOrders() {
+  const { membership } = useAuth();
+  const memberId = membership?.id;
+
+  return useQuery({
+    queryKey: ["orders", memberId ?? ""],
+    enabled: Boolean(memberId),
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("orders")
+        .select("*")
+        .eq("member_id", memberId!)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []).map((o) => ({
+        ...o,
+        total: Number(o.total),
+        source: (o as { source?: string }).source ?? "marketplace",
+        external_order_id: (o as { external_order_id?: string | null }).external_order_id ?? null,
+        label: (o as { label?: string | null }).label ?? null,
+        metadata: ((o as { metadata?: Record<string, unknown> }).metadata ?? {}) as Record<string, unknown>,
+      })) as PlatformOrder[];
+    },
+  });
+}
