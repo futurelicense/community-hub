@@ -1,10 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, Card, Badge, Button } from "@/components/AppShell";
 import { timeAgo } from "@/lib/format";
-import { AlertTriangle, ArrowLeft, MapPin, ShieldAlert, UserX } from "lucide-react";
+import { ArrowLeft, MapPin, ShieldAlert, UserX } from "lucide-react";
 import { requireRole } from "@/lib/guards";
 import { useIncidents, useAcknowledgeIncident } from "@/hooks/useIncidents";
-import { useSuspendedResidents } from "@/hooks/useLevyReconciliation";
+import { useSuspendedResidents, useUnsuspendResident } from "@/hooks/useLevyReconciliation";
 import { openStreetMapUrl } from "@/lib/location";
 
 export const Route = createFileRoute("/app/manager/operations")({
@@ -20,6 +20,7 @@ function ManagerOperationsPage() {
     error: suspendedErr,
   } = useSuspendedResidents();
   const acknowledge = useAcknowledgeIncident();
+  const unsuspend = useUnsuspendResident();
 
   const panicAlerts = incidents.filter((i) => i.incident_type === "panic");
   const activePanic = panicAlerts.filter((i) => i.status !== "resolved");
@@ -122,7 +123,14 @@ function ManagerOperationsPage() {
                         : " · overdue levy"}
                     </div>
                   </div>
-                  <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />
+                  <Button
+                    variant="outline"
+                    className="!h-7 !px-2 !text-xs shrink-0"
+                    onClick={() => unsuspend.mutate(r.id)}
+                    disabled={unsuspend.isPending}
+                  >
+                    Unsuspend
+                  </Button>
                 </li>
               ))
             )}

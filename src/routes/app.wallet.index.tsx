@@ -1,8 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell, Card, Button, Input, Label, Badge } from "@/components/AppShell";
 import { formatNaira, timeAgo } from "@/lib/format";
-import { Wallet as WalletIcon, Plus, ArrowDownLeft, ArrowUpRight, Receipt, Check } from "lucide-react";
+import { Wallet as WalletIcon, Plus, ArrowDownLeft, ArrowUpRight, Receipt, Check, CheckCircle2 } from "lucide-react";
 import { requireMembership } from "@/lib/guards";
 import {
   useWallet,
@@ -16,6 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useEstateMembers } from "@/hooks/useEstateMembers";
 import { isPaystackConfigured, openPaystackTopup } from "@/lib/paystack";
 import { allowDemoWalletTopup } from "@/lib/config";
+import { useMemberServiceSuspended } from "@/hooks/useMemberService";
 
 export const Route = createFileRoute("/app/wallet/")({
   beforeLoad: () => requireMembership({ allowSuspended: true }),
@@ -32,6 +33,7 @@ function WalletPage() {
   const topupPaystackMutation = useWalletTopupPaystack();
   const payLevyMutation = usePayLevy();
   const sendMutation = useWalletSend();
+  const { data: isSuspended, refetch: recheckSuspension } = useMemberServiceSuspended();
   const [topupOpen, setTopupOpen] = useState(false);
   const [sendOpen, setSendOpen] = useState(false);
   const [topupAmt, setTopupAmt] = useState("20000");
@@ -44,6 +46,7 @@ function WalletPage() {
   const [sendNote, setSendNote] = useState("");
   const [payError, setPayError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [serviceRestored, setServiceRestored] = useState(false);
 
   const topupDemo = async () => {
     const amt = Number(topupAmt);
@@ -80,8 +83,16 @@ function WalletPage() {
 
   const payLevy = async (levyId: string) => {
     setPayError(null);
+    setServiceRestored(false);
     try {
       await payLevyMutation.mutateAsync(levyId);
+      if (isResident) {
+        const { data: stillSuspended } = await recheckSuspension();
+        if (!stillSuspended) {
+          setServiceRestored(true);
+          return;
+        }
+      }
       setSuccessMsg("Levy paid.");
       setTimeout(() => setSuccessMsg(null), 3000);
     } catch (e) {
@@ -123,6 +134,21 @@ function WalletPage() {
     >
       {successMsg && (
         <div className="mb-4 rounded-2xl bg-success/10 p-4 text-sm hairline border-success/30">{successMsg}</div>
+      )}
+
+      {serviceRestored && (
+        <div className="mb-4 rounded-2xl bg-success/10 p-4 hairline border-success/30">
+          <div className="flex items-center gap-3">
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-success" />
+            <div className="flex-1">
+              <div className="text-sm font-medium text-success">Service restored!</div>
+              <div className="text-xs text-muted-foreground">Levy paid — you have full access again.</div>
+            </div>
+            <Link to="/app/resident">
+              <Button variant="outline" className="!h-8 !px-3 !text-xs">Go to dashboard</Button>
+            </Link>
+          </div>
+        </div>
       )}
 
       <Card className={(isResident ? "!p-5 " : "!p-8 ") + "relative overflow-hidden"} compact={isResident}>

@@ -58,7 +58,7 @@ export async function openPaystackTopup(options: {
   amountNaira: number;
   onSuccess: (reference: string) => void | Promise<void>;
   onClose?: () => void;
-}) {
+}): Promise<void> {
   const key = getPaystackPublicKey();
   if (!key) throw new Error("Paystack public key not configured (VITE_PAYSTACK_PUBLIC_KEY)");
 
@@ -68,18 +68,22 @@ export async function openPaystackTopup(options: {
   const ref = `myvila_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
   const amountKobo = Math.round(options.amountNaira * 100);
 
-  const handler = window.PaystackPop.setup({
-    key,
-    email: options.email,
-    amount: amountKobo,
-    currency: "NGN",
-    ref,
-    label: "MyVila wallet",
-    onClose: () => options.onClose?.(),
-    callback: (response) => {
-      void Promise.resolve(options.onSuccess(response.reference));
-    },
+  return new Promise<void>((resolve, reject) => {
+    const handler = window.PaystackPop!.setup({
+      key,
+      email: options.email,
+      amount: amountKobo,
+      currency: "NGN",
+      ref,
+      label: "MyVila wallet",
+      onClose: () => {
+        options.onClose?.();
+        resolve();
+      },
+      callback: (response) => {
+        Promise.resolve(options.onSuccess(response.reference)).then(resolve).catch(reject);
+      },
+    });
+    handler.openIframe();
   });
-
-  handler.openIframe();
 }

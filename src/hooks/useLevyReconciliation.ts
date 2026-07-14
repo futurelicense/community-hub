@@ -66,6 +66,26 @@ export function useLevyPaymentsForReconciliation() {
   });
 }
 
+export function useUnsuspendResident() {
+  const qc = useQueryClient();
+  const { membership } = useAuth();
+
+  return useMutation({
+    mutationFn: async (memberId: string) => {
+      const { error } = await supabase.rpc("manager_unsuspend_resident", {
+        p_member_id: memberId,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      if (membership) {
+        qc.invalidateQueries({ queryKey: ["suspended-residents", membership.estate_id] });
+        qc.invalidateQueries({ queryKey: ["managerOverview"] });
+      }
+    },
+  });
+}
+
 export function useReconcileLevyPayment() {
   const qc = useQueryClient();
   const { membership } = useAuth();

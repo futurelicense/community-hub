@@ -1,7 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { AppShell, Card, Button } from "@/components/AppShell";
 import { AlertTriangle, Wallet } from "lucide-react";
 import { requireServiceSuspendedPage } from "@/lib/guards";
+import { useMemberServiceSuspended } from "@/hooks/useMemberService";
 
 export const Route = createFileRoute("/app/service-suspended")({
   beforeLoad: () => requireServiceSuspendedPage(),
@@ -9,6 +11,15 @@ export const Route = createFileRoute("/app/service-suspended")({
 });
 
 function ServiceSuspendedPage() {
+  const { data: isSuspended } = useMemberServiceSuspended();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (isSuspended === false) {
+      void navigate({ to: "/app/resident" });
+    }
+  }, [isSuspended, navigate]);
+
   return (
     <AppShell title="Service suspended" hideTitle>
       <div className="mx-auto max-w-md pt-8 text-center">
