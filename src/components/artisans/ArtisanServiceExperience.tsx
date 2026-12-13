@@ -20,7 +20,9 @@ export function ArtisanServiceExperience({ vertical }: Props) {
   const [selected, setSelected] = useState<Artisan | null>(null);
   const [description, setDescription] = useState("");
   const [address, setAddress] = useState("");
-  const [when, setWhen] = useState(new Date(Date.now() + 1000 * 60 * 60 * 2).toISOString().slice(0, 16));
+  const [when, setWhen] = useState(
+    new Date(Date.now() + 1000 * 60 * 60 * 2).toISOString().slice(0, 16),
+  );
   const [success, setSuccess] = useState<string | null>(null);
 
   const filtered = artisans.filter(
@@ -31,7 +33,10 @@ export function ArtisanServiceExperience({ vertical }: Props) {
 
   const book = async () => {
     if (!selected) return;
-    const fullDescription = [description.trim(), address.trim() ? `Location: ${address.trim()}` : ""]
+    const fullDescription = [
+      description.trim(),
+      address.trim() ? `Location: ${address.trim()}` : "",
+    ]
       .filter(Boolean)
       .join("\n");
     await createBooking.mutateAsync({
@@ -108,7 +113,9 @@ export function ArtisanServiceExperience({ vertical }: Props) {
             onClick={() => setEmergency((v) => !v)}
             className={
               "ml-auto inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm transition " +
-              (emergency ? "bg-destructive text-destructive-foreground" : "hairline text-muted-foreground hover:text-foreground")
+              (emergency
+                ? "bg-destructive text-destructive-foreground"
+                : "hairline text-muted-foreground hover:text-foreground")
             }
           >
             <Zap className="h-3.5 w-3.5" /> {vertical.emergencyLabel ?? "Emergency only"}
@@ -154,7 +161,9 @@ export function ArtisanServiceExperience({ vertical }: Props) {
                   <div className="mt-1">{a.distance}</div>
                 </div>
                 <div>
-                  <div className={`font-display text-sm ${vertical.accent}`}>{formatNaira(a.rate_from)}</div>
+                  <div className={`font-display text-sm ${vertical.accent}`}>
+                    {formatNaira(a.rate_from)}
+                  </div>
                   <div className="mt-0.5 text-muted-foreground">from</div>
                 </div>
               </div>
@@ -186,7 +195,10 @@ export function ArtisanServiceExperience({ vertical }: Props) {
           <h2 className="font-display text-2xl">Your {vertical.title} bookings</h2>
           <ul className="mt-4 space-y-2">
             {verticalBookings.map((b) => (
-              <li key={b.id} className="flex items-center gap-3 rounded-xl bg-background/50 p-3 hairline">
+              <li
+                key={b.id}
+                className="flex items-center gap-3 rounded-xl bg-background/50 p-3 hairline"
+              >
                 <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary/15 text-gold">
                   <Wrench className="h-4 w-4" />
                 </div>
@@ -262,12 +274,18 @@ export function ArtisanServiceExperience({ vertical }: Props) {
                 </div>
                 <div>
                   <Label>Preferred time</Label>
-                  <Input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+                  <Input
+                    type="datetime-local"
+                    value={when}
+                    onChange={(e) => setWhen(e.target.value)}
+                  />
                 </div>
                 <div className="rounded-xl bg-primary/10 p-4 hairline text-sm">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Service fee (from)</span>
-                    <span className={`font-display ${vertical.accent}`}>{formatNaira(selected.rate_from)}</span>
+                    <span className={`font-display ${vertical.accent}`}>
+                      {formatNaira(selected.rate_from)}
+                    </span>
                   </div>
                   <div className="mt-1 flex justify-between">
                     <span className="text-muted-foreground">Estate access</span>

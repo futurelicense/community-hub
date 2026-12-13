@@ -128,7 +128,8 @@ export function QrScanner({
           const cameras = await Html5Qrcode.getCameras();
           if (cameras.length > 0) {
             const back =
-              cameras.find((c) => /back|rear|environment/i.test(c.label)) ?? cameras[cameras.length - 1];
+              cameras.find((c) => /back|rear|environment/i.test(c.label)) ??
+              cameras[cameras.length - 1];
             cameraId = back.id;
           }
         } catch {
@@ -219,7 +220,10 @@ export function QrScanner({
 
   return (
     <div className={"relative min-h-[280px] overflow-hidden bg-zinc-950 " + className}>
-      <div id={elementId} className="absolute inset-0 min-h-[280px] [&_video]:!h-full [&_video]:!w-full [&_video]:!object-cover" />
+      <div
+        id={elementId}
+        className="absolute inset-0 min-h-[280px] [&_video]:!h-full [&_video]:!w-full [&_video]:!object-cover"
+      />
 
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_42%,rgba(0,0,0,0.55)_100%)]" />
 
@@ -229,7 +233,9 @@ export function QrScanner({
           <span className="absolute right-0 top-0 h-10 w-10 rounded-tr-lg border-r-[3px] border-t-[3px] border-gold shadow-[0_0_12px_rgba(217,164,65,0.5)]" />
           <span className="absolute bottom-0 left-0 h-10 w-10 rounded-bl-lg border-b-[3px] border-l-[3px] border-gold shadow-[0_0_12px_rgba(217,164,65,0.5)]" />
           <span className="absolute bottom-0 right-0 h-10 w-10 rounded-br-lg border-b-[3px] border-r-[3px] border-gold shadow-[0_0_12px_rgba(217,164,65,0.5)]" />
-          {isLive && <div className="scanline absolute inset-x-4 h-0.5 bg-gradient-to-r from-transparent via-gold/90 to-transparent" />}
+          {isLive && (
+            <div className="scanline absolute inset-x-4 h-0.5 bg-gradient-to-r from-transparent via-gold/90 to-transparent" />
+          )}
         </div>
       </div>
 
@@ -302,7 +308,9 @@ export function QrScanner({
               <RefreshCw className="h-3.5 w-3.5" />
               Retry camera
             </button>
-            <p className="mt-3 text-xs text-white/50">Or use manual entry / upload a QR photo below.</p>
+            <p className="mt-3 text-xs text-white/50">
+              Or use manual entry / upload a QR photo below.
+            </p>
           </div>
         </div>
       )}

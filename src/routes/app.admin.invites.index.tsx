@@ -2,7 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AdminCard, AdminShell, AdminTable } from "@/components/admin/AdminShell";
 import { requirePlatformAdmin } from "@/lib/guards";
-import { usePlatformCreateInvite, usePlatformEstates, usePlatformInvites } from "@/hooks/usePlatformAdmin";
+import {
+  usePlatformCreateInvite,
+  usePlatformEstates,
+  usePlatformInvites,
+} from "@/hooks/usePlatformAdmin";
 import type { MemberRole } from "@/lib/supabase/database.types";
 import { Badge, Button, Input, Label } from "@/components/AppShell";
 
@@ -61,7 +65,11 @@ function AdminInvites() {
             </div>
             <div>
               <Label>Code</Label>
-              <Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="VH-9421" />
+              <Input
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                placeholder="VH-9421"
+              />
             </div>
             <div>
               <Label>Role</Label>

@@ -27,10 +27,7 @@ export function FastFoodCard({
 }: Props) {
   const [adding, setAdding] = useState(false);
 
-  const parsedExtras = useMemo(
-    () => parseProductExtras({ extras: item.extras }),
-    [item.extras],
-  );
+  const parsedExtras = useMemo(() => parseProductExtras({ extras: item.extras }), [item.extras]);
 
   const parsedComplements = useMemo(
     () => parseProductComplements(item.complements),
@@ -121,7 +118,9 @@ export function FastFoodCard({
                   {formatOyaEatAmount(item.price)}
                 </span>
               )}
-              <span className="text-lg font-bold text-primary">{formatOyaEatAmount(totalWithExtras)}</span>
+              <span className="text-lg font-bold text-primary">
+                {formatOyaEatAmount(totalWithExtras)}
+              </span>
             </div>
             {(parsedExtras.length > 0 || discountAmount > 0) && (
               <div className="mt-1 space-y-0.5 text-[11px] text-muted-foreground">
@@ -148,12 +147,20 @@ export function FastFoodCard({
             {item.isOnWaitlist ? "On waitlist" : "Notify me"}
           </Button>
         ) : hasCustomizations ? (
-          <Button className="mt-3 w-full text-sm" disabled={adding} onClick={() => void handleAdd()}>
+          <Button
+            className="mt-3 w-full text-sm"
+            disabled={adding}
+            onClick={() => void handleAdd()}
+          >
             <Sparkles className="h-4 w-4" />
             Customize
           </Button>
         ) : (
-          <Button className="mt-3 w-full text-sm" disabled={adding} onClick={() => void handleAdd()}>
+          <Button
+            className="mt-3 w-full text-sm"
+            disabled={adding}
+            onClick={() => void handleAdd()}
+          >
             <Plus className="h-4 w-4" />
             {adding ? "Adding…" : "Add to cart"}
           </Button>

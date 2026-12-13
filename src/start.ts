@@ -29,5 +29,6 @@ const authMiddleware = createMiddleware().server(async ({ next }) => {
 });
 
 export const startInstance = createStart(() => ({
+  defaultSsr: false,
   requestMiddleware: [errorMiddleware, authMiddleware],
 }));

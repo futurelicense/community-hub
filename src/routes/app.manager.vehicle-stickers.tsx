@@ -71,8 +71,8 @@ function ManagerVehicleStickersPage() {
         }
       >
         <Card className="!p-8 text-center text-sm text-muted-foreground">
-          Vehicle stickers are not enabled for this estate. Ask your platform admin to enable them and set a resident
-          quota.
+          Vehicle stickers are not enabled for this estate. Ask your platform admin to enable them
+          and set a resident quota.
         </Card>
       </AppShell>
     );
@@ -133,7 +133,9 @@ function ManagerVehicleStickersPage() {
           </div>
         </div>
         {summary.remaining <= 0 && (
-          <p className="mt-3 text-xs text-destructive">Resident quota reached. Contact platform admin to increase.</p>
+          <p className="mt-3 text-xs text-destructive">
+            Resident quota reached. Contact platform admin to increase.
+          </p>
         )}
       </Card>
 
@@ -144,7 +146,10 @@ function ManagerVehicleStickersPage() {
             <li className="text-sm text-muted-foreground">No vehicle stickers issued yet.</li>
           ) : (
             stickers.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-center gap-3 rounded-xl bg-background/50 p-4 hairline">
+              <li
+                key={s.id}
+                className="flex flex-wrap items-center gap-3 rounded-xl bg-background/50 p-4 hairline"
+              >
                 <div className="min-w-0 flex-1">
                   <div className="font-medium">{s.member?.full_name ?? "Resident"}</div>
                   <div className="text-sm text-muted-foreground">

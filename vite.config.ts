@@ -12,7 +12,7 @@ const isVercel = process.env.VERCEL === "1";
 
 export default defineConfig({
   // Cloudflare Worker build (wrangler deploy). Disabled on Vercel — use Nitro instead.
-  cloudflare: !isVercel,
+  cloudflare: isVercel ? false : {},
   tanstackStart: isVercel
     ? {}
     : {

@@ -19,25 +19,28 @@ function DiscussionsIndex() {
   const { data: channels = [], isLoading } = useDiscussionChannels();
 
   return (
-    <AppShell
-      title="Estate discussions"
-      subtitle="Community channels — supplementary to WhatsApp"
-    >
+    <AppShell title="Estate discussions" subtitle="Community channels — supplementary to WhatsApp">
       <MobileCard className="!p-4">
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Official announcements from management appear in <strong className="text-foreground">Announcements</strong>.
-          Use <strong className="text-foreground">General</strong> to chat with neighbours. For repairs or issues, use Complaints.
+          Official announcements from management appear in{" "}
+          <strong className="text-foreground">Announcements</strong>. Use{" "}
+          <strong className="text-foreground">General</strong> to chat with neighbours. For repairs
+          or issues, use Complaints.
         </p>
       </MobileCard>
 
       <SectionTitle className="mt-6">Channels</SectionTitle>
 
       {isLoading ? (
-        <MobileCard className="!py-12 text-center text-base text-muted-foreground">Loading channels…</MobileCard>
+        <MobileCard className="!py-12 text-center text-base text-muted-foreground">
+          Loading channels…
+        </MobileCard>
       ) : channels.length === 0 ? (
         <MobileCard className="!py-12 text-center">
           <MessageCircle className="mx-auto h-10 w-10 text-gold" />
-          <p className="mt-4 text-base text-muted-foreground">No channels yet. Ask your estate manager to enable discussions.</p>
+          <p className="mt-4 text-base text-muted-foreground">
+            No channels yet. Ask your estate manager to enable discussions.
+          </p>
         </MobileCard>
       ) : (
         <div className="space-y-3">

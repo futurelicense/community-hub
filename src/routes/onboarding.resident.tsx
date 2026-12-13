@@ -1,7 +1,17 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell, Card, Button, Input, Label, Badge } from "@/components/AppShell";
-import { Home, Users, Car, BadgeCheck, Check, ChevronRight, ChevronLeft, Plus, Trash2 } from "lucide-react";
+import {
+  Home,
+  Users,
+  Car,
+  BadgeCheck,
+  Check,
+  ChevronRight,
+  ChevronLeft,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { requireAuth } from "@/lib/guards";
 import { supabase } from "@/lib/supabase/client";
 import { slugify } from "@/lib/format";
@@ -79,18 +89,47 @@ function ResidentOnboarding() {
   };
 
   return (
-    <AppShell title="Welcome to MyVila" subtitle="Set up your resident profile" actions={<Link to="/" className="text-xs text-muted-foreground hover:text-foreground">Exit</Link>}>
+    <AppShell
+      title="Welcome to MyVila"
+      subtitle="Set up your resident profile"
+      actions={
+        <Link to="/" className="text-xs text-muted-foreground hover:text-foreground">
+          Exit
+        </Link>
+      }
+    >
       <div className="mb-8 grid gap-2 sm:grid-cols-4">
         {steps.map((s, i) => {
           const done = i < step;
           const active = i === step;
           return (
-            <div key={s.key} className={"flex items-center gap-3 rounded-2xl border p-3 transition " + (active ? "border-primary/50 bg-primary/5" : done ? "border-border bg-card" : "border-border bg-card/40 opacity-60")}>
-              <div className={"grid h-9 w-9 place-items-center rounded-lg " + (done ? "bg-success/15 text-success" : active ? "bg-gold-gradient text-primary-foreground shadow-glow" : "bg-muted text-muted-foreground")}>
+            <div
+              key={s.key}
+              className={
+                "flex items-center gap-3 rounded-2xl border p-3 transition " +
+                (active
+                  ? "border-primary/50 bg-primary/5"
+                  : done
+                    ? "border-border bg-card"
+                    : "border-border bg-card/40 opacity-60")
+              }
+            >
+              <div
+                className={
+                  "grid h-9 w-9 place-items-center rounded-lg " +
+                  (done
+                    ? "bg-success/15 text-success"
+                    : active
+                      ? "bg-gold-gradient text-primary-foreground shadow-glow"
+                      : "bg-muted text-muted-foreground")
+                }
+              >
                 {done ? <Check className="h-4 w-4" /> : <s.icon className="h-4 w-4" />}
               </div>
               <div>
-                <div className="text-xs uppercase tracking-wider text-muted-foreground">Step {i + 1}</div>
+                <div className="text-xs uppercase tracking-wider text-muted-foreground">
+                  Step {i + 1}
+                </div>
                 <div className="text-sm font-medium">{s.label}</div>
               </div>
             </div>
@@ -105,7 +144,11 @@ function ResidentOnboarding() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label>Estate slug</Label>
-                <Input value={d.estateSlug} onChange={(e) => setD({ ...d, estateSlug: e.target.value })} placeholder="verdant-heights" />
+                <Input
+                  value={d.estateSlug}
+                  onChange={(e) => setD({ ...d, estateSlug: e.target.value })}
+                  placeholder="verdant-heights"
+                />
               </div>
               <div>
                 <Label>Join as</Label>
@@ -121,14 +164,22 @@ function ResidentOnboarding() {
             </div>
             <div>
               <Label hint="Optional reference">Invite code</Label>
-              <Input value={d.inviteCode} onChange={(e) => setD({ ...d, inviteCode: e.target.value })} />
+              <Input
+                value={d.inviteCode}
+                onChange={(e) => setD({ ...d, inviteCode: e.target.value })}
+              />
             </div>
             <div>
               <Label>Phone (for OTP)</Label>
-              <Input placeholder="+234..." value={d.phone} onChange={(e) => setD({ ...d, phone: e.target.value })} />
+              <Input
+                placeholder="+234..."
+                value={d.phone}
+                onChange={(e) => setD({ ...d, phone: e.target.value })}
+              />
             </div>
             <div className="rounded-xl bg-primary/10 p-4 text-sm text-muted-foreground hairline">
-              Demo estate: use slug <span className="font-mono text-gold">verdant-heights</span>. Phone is stored on your profile.
+              Demo estate: use slug <span className="font-mono text-gold">verdant-heights</span>.
+              Phone is stored on your profile.
             </div>
           </div>
         )}
@@ -139,31 +190,71 @@ function ResidentOnboarding() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label>First name</Label>
-                <Input value={d.firstName} onChange={(e) => setD({ ...d, firstName: e.target.value })} />
+                <Input
+                  value={d.firstName}
+                  onChange={(e) => setD({ ...d, firstName: e.target.value })}
+                />
               </div>
               <div>
                 <Label>Last name</Label>
-                <Input value={d.lastName} onChange={(e) => setD({ ...d, lastName: e.target.value })} />
+                <Input
+                  value={d.lastName}
+                  onChange={(e) => setD({ ...d, lastName: e.target.value })}
+                />
               </div>
             </div>
             <div>
               <Label>Unit / Apartment number</Label>
-              <Input placeholder="e.g. Block C, 14B" value={d.unit} onChange={(e) => setD({ ...d, unit: e.target.value })} />
+              <Input
+                placeholder="e.g. Block C, 14B"
+                value={d.unit}
+                onChange={(e) => setD({ ...d, unit: e.target.value })}
+              />
             </div>
             <div className="mt-2 flex items-center justify-between">
               <Label>Household members</Label>
-              <Button variant="outline" onClick={() => setD({ ...d, household: [...d.household, { name: "", relation: "Child" }] })}>
+              <Button
+                variant="outline"
+                onClick={() =>
+                  setD({ ...d, household: [...d.household, { name: "", relation: "Child" }] })
+                }
+              >
                 <Plus className="h-3.5 w-3.5" /> Add
               </Button>
             </div>
             <div className="space-y-2">
               {d.household.map((h, i) => (
                 <div key={i} className="grid items-end gap-2 sm:grid-cols-[1fr_180px_40px]">
-                  <Input placeholder="Full name" value={h.name} onChange={(e) => { const n = [...d.household]; n[i] = { ...n[i], name: e.target.value }; setD({ ...d, household: n }); }} />
-                  <select value={h.relation} onChange={(e) => { const n = [...d.household]; n[i] = { ...n[i], relation: e.target.value }; setD({ ...d, household: n }); }} className="rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm">
-                    <option>Spouse</option><option>Child</option><option>Parent</option><option>Sibling</option><option>Other</option>
+                  <Input
+                    placeholder="Full name"
+                    value={h.name}
+                    onChange={(e) => {
+                      const n = [...d.household];
+                      n[i] = { ...n[i], name: e.target.value };
+                      setD({ ...d, household: n });
+                    }}
+                  />
+                  <select
+                    value={h.relation}
+                    onChange={(e) => {
+                      const n = [...d.household];
+                      n[i] = { ...n[i], relation: e.target.value };
+                      setD({ ...d, household: n });
+                    }}
+                    className="rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm"
+                  >
+                    <option>Spouse</option>
+                    <option>Child</option>
+                    <option>Parent</option>
+                    <option>Sibling</option>
+                    <option>Other</option>
                   </select>
-                  <button onClick={() => setD({ ...d, household: d.household.filter((_, idx) => idx !== i) })} className="grid h-10 w-10 place-items-center rounded-xl text-muted-foreground hover:text-destructive">
+                  <button
+                    onClick={() =>
+                      setD({ ...d, household: d.household.filter((_, idx) => idx !== i) })
+                    }
+                    className="grid h-10 w-10 place-items-center rounded-xl text-muted-foreground hover:text-destructive"
+                  >
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
@@ -177,17 +268,51 @@ function ResidentOnboarding() {
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <h2 className="font-display text-2xl">Vehicles</h2>
-                <Button variant="outline" onClick={() => setD({ ...d, vehicles: [...d.vehicles, { plate: "", make: "", color: "" }] })}>
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    setD({ ...d, vehicles: [...d.vehicles, { plate: "", make: "", color: "" }] })
+                  }
+                >
                   <Plus className="h-3.5 w-3.5" /> Add
                 </Button>
               </div>
               <div className="space-y-2">
                 {d.vehicles.map((v, i) => (
                   <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_120px_40px]">
-                    <Input placeholder="Plate · ABC-123-DE" value={v.plate} onChange={(e) => { const n = [...d.vehicles]; n[i] = { ...n[i], plate: e.target.value.toUpperCase() }; setD({ ...d, vehicles: n }); }} />
-                    <Input placeholder="Make / Model" value={v.make} onChange={(e) => { const n = [...d.vehicles]; n[i] = { ...n[i], make: e.target.value }; setD({ ...d, vehicles: n }); }} />
-                    <Input placeholder="Colour" value={v.color} onChange={(e) => { const n = [...d.vehicles]; n[i] = { ...n[i], color: e.target.value }; setD({ ...d, vehicles: n }); }} />
-                    <button onClick={() => setD({ ...d, vehicles: d.vehicles.filter((_, idx) => idx !== i) })} className="grid h-10 w-10 place-items-center rounded-xl text-muted-foreground hover:text-destructive">
+                    <Input
+                      placeholder="Plate · ABC-123-DE"
+                      value={v.plate}
+                      onChange={(e) => {
+                        const n = [...d.vehicles];
+                        n[i] = { ...n[i], plate: e.target.value.toUpperCase() };
+                        setD({ ...d, vehicles: n });
+                      }}
+                    />
+                    <Input
+                      placeholder="Make / Model"
+                      value={v.make}
+                      onChange={(e) => {
+                        const n = [...d.vehicles];
+                        n[i] = { ...n[i], make: e.target.value };
+                        setD({ ...d, vehicles: n });
+                      }}
+                    />
+                    <Input
+                      placeholder="Colour"
+                      value={v.color}
+                      onChange={(e) => {
+                        const n = [...d.vehicles];
+                        n[i] = { ...n[i], color: e.target.value };
+                        setD({ ...d, vehicles: n });
+                      }}
+                    />
+                    <button
+                      onClick={() =>
+                        setD({ ...d, vehicles: d.vehicles.filter((_, idx) => idx !== i) })
+                      }
+                      className="grid h-10 w-10 place-items-center rounded-xl text-muted-foreground hover:text-destructive"
+                    >
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
@@ -198,18 +323,46 @@ function ResidentOnboarding() {
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <h2 className="font-display text-2xl">Domestic staff</h2>
-                <Button variant="outline" onClick={() => setD({ ...d, staff: [...d.staff, { name: "", role: "Domestic" }] })}>
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    setD({ ...d, staff: [...d.staff, { name: "", role: "Domestic" }] })
+                  }
+                >
                   <Plus className="h-3.5 w-3.5" /> Add
                 </Button>
               </div>
               <div className="space-y-2">
                 {d.staff.map((s, i) => (
                   <div key={i} className="grid gap-2 sm:grid-cols-[1fr_180px_40px]">
-                    <Input placeholder="Full name" value={s.name} onChange={(e) => { const n = [...d.staff]; n[i] = { ...n[i], name: e.target.value }; setD({ ...d, staff: n }); }} />
-                    <select value={s.role} onChange={(e) => { const n = [...d.staff]; n[i] = { ...n[i], role: e.target.value }; setD({ ...d, staff: n }); }} className="rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm">
-                      <option>Domestic</option><option>Driver</option><option>Nanny</option><option>Cook</option><option>Gardener</option>
+                    <Input
+                      placeholder="Full name"
+                      value={s.name}
+                      onChange={(e) => {
+                        const n = [...d.staff];
+                        n[i] = { ...n[i], name: e.target.value };
+                        setD({ ...d, staff: n });
+                      }}
+                    />
+                    <select
+                      value={s.role}
+                      onChange={(e) => {
+                        const n = [...d.staff];
+                        n[i] = { ...n[i], role: e.target.value };
+                        setD({ ...d, staff: n });
+                      }}
+                      className="rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm"
+                    >
+                      <option>Domestic</option>
+                      <option>Driver</option>
+                      <option>Nanny</option>
+                      <option>Cook</option>
+                      <option>Gardener</option>
                     </select>
-                    <button onClick={() => setD({ ...d, staff: d.staff.filter((_, idx) => idx !== i) })} className="grid h-10 w-10 place-items-center rounded-xl text-muted-foreground hover:text-destructive">
+                    <button
+                      onClick={() => setD({ ...d, staff: d.staff.filter((_, idx) => idx !== i) })}
+                      className="grid h-10 w-10 place-items-center rounded-xl text-muted-foreground hover:text-destructive"
+                    >
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
@@ -222,7 +375,10 @@ function ResidentOnboarding() {
         {step === 3 && (
           <div className="grid gap-4">
             <h2 className="font-display text-2xl">Review & submit</h2>
-            <p className="text-sm text-muted-foreground">Your estate admin will approve your profile. You'll get a notification when access is granted.</p>
+            <p className="text-sm text-muted-foreground">
+              Your estate admin will approve your profile. You'll get a notification when access is
+              granted.
+            </p>
             <div className="grid gap-3 sm:grid-cols-2">
               {[
                 { k: "Estate slug", v: d.estateSlug },
@@ -234,7 +390,9 @@ function ResidentOnboarding() {
                 { k: "Vehicles", v: d.vehicles.filter((v) => v.plate).length.toString() },
               ].map((r) => (
                 <div key={r.k} className="rounded-xl bg-background/50 p-3 hairline">
-                  <div className="text-xs uppercase tracking-wider text-muted-foreground">{r.k}</div>
+                  <div className="text-xs uppercase tracking-wider text-muted-foreground">
+                    {r.k}
+                  </div>
                   <div className="mt-1 text-sm">{r.v}</div>
                 </div>
               ))}
@@ -246,9 +404,13 @@ function ResidentOnboarding() {
           <Button variant="ghost" onClick={back} disabled={step === 0}>
             <ChevronLeft className="h-4 w-4" /> Back
           </Button>
-          <div className="text-xs text-muted-foreground">Step {step + 1} of {steps.length}</div>
+          <div className="text-xs text-muted-foreground">
+            Step {step + 1} of {steps.length}
+          </div>
           {step < steps.length - 1 ? (
-            <Button onClick={next}>Continue <ChevronRight className="h-4 w-4" /></Button>
+            <Button onClick={next}>
+              Continue <ChevronRight className="h-4 w-4" />
+            </Button>
           ) : (
             <Button onClick={finish} disabled={saving || !d.estateSlug}>
               {saving ? "Joining…" : "Join estate"} <Check className="h-4 w-4" />
@@ -260,7 +422,9 @@ function ResidentOnboarding() {
       {error && <p className="mt-4 max-w-3xl text-sm text-destructive">{error}</p>}
       <div className="mt-6 max-w-3xl">
         <Badge tone="gold">Supabase</Badge>
-        <span className="ml-2 text-xs text-muted-foreground">Membership and wallet are created in Postgres.</span>
+        <span className="ml-2 text-xs text-muted-foreground">
+          Membership and wallet are created in Postgres.
+        </span>
       </div>
     </AppShell>
   );

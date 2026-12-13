@@ -5,11 +5,7 @@ import { timeAgo } from "@/lib/format";
 import { Megaphone, Plus } from "lucide-react";
 import { requireMembership } from "@/lib/guards";
 import { useAuth } from "@/contexts/AuthContext";
-import {
-  useComplaints,
-  useCreateComplaint,
-  useUpdateComplaintStatus,
-} from "@/hooks/useComplaints";
+import { useComplaints, useCreateComplaint, useUpdateComplaintStatus } from "@/hooks/useComplaints";
 import { useMyGovernanceRoles } from "@/hooks/useGovernance";
 import { COMPLAINT_CATEGORIES, complaintRouteLabel } from "@/lib/complaint-routing";
 
@@ -83,7 +79,15 @@ function ComplaintsPage() {
                 <div className="flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{c.title}</span>
-                    <Badge tone={c.status === "resolved" ? "success" : c.status === "in_progress" ? "gold" : "danger"}>
+                    <Badge
+                      tone={
+                        c.status === "resolved"
+                          ? "success"
+                          : c.status === "in_progress"
+                            ? "gold"
+                            : "danger"
+                      }
+                    >
                       {c.status.replace("_", " ")}
                     </Badge>
                   </div>
@@ -100,11 +104,16 @@ function ComplaintsPage() {
                 {canHandle(c) && c.status !== "resolved" && (
                   <div className="flex flex-wrap gap-2">
                     {c.status === "open" && (
-                      <Button variant="outline" onClick={() => updateStatus.mutate({ id: c.id, status: "in_progress" })}>
+                      <Button
+                        variant="outline"
+                        onClick={() => updateStatus.mutate({ id: c.id, status: "in_progress" })}
+                      >
                         In progress
                       </Button>
                     )}
-                    <Button onClick={() => updateStatus.mutate({ id: c.id, status: "resolved" })}>Resolve</Button>
+                    <Button onClick={() => updateStatus.mutate({ id: c.id, status: "resolved" })}>
+                      Resolve
+                    </Button>
                   </div>
                 )}
               </div>
@@ -124,7 +133,11 @@ function ComplaintsPage() {
               <div className="mt-4 grid gap-4">
                 <div>
                   <Label>Title</Label>
-                  <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Brief summary" />
+                  <Input
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="Brief summary"
+                  />
                 </div>
                 <div>
                   <Label>Category</Label>
@@ -154,7 +167,10 @@ function ComplaintsPage() {
                 <Button variant="ghost" onClick={() => setOpen(false)}>
                   Cancel
                 </Button>
-                <Button onClick={submit} disabled={!title.trim() || !description.trim() || createComplaint.isPending}>
+                <Button
+                  onClick={submit}
+                  disabled={!title.trim() || !description.trim() || createComplaint.isPending}
+                >
                   Submit
                 </Button>
               </div>

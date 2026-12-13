@@ -41,7 +41,9 @@ function ManagerOperationsPage() {
         <Card>
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-lg">Panic alerts</h2>
-            <Badge tone={activePanic.length > 0 ? "danger" : "muted"}>{activePanic.length} active</Badge>
+            <Badge tone={activePanic.length > 0 ? "danger" : "muted"}>
+              {activePanic.length} active
+            </Badge>
           </div>
           <ul className="space-y-3">
             {panicAlerts.length === 0 ? (
@@ -53,10 +55,20 @@ function ManagerOperationsPage() {
                     <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
                     <div className="min-w-0 flex-1">
                       <div className="font-medium">{inc.title}</div>
-                      {inc.description && <p className="mt-1 text-sm text-muted-foreground">{inc.description}</p>}
+                      {inc.description && (
+                        <p className="mt-1 text-sm text-muted-foreground">{inc.description}</p>
+                      )}
                       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         <span>{timeAgo(inc.created_at)}</span>
-                        <Badge tone={inc.status === "open" ? "danger" : inc.status === "acknowledged" ? "gold" : "success"}>
+                        <Badge
+                          tone={
+                            inc.status === "open"
+                              ? "danger"
+                              : inc.status === "acknowledged"
+                                ? "gold"
+                                : "success"
+                          }
+                        >
                           {inc.status}
                         </Badge>
                       </div>
@@ -110,7 +122,10 @@ function ManagerOperationsPage() {
               <li className="text-sm text-muted-foreground">All residents have active service.</li>
             ) : (
               suspended.map((r) => (
-                <li key={r.id} className="flex items-center gap-3 rounded-xl bg-background/50 p-4 hairline">
+                <li
+                  key={r.id}
+                  className="flex items-center gap-3 rounded-xl bg-background/50 p-4 hairline"
+                >
                   <div className="grid h-9 w-9 place-items-center rounded-lg bg-destructive/10 text-destructive">
                     <UserX className="h-4 w-4" />
                   </div>

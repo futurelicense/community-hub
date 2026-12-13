@@ -1,3 +1,4 @@
+import { mapEstate, mapMembership } from "@/lib/supabase/mappers";
 import { isRedirect, redirect } from "@tanstack/react-router";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { getSupabase } from "@/lib/supabase/isomorphic";
@@ -46,7 +47,7 @@ async function hydrateMemberEstate(
     console.warn("[MyVila] estate hydrate failed:", error.message);
     return member;
   }
-  return estate ? { ...member, estates: estate } : member;
+  return estate ? { ...member, estates: mapEstate(estate) } : member;
 }
 
 async function getMemberEstateModules(
@@ -63,7 +64,7 @@ async function getMemberEstateModules(
     console.warn("[MyVila] estate modules load failed:", error.message);
     return parseEstateModules(undefined);
   }
-  return parseEstateModules((estate as Estate | null)?.modules);
+  return parseEstateModules(estate?.modules);
 }
 
 export async function fetchProfileForUser(userId: string): Promise<Profile | null> {
@@ -162,7 +163,7 @@ async function fetchActiveMembership(options?: {
   if (!options?.allowSuspended && data.role === "resident") {
     await assertResidentServiceActive(data.id);
   }
-  return hydrateMemberEstate(supabase, data as EstateMember & { estates?: Estate | null });
+  return hydrateMemberEstate(supabase, mapMembership(data));
 }
 
 export async function requireMembership(options?: { allowSuspended?: boolean }): Promise<void> {

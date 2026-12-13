@@ -2,7 +2,11 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { AppShell, Card, Button, Input } from "@/components/AppShell";
 import { requireGovernanceModule } from "@/lib/guards";
-import { useCommitteeChannels, useCommitteeMessages, useSendCommitteeMessage } from "@/hooks/useGovernance";
+import {
+  useCommitteeChannels,
+  useCommitteeMessages,
+  useSendCommitteeMessage,
+} from "@/hooks/useGovernance";
 import { timeAgo } from "@/lib/format";
 import { Send } from "lucide-react";
 
@@ -46,7 +50,9 @@ function CommitteeChatRoom() {
           {isLoading ? (
             <p className="text-center text-sm text-muted-foreground">Loading messages…</p>
           ) : messages.length === 0 ? (
-            <p className="text-center text-sm text-muted-foreground">No messages yet. Start the conversation.</p>
+            <p className="text-center text-sm text-muted-foreground">
+              No messages yet. Start the conversation.
+            </p>
           ) : (
             messages.map((m) => (
               <div key={m.id} className="rounded-xl bg-background/50 px-4 py-3 hairline">

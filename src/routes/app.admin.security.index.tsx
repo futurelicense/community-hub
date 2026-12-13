@@ -72,15 +72,24 @@ function AdminSecurity() {
                 <tr key={inc.id} className="border-b border-border/60">
                   <td className="px-4 py-3 text-sm">{inc.estate_name}</td>
                   <td className="px-4 py-3">
-                    <Badge tone={inc.incident_type === "panic" ? "danger" : "gold"}>{inc.incident_type}</Badge>
+                    <Badge tone={inc.incident_type === "panic" ? "danger" : "gold"}>
+                      {inc.incident_type}
+                    </Badge>
                   </td>
                   <td className="px-4 py-3">
                     <div className="text-sm font-medium">{inc.title}</div>
                     <div className="text-xs text-muted-foreground">{inc.location}</div>
                   </td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">{timeAgo(inc.created_at)}</td>
+                  <td className="px-4 py-3 text-xs text-muted-foreground">
+                    {timeAgo(inc.created_at)}
+                  </td>
                   <td className="px-4 py-3">
-                    <Button variant="outline" className="!text-xs" onClick={() => ack.mutate(inc.id)} disabled={ack.isPending}>
+                    <Button
+                      variant="outline"
+                      className="!text-xs"
+                      onClick={() => ack.mutate(inc.id)}
+                      disabled={ack.isPending}
+                    >
                       Acknowledge
                     </Button>
                   </td>
@@ -96,7 +105,12 @@ function AdminSecurity() {
           <div className="mb-4 flex flex-wrap gap-4">
             <div className="min-w-[200px] flex-1">
               <Label>Search name or code</Label>
-              <Input className="mt-1" value={entryQ} onChange={(e) => setEntryQ(e.target.value)} placeholder="Visitor name" />
+              <Input
+                className="mt-1"
+                value={entryQ}
+                onChange={(e) => setEntryQ(e.target.value)}
+                placeholder="Visitor name"
+              />
             </div>
             <div className="min-w-[180px]">
               <Label>Estate</Label>

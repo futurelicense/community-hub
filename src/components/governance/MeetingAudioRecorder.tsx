@@ -39,7 +39,12 @@ export function MeetingAudioRecorder({
 
   // After stop, automatically upload and start transcription.
   useEffect(() => {
-    if (recorder.status !== "stopped" || !recorder.previewBlob || uploading || autoSubmittedRef.current) {
+    if (
+      recorder.status !== "stopped" ||
+      !recorder.previewBlob ||
+      uploading ||
+      autoSubmittedRef.current
+    ) {
       return;
     }
     autoSubmittedRef.current = true;
@@ -57,7 +62,9 @@ export function MeetingAudioRecorder({
           <div
             className={
               "grid h-10 w-10 place-items-center rounded-xl " +
-              (recorder.status === "recording" ? "bg-destructive/15 text-destructive animate-pulse" : "bg-primary/15 text-gold")
+              (recorder.status === "recording"
+                ? "bg-destructive/15 text-destructive animate-pulse"
+                : "bg-primary/15 text-gold")
             }
           >
             <Mic className="h-5 w-5" />
@@ -68,8 +75,12 @@ export function MeetingAudioRecorder({
               {recorder.status === "idle" && "Use your device microphone during the meeting"}
               {recorder.status === "recording" && `Recording · ${recorder.elapsedLabel}`}
               {recorder.status === "paused" && `Paused · ${recorder.elapsedLabel}`}
-              {recorder.status === "stopped" && uploading && `Uploading & transcribing · ${recorder.elapsedLabel}`}
-              {recorder.status === "stopped" && !uploading && `Processing recording · ${recorder.elapsedLabel}`}
+              {recorder.status === "stopped" &&
+                uploading &&
+                `Uploading & transcribing · ${recorder.elapsedLabel}`}
+              {recorder.status === "stopped" &&
+                !uploading &&
+                `Processing recording · ${recorder.elapsedLabel}`}
             </div>
           </div>
         </div>
@@ -129,7 +140,9 @@ export function MeetingAudioRecorder({
           onChange={(e) => onDisclosedChange(e.target.checked)}
           disabled={recorder.isActive || uploading}
         />
-        <span>Residents were informed this meeting would be recorded (required before recording)</span>
+        <span>
+          Residents were informed this meeting would be recorded (required before recording)
+        </span>
       </label>
 
       {recorder.error && <p className="mt-3 text-sm text-destructive">{recorder.error}</p>}

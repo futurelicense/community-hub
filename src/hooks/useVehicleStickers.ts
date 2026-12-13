@@ -50,7 +50,7 @@ export function useVehicleStickers() {
       if (error) throw error;
 
       const memberIds = [...new Set((data ?? []).map((s) => s.member_id))];
-      let memberMap = new Map<string, { unit_label: string | null; full_name: string | null }>();
+      const memberMap = new Map<string, { unit_label: string | null; full_name: string | null }>();
       if (memberIds.length > 0) {
         const { data: members } = await supabase
           .from("estate_members")
@@ -92,7 +92,9 @@ export function useRevokeVehicleSticker() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (stickerId: string) => {
-      const { error } = await supabase.rpc("manager_revoke_vehicle_sticker", { p_sticker_id: stickerId });
+      const { error } = await supabase.rpc("manager_revoke_vehicle_sticker", {
+        p_sticker_id: stickerId,
+      });
       if (error) throw error;
     },
     onSuccess: () => {

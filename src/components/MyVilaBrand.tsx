@@ -15,7 +15,11 @@ export function MyVilaLogo({ className = "h-9 w-auto object-contain" }: { classN
   return <img src={myvilaLogo} alt="MyVila App" className={className} />;
 }
 
-export function MyVilaWordmark({ className = "text-lg font-semibold tracking-tight" }: { className?: string }) {
+export function MyVilaWordmark({
+  className = "text-lg font-semibold tracking-tight",
+}: {
+  className?: string;
+}) {
   return (
     <span className={className}>
       <span className="text-foreground">My</span>

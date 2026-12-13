@@ -71,7 +71,8 @@ export function AdminShell({
 
         <nav className="flex-1 space-y-0.5 overflow-y-auto p-3">
           {NAV.map((n) => {
-            const active = n.end ? path === n.to || path === n.to + "/" : path.startsWith(n.to);
+            const active =
+              "end" in n && n.end ? path === n.to || path === n.to + "/" : path.startsWith(n.to);
             return (
               <Link
                 key={n.to}

@@ -6,7 +6,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import type { ArtisanVerticalId } from "@/lib/artisan-verticals";
 import type { Artisan } from "@/lib/supabase/database.types";
 
-function inferArtisanVertical(category: string, vertical?: string | null): ArtisanVerticalId | null {
+function inferArtisanVertical(
+  category: string,
+  vertical?: string | null,
+): ArtisanVerticalId | null {
   if (vertical === "fix") return null;
   if (vertical === "med" || vertical === "glow" || vertical === "wash") {
     return vertical;
@@ -72,19 +75,12 @@ export function useBookings() {
     queryKey: queryKeys.bookings(memberId ?? ""),
     enabled: Boolean(memberId),
     queryFn: async () => {
-      let result = await supabase
+      const result = await supabase
         .from("artisan_bookings")
         .select("*, artisans(name, category, vertical)")
         .eq("member_id", memberId!)
         .order("created_at", { ascending: false });
 
-      if (result.error) {
-        result = await supabase
-          .from("artisan_bookings")
-          .select("*, artisans(name, category)")
-          .eq("member_id", memberId!)
-          .order("created_at", { ascending: false });
-      }
       if (result.error) throw result.error;
       const data = result.data;
 
@@ -111,11 +107,7 @@ export function useCreateBooking() {
   const { membership } = useAuth();
 
   return useMutation({
-    mutationFn: async (input: {
-      artisanId: string;
-      description: string;
-      scheduledFor: string;
-    }) => {
+    mutationFn: async (input: { artisanId: string; description: string; scheduledFor: string }) => {
       if (!membership) throw new Error("No membership");
       const { error } = await supabase.from("artisan_bookings").insert({
         estate_id: membership.estate_id,

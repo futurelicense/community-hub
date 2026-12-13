@@ -19,11 +19,7 @@ export function absoluteUrl(path = "/"): string {
 }
 
 export function isPrivateRoute(pathname: string): boolean {
-  return (
-    pathname.startsWith("/app") ||
-    pathname.startsWith("/onboarding") ||
-    pathname === "/login"
-  );
+  return pathname.startsWith("/app") || pathname.startsWith("/onboarding") || pathname === "/login";
 }
 
 export type PageSeoInput = {
@@ -51,9 +47,7 @@ export function buildPageHead(input: PageSeoInput) {
     meta: [
       { title },
       { name: "description", content: description },
-      ...(input.keywords?.length
-        ? [{ name: "keywords", content: input.keywords.join(", ") }]
-        : []),
+      ...(input.keywords?.length ? [{ name: "keywords", content: input.keywords.join(", ") }] : []),
       { name: "robots", content: noindex ? "noindex, nofollow" : "index, follow" },
       { name: "author", content: "MyVila" },
       { name: "application-name", content: SITE_NAME },
@@ -107,7 +101,8 @@ export function homePageHead() {
 export function loginPageHead() {
   return buildPageHead({
     title: "Sign in — MyVila App",
-    description: "Sign in to your MyVila estate workspace — residents, managers, guards, and platform admins.",
+    description:
+      "Sign in to your MyVila estate workspace — residents, managers, guards, and platform admins.",
     path: "/login",
     noindex: true,
   });

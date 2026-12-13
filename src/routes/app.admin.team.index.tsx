@@ -39,7 +39,12 @@ function AdminTeam() {
         <h2 className="font-display text-xl">Grant admin</h2>
         <p className="mt-1 text-xs text-muted-foreground">User must already have signed up.</p>
         <div className="mt-4 flex gap-2">
-          <Input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@estate.com" className="flex-1" />
+          <Input
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="admin@estate.com"
+            className="flex-1"
+          />
           <Button onClick={grant} disabled={!email.trim() || setAdmin.isPending}>
             Grant
           </Button>
@@ -67,7 +72,9 @@ function AdminTeam() {
               <tr key={a.user_id} className="border-b border-border/60">
                 <td className="px-4 py-3 font-medium">{a.full_name ?? "—"}</td>
                 <td className="px-4 py-3 text-sm">{a.email ?? "—"}</td>
-                <td className="px-4 py-3 text-xs text-muted-foreground">{new Date(a.created_at).toLocaleDateString()}</td>
+                <td className="px-4 py-3 text-xs text-muted-foreground">
+                  {new Date(a.created_at).toLocaleDateString()}
+                </td>
               </tr>
             ))}
           </tbody>

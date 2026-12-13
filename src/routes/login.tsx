@@ -40,7 +40,9 @@ function LoginPage() {
       // AuthProvider's onAuthStateChange will update the session.
       // Resolve destination from the freshly-returned session directly to avoid
       // a second round-trip and any race with the context re-render.
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       if (session?.user) {
         const [{ data: profile }, { data: member }] = await Promise.all([
           supabase.from("profiles").select("*").eq("id", session.user.id).maybeSingle(),
@@ -74,9 +76,11 @@ function LoginPage() {
         <div className="max-w-md w-full rounded-2xl mv-glass p-6 sm:p-8">
           <h1 className="text-2xl font-bold text-white">Supabase not configured</h1>
           <p className="mt-2 text-sm text-[var(--mv-muted)]">
-            Copy <code className="mv-text-gold">.env.example</code> to <code className="mv-text-gold">.env</code> and set{" "}
-            <code className="mv-text-gold">VITE_SUPABASE_URL</code> and <code className="mv-text-gold">VITE_SUPABASE_ANON_KEY</code>.
-            Then run <code className="mv-text-gold">supabase db push</code>.
+            Copy <code className="mv-text-gold">.env.example</code> to{" "}
+            <code className="mv-text-gold">.env</code> and set{" "}
+            <code className="mv-text-gold">VITE_SUPABASE_URL</code> and{" "}
+            <code className="mv-text-gold">VITE_SUPABASE_ANON_KEY</code>. Then run{" "}
+            <code className="mv-text-gold">supabase db push</code>.
           </p>
           <Link to="/" className="mt-6 inline-block text-sm mv-text-gold hover:underline">
             ← Back home
@@ -102,14 +106,19 @@ function LoginPage() {
               </p>
               <Button
                 className="mt-6 w-full rounded-full mv-bg-gold-gradient font-semibold text-black hover:brightness-110"
-                onClick={() => { setSignupDone(false); setMode("signin"); }}
+                onClick={() => {
+                  setSignupDone(false);
+                  setMode("signin");
+                }}
               >
                 Back to sign in
               </Button>
             </div>
           ) : (
             <>
-              <h1 className="text-2xl font-bold text-white">{mode === "signin" ? "Sign in" : "Create account"}</h1>
+              <h1 className="text-2xl font-bold text-white">
+                {mode === "signin" ? "Sign in" : "Create account"}
+              </h1>
               <p className="mt-1 text-sm text-[var(--mv-muted)]">
                 {mode === "signin"
                   ? "Access your estate workspace on MyVila."
@@ -162,9 +171,14 @@ function LoginPage() {
               <button
                 type="button"
                 className="mt-4 w-full text-center text-sm text-[var(--mv-muted)] transition hover:mv-text-green"
-                onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(null); }}
+                onClick={() => {
+                  setMode(mode === "signin" ? "signup" : "signin");
+                  setError(null);
+                }}
               >
-                {mode === "signin" ? "Need an account? Sign up" : "Already have an account? Sign in"}
+                {mode === "signin"
+                  ? "Need an account? Sign up"
+                  : "Already have an account? Sign in"}
               </button>
             </>
           )}

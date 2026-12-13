@@ -6,7 +6,11 @@ import {
   withClerkUserIdOnPath,
 } from "@/lib/oyadrop-routes";
 
-export { withClerkUserIdOnPath, isOyaDropPublicPath, requiresClerkUserId } from "@/lib/oyadrop-routes";
+export {
+  withClerkUserIdOnPath,
+  isOyaDropPublicPath,
+  requiresClerkUserId,
+} from "@/lib/oyadrop-routes";
 
 export const OYADROP_BASE_URL =
   (import.meta.env.VITE_OYADROP_API_URL as string | undefined)?.replace(/\/$/, "") ||
@@ -14,30 +18,12 @@ export const OYADROP_BASE_URL =
 
 export const OYA_BUY_RATE_PER_KM = 200;
 
-/**
- * Optional fixed OyaDrop guest id for this app deployment.
- * When set, all Oya Buy / Oya Eat user-scoped calls use this id instead of myvila_{supabaseUserId}.
- */
-const FIXED_OYADROP_CLERK_USER_ID = (
-  import.meta.env.VITE_OYADROP_CLERK_USER_ID as string | undefined
-)?.trim();
-
+/** Each authenticated user has a separate upstream identity. */
 export function isFixedOyaDropClerkUserId() {
-  return Boolean(FIXED_OYADROP_CLERK_USER_ID);
+  return false;
 }
-
-if (import.meta.env.DEV) {
-  console.log(
-    "[OyaDrop] clerk id mode:",
-    isFixedOyaDropClerkUserId() ? "fixed (env)" : "per-user (myvila_{supabaseId})",
-  );
-}
-
-/** Resolve OyaDrop clerkUserId for API calls (fixed env id or myvila_{supabaseUserId}). */
 export function getOyaDropClerkUserId(supabaseUserId?: string | null): string | null {
-  if (FIXED_OYADROP_CLERK_USER_ID) return FIXED_OYADROP_CLERK_USER_ID;
-  if (!supabaseUserId) return null;
-  return `myvila_${supabaseUserId}`;
+  return supabaseUserId ? `myvila_${supabaseUserId}` : null;
 }
 
 /** @deprecated Prefer getOyaDropClerkUserId — kept for callers passing myvila uuid only. */
@@ -220,7 +206,9 @@ export async function oyaApi<T = unknown>(path: string, options: OyaApiOptions =
     preview: Array.isArray(parsed)
       ? `array[${parsed.length}]`
       : typeof parsed === "object" && parsed !== null
-        ? `object{${Object.keys(parsed as object).slice(0, 8).join(",")}}`
+        ? `object{${Object.keys(parsed as object)
+            .slice(0, 8)
+            .join(",")}}`
         : parsed,
   });
   return parsed;
@@ -243,7 +231,10 @@ export function parseCoord(value: unknown): number | null {
 }
 
 /** Ray-casting point-in-polygon for geofence delivery zones. */
-export function pointInPolygon(point: { lat: number; lng: number }, polygon: { lat: number; lng: number }[]) {
+export function pointInPolygon(
+  point: { lat: number; lng: number },
+  polygon: { lat: number; lng: number }[],
+) {
   if (polygon.length < 3) return false;
   let inside = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {

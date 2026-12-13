@@ -25,19 +25,9 @@ import { toast } from "sonner";
 import { AppShell, Button } from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useAuth } from "@/contexts/AuthContext";
-import {
-  OYA_BUY_RATE_PER_KM,
-  haversineKm,
-  parseCoord,
-  pointInPolygon,
-} from "@/lib/oyadrop-api";
+import { OYA_BUY_RATE_PER_KM, haversineKm, parseCoord, pointInPolygon } from "@/lib/oyadrop-api";
 import {
   useCreateLaundryOrder,
   useGeofenceActive,
@@ -82,7 +72,7 @@ function PickupAddressField({
   const [locating, setLocating] = useState(false);
   const [geocoding, setGeocoding] = useState(false);
 
-  const useMyLocation = async () => {
+  const handleUseMyLocation = async () => {
     setLocating(true);
     try {
       const pos = await getCurrentPosition();
@@ -127,12 +117,32 @@ function PickupAddressField({
         }}
       />
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" className="text-xs" disabled={disabled || locating} onClick={() => void useMyLocation()}>
-          {locating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LocateFixed className="h-3.5 w-3.5" />}
+        <Button
+          type="button"
+          variant="outline"
+          className="text-xs"
+          disabled={disabled || locating}
+          onClick={() => void handleUseMyLocation()}
+        >
+          {locating ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <LocateFixed className="h-3.5 w-3.5" />
+          )}
           My location
         </Button>
-        <Button type="button" variant="outline" className="text-xs" disabled={disabled || geocoding || !value.trim()} onClick={() => void searchAddress()}>
-          {geocoding ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />}
+        <Button
+          type="button"
+          variant="outline"
+          className="text-xs"
+          disabled={disabled || geocoding || !value.trim()}
+          onClick={() => void searchAddress()}
+        >
+          {geocoding ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Search className="h-3.5 w-3.5" />
+          )}
           Find address
         </Button>
       </div>
@@ -152,7 +162,11 @@ function getScheduledPickupIso(pickupDate: string, pickupTime: string): string |
 function getOrderStatusSteps(status: string | null | undefined, pickupTime: string) {
   const current = status || "ordered";
   const timeLabel =
-    pickupTime === "morning" ? "8:00 AM – 12:00 PM" : pickupTime === "afternoon" ? "12:00 PM – 5:00 PM" : "5:00 PM – 8:00 PM";
+    pickupTime === "morning"
+      ? "8:00 AM – 12:00 PM"
+      : pickupTime === "afternoon"
+        ? "12:00 PM – 5:00 PM"
+        : "5:00 PM – 8:00 PM";
 
   const steps = [
     { label: "Order confirmed", key: "ordered" },
@@ -163,7 +177,19 @@ function getOrderStatusSteps(status: string | null | undefined, pickupTime: stri
     { label: "Delivered", key: "delivered" },
   ];
 
-  const order = ["ordered", "pickup", "accepted", "picked_up", "sorting", "washing", "ironing", "packaging", "delivery", "delivered", "completed"];
+  const order = [
+    "ordered",
+    "pickup",
+    "accepted",
+    "picked_up",
+    "sorting",
+    "washing",
+    "ironing",
+    "packaging",
+    "delivery",
+    "delivered",
+    "completed",
+  ];
   const idx = Math.max(0, order.indexOf(current));
 
   return steps.map((step, i) => {
@@ -172,7 +198,18 @@ function getOrderStatusSteps(status: string | null | undefined, pickupTime: stri
     if (idx >= stepIdx && stepIdx >= 0) state = idx === stepIdx ? "active" : "completed";
     if (["delivered", "completed"].includes(current) && i === steps.length - 1) state = "completed";
     if (current === "cancelled") state = "pending";
-    return { ...step, state, time: i === 1 ? timeLabel : state === "completed" ? "Done" : state === "active" ? "In progress" : "Pending" };
+    return {
+      ...step,
+      state,
+      time:
+        i === 1
+          ? timeLabel
+          : state === "completed"
+            ? "Done"
+            : state === "active"
+              ? "In progress"
+              : "Pending",
+    };
   });
 }
 
@@ -186,7 +223,9 @@ export function OyaWashExperience() {
   const createOrder = useCreateLaundryOrder();
 
   const [selectedProvider, setSelectedProvider] = useState<OyaLaundryProvider | null>(null);
-  const { data: services = [], isLoading: loadingServices } = useLaundryProviderServices(selectedProvider?.id ?? null);
+  const { data: services = [], isLoading: loadingServices } = useLaundryProviderServices(
+    selectedProvider?.id ?? null,
+  );
 
   const [selectedCategory, setSelectedCategory] = useState<LaundryServiceType | null>(null);
   const [cart, setCart] = useState<ServiceItem[]>([]);
@@ -240,15 +279,29 @@ export function OyaWashExperience() {
   }, [laundryCoords, pickupCoords]);
 
   const geofenceState = useMemo(() => {
-    if (!geofences.length) return { enabled: true, basePrice: DEFAULT_BASE_PRICE, reason: null as string | null };
+    if (!geofences.length)
+      return { enabled: true, basePrice: DEFAULT_BASE_PRICE, reason: null as string | null };
     if (!pickupCoords) {
-      return { enabled: false, basePrice: DEFAULT_BASE_PRICE, reason: "Set pickup location to check delivery availability." };
+      return {
+        enabled: false,
+        basePrice: DEFAULT_BASE_PRICE,
+        reason: "Set pickup location to check delivery availability.",
+      };
     }
     const match = geofences.find((g) => pointInPolygon(pickupCoords, g.ranges));
-    if (!match) return { enabled: false, basePrice: DEFAULT_BASE_PRICE, reason: "Pickup is unavailable for this location." };
+    if (!match)
+      return {
+        enabled: false,
+        basePrice: DEFAULT_BASE_PRICE,
+        reason: "Pickup is unavailable for this location.",
+      };
     const base = Number(match.basePrice);
     if (!Number.isFinite(base) || base <= 0) {
-      return { enabled: false, basePrice: DEFAULT_BASE_PRICE, reason: "No delivery base price configured for this area." };
+      return {
+        enabled: false,
+        basePrice: DEFAULT_BASE_PRICE,
+        reason: "No delivery base price configured for this area.",
+      };
     }
     return { enabled: true, basePrice: base, reason: null };
   }, [geofences, pickupCoords]);
@@ -419,7 +472,10 @@ export function OyaWashExperience() {
   return (
     <AppShell title="Oya Wash" subtitle="We pick up, clean & deliver">
       <div className="mb-6 flex items-center gap-3">
-        <Link to="/app/artisans" className="inline-flex h-9 w-9 items-center justify-center rounded-xl hairline hover:bg-muted">
+        <Link
+          to="/app/artisans"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-xl hairline hover:bg-muted"
+        >
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div>
@@ -439,7 +495,9 @@ export function OyaWashExperience() {
 
       <div className="mb-6 rounded-xl border border-sky-500/20 bg-sky-500/5 p-4">
         <label className="mb-2 block text-sm font-semibold">Your pickup location (optional)</label>
-        <p className="mb-2 text-xs text-muted-foreground">Set this to sort shops by distance and calculate delivery fee early.</p>
+        <p className="mb-2 text-xs text-muted-foreground">
+          Set this to sort shops by distance and calculate delivery fee early.
+        </p>
         <PickupAddressField
           value={pickupAddress}
           onChange={(address, coords) => {
@@ -451,7 +509,9 @@ export function OyaWashExperience() {
 
       <div className="space-y-3 pb-24">
         {loadingProviders ? (
-          Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-2xl" />)
+          Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-24 w-full rounded-2xl" />
+          ))
         ) : providersWithDistance.length === 0 ? (
           <p className="py-12 text-center text-muted-foreground">No laundry shops available</p>
         ) : (
@@ -487,7 +547,9 @@ export function OyaWashExperience() {
                   {provider.city && <span>• {provider.city}</span>}
                 </div>
                 {provider.description && (
-                  <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">{provider.description}</p>
+                  <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">
+                    {provider.description}
+                  </p>
                 )}
               </div>
             </button>
@@ -496,7 +558,16 @@ export function OyaWashExperience() {
       </div>
 
       {/* Services */}
-      <Sheet open={servicesOpen && !checkoutOpen && !reviewOpen && !successOpen} onOpenChange={(open) => { if (!open) { setServicesOpen(false); setSelectedProvider(null); setCart([]); } }}>
+      <Sheet
+        open={servicesOpen && !checkoutOpen && !reviewOpen && !successOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setServicesOpen(false);
+            setSelectedProvider(null);
+            setCart([]);
+          }
+        }}
+      >
         <SheetContent side="bottom" className="max-h-[90vh] rounded-t-3xl">
           {selectedProvider && (
             <>
@@ -509,7 +580,9 @@ export function OyaWashExperience() {
                 {loadingServices ? (
                   <Skeleton className="h-32 w-full" />
                 ) : services.length === 0 ? (
-                  <p className="py-8 text-center text-muted-foreground">No services configured yet</p>
+                  <p className="py-8 text-center text-muted-foreground">
+                    No services configured yet
+                  </p>
                 ) : (
                   <>
                     <div className="mb-4 flex flex-wrap gap-2">
@@ -517,10 +590,15 @@ export function OyaWashExperience() {
                         <button
                           key={cat}
                           type="button"
-                          onClick={() => { setSelectedCategory(cat); setCart([]); }}
+                          onClick={() => {
+                            setSelectedCategory(cat);
+                            setCart([]);
+                          }}
                           className={
                             "rounded-xl px-3 py-2 text-xs font-semibold hairline " +
-                            (selectedCategory === cat ? "border-sky-500/50 bg-sky-500/10 text-sky-600" : "bg-card")
+                            (selectedCategory === cat
+                              ? "border-sky-500/50 bg-sky-500/10 text-sky-600"
+                              : "bg-card")
                           }
                         >
                           {getServiceTypeLabel(cat)}
@@ -538,7 +616,9 @@ export function OyaWashExperience() {
                             onClick={() => addService(service)}
                             className={
                               "rounded-2xl p-3 text-left hairline transition-colors " +
-                              (inCart ? "border-sky-500/50 bg-sky-500/10" : "bg-card hover:bg-muted/40")
+                              (inCart
+                                ? "border-sky-500/50 bg-sky-500/10"
+                                : "bg-card hover:bg-muted/40")
                             }
                           >
                             {service.badge && badgeLabels[service.badge] && (
@@ -548,17 +628,34 @@ export function OyaWashExperience() {
                             )}
                             <p className="text-sm font-semibold">{service.name}</p>
                             {service.description && (
-                              <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{service.description}</p>
+                              <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+                                {service.description}
+                              </p>
                             )}
-                            <p className="mt-2 font-bold text-primary">{formatNaira(service.price)}</p>
-                            {service.unit && <p className="text-[10px] text-muted-foreground">{service.unit}</p>}
+                            <p className="mt-2 font-bold text-primary">
+                              {formatNaira(service.price)}
+                            </p>
+                            {service.unit && (
+                              <p className="text-[10px] text-muted-foreground">{service.unit}</p>
+                            )}
                             {inCart && (
-                              <div className="mt-2 flex items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
-                                <button type="button" className="rounded-lg p-1 hairline" onClick={() => updateQty(service.id, -1)}>
+                              <div
+                                className="mt-2 flex items-center justify-end gap-2"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <button
+                                  type="button"
+                                  className="rounded-lg p-1 hairline"
+                                  onClick={() => updateQty(service.id, -1)}
+                                >
                                   <Minus className="h-3 w-3" />
                                 </button>
                                 <span className="text-sm font-bold">{inCart.quantity}</span>
-                                <button type="button" className="rounded-lg p-1 hairline" onClick={() => updateQty(service.id, 1)}>
+                                <button
+                                  type="button"
+                                  className="rounded-lg p-1 hairline"
+                                  onClick={() => updateQty(service.id, 1)}
+                                >
                                   <Plus className="h-3 w-3" />
                                 </button>
                               </div>
@@ -570,10 +667,14 @@ export function OyaWashExperience() {
 
                     {cart.length > 0 && (
                       <div className="mt-4 rounded-xl border border-sky-500/20 bg-sky-500/5 p-4">
-                        <p className="mb-2 text-sm font-semibold text-sky-600">Cart ({cart.length})</p>
+                        <p className="mb-2 text-sm font-semibold text-sky-600">
+                          Cart ({cart.length})
+                        </p>
                         {cart.map((item) => (
                           <div key={item.id} className="flex justify-between text-sm">
-                            <span>{item.name} ×{item.quantity}</span>
+                            <span>
+                              {item.name} ×{item.quantity}
+                            </span>
                             <span>{formatNaira(item.price * item.quantity)}</span>
                           </div>
                         ))}
@@ -588,7 +689,13 @@ export function OyaWashExperience() {
               </div>
 
               {cart.length > 0 && (
-                <Button className="mt-4 w-full" onClick={() => { setServicesOpen(false); setCheckoutOpen(true); }}>
+                <Button
+                  className="mt-4 w-full"
+                  onClick={() => {
+                    setServicesOpen(false);
+                    setCheckoutOpen(true);
+                  }}
+                >
                   Continue to checkout
                 </Button>
               )}
@@ -648,7 +755,15 @@ export function OyaWashExperience() {
               <p className="mb-2 text-sm font-semibold">Pickup date</p>
               <div className="grid grid-cols-3 gap-2">
                 {["today", "tomorrow", "later"].map((d) => (
-                  <button key={d} type="button" onClick={() => setPickupDate(d)} className={"rounded-xl p-3 text-sm font-semibold capitalize hairline " + (pickupDate === d ? "border-sky-500/50 bg-sky-500/10" : "bg-card")}>
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => setPickupDate(d)}
+                    className={
+                      "rounded-xl p-3 text-sm font-semibold capitalize hairline " +
+                      (pickupDate === d ? "border-sky-500/50 bg-sky-500/10" : "bg-card")
+                    }
+                  >
                     <Calendar className="mx-auto mb-1 h-4 w-4" />
                     {d}
                   </button>
@@ -664,7 +779,15 @@ export function OyaWashExperience() {
                   { v: "afternoon", l: "Afternoon" },
                   { v: "evening", l: "Evening" },
                 ].map((t) => (
-                  <button key={t.v} type="button" onClick={() => setPickupTime(t.v)} className={"rounded-xl p-3 text-sm font-semibold hairline " + (pickupTime === t.v ? "border-sky-500/50 bg-sky-500/10" : "bg-card")}>
+                  <button
+                    key={t.v}
+                    type="button"
+                    onClick={() => setPickupTime(t.v)}
+                    className={
+                      "rounded-xl p-3 text-sm font-semibold hairline " +
+                      (pickupTime === t.v ? "border-sky-500/50 bg-sky-500/10" : "bg-card")
+                    }
+                  >
                     <Clock className="mx-auto mb-1 h-4 w-4" />
                     {t.l}
                   </button>
@@ -673,7 +796,9 @@ export function OyaWashExperience() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-semibold">Special instructions (optional)</label>
+              <label className="mb-2 block text-sm font-semibold">
+                Special instructions (optional)
+              </label>
               <textarea
                 value={specialInstructions}
                 onChange={(e) => setSpecialInstructions(e.target.value)}
@@ -687,19 +812,42 @@ export function OyaWashExperience() {
               <p className="mb-2 text-sm font-semibold">Payment method</p>
               <div className="space-y-2">
                 {cashOnDeliveryEnabled && (
-                  <button type="button" onClick={() => setPaymentMethod("cash")} className={"flex w-full items-center gap-3 rounded-xl p-4 hairline " + (paymentMethod === "cash" ? "border-amber-500/50 bg-amber-500/10" : "bg-card")}>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod("cash")}
+                    className={
+                      "flex w-full items-center gap-3 rounded-xl p-4 hairline " +
+                      (paymentMethod === "cash" ? "border-amber-500/50 bg-amber-500/10" : "bg-card")
+                    }
+                  >
                     <Banknote className="h-5 w-5 text-amber-500" />
                     <span className="font-semibold">Cash on pickup</span>
                   </button>
                 )}
-                <button type="button" onClick={() => setPaymentMethod("wallet")} className={"flex w-full items-center gap-3 rounded-xl p-4 hairline " + (paymentMethod === "wallet" ? "border-primary/50 bg-primary/10" : "bg-card")}>
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("wallet")}
+                  className={
+                    "flex w-full items-center gap-3 rounded-xl p-4 hairline " +
+                    (paymentMethod === "wallet" ? "border-primary/50 bg-primary/10" : "bg-card")
+                  }
+                >
                   <Wallet className="h-5 w-5 text-primary" />
                   <div className="flex-1 text-left">
                     <p className="font-semibold">OyaDrop wallet</p>
-                    <p className="text-xs text-muted-foreground">Balance: {formatNaira(walletBalance)}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Balance: {formatNaira(walletBalance)}
+                    </p>
                   </div>
                 </button>
-                <button type="button" onClick={() => setPaymentMethod("paystack")} className={"flex w-full items-center gap-3 rounded-xl p-4 hairline " + (paymentMethod === "paystack" ? "border-blue-500/50 bg-blue-500/10" : "bg-card")}>
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("paystack")}
+                  className={
+                    "flex w-full items-center gap-3 rounded-xl p-4 hairline " +
+                    (paymentMethod === "paystack" ? "border-blue-500/50 bg-blue-500/10" : "bg-card")
+                  }
+                >
                   <CreditCard className="h-5 w-5 text-blue-500" />
                   <span className="font-semibold">Paystack</span>
                 </button>
@@ -707,10 +855,17 @@ export function OyaWashExperience() {
             </div>
 
             <div className="rounded-xl border border-sky-500/20 bg-sky-500/5 p-4 text-sm">
-              <div className="flex justify-between"><span>Services ({totalItems})</span><span>{formatNaira(itemsSubtotal)}</span></div>
-              <div className="flex justify-between"><span>Pickup & delivery</span><span>{formatNaira(deliveryFee)}</span></div>
+              <div className="flex justify-between">
+                <span>Services ({totalItems})</span>
+                <span>{formatNaira(itemsSubtotal)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Pickup & delivery</span>
+                <span>{formatNaira(deliveryFee)}</span>
+              </div>
               <div className="mt-2 flex justify-between border-t border-sky-500/20 pt-2 font-bold">
-                <span>Total</span><span className="text-primary">{formatNaira(finalTotal)}</span>
+                <span>Total</span>
+                <span className="text-primary">{formatNaira(finalTotal)}</span>
               </div>
             </div>
 
@@ -720,8 +875,15 @@ export function OyaWashExperience() {
 
             <Button
               className="w-full"
-              disabled={!pickupAddress.trim() || !geofenceState.enabled || (paymentMethod === "wallet" && walletBalance < finalTotal)}
-              onClick={() => { setCheckoutOpen(false); setReviewOpen(true); }}
+              disabled={
+                !pickupAddress.trim() ||
+                !geofenceState.enabled ||
+                (paymentMethod === "wallet" && walletBalance < finalTotal)
+              }
+              onClick={() => {
+                setCheckoutOpen(false);
+                setReviewOpen(true);
+              }}
             >
               Review order
             </Button>
@@ -732,49 +894,82 @@ export function OyaWashExperience() {
       {/* Review */}
       <Sheet open={reviewOpen} onOpenChange={setReviewOpen}>
         <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto rounded-t-3xl">
-          <SheetHeader><SheetTitle>Review your order</SheetTitle></SheetHeader>
+          <SheetHeader>
+            <SheetTitle>Review your order</SheetTitle>
+          </SheetHeader>
           <div className="mt-4 space-y-4">
             {cart.map((item) => (
               <div key={item.id} className="flex justify-between text-sm">
-                <span>{item.name} ×{item.quantity}</span>
+                <span>
+                  {item.name} ×{item.quantity}
+                </span>
                 <span>{formatNaira(item.price * item.quantity)}</span>
               </div>
             ))}
             <div className="rounded-xl bg-muted/40 p-3 text-sm">
               <p className="font-semibold">Pickup</p>
               <p className="text-muted-foreground">{pickupAddress}</p>
-              <p className="mt-1 capitalize text-muted-foreground">{pickupDate} · {pickupTime}</p>
+              <p className="mt-1 capitalize text-muted-foreground">
+                {pickupDate} · {pickupTime}
+              </p>
             </div>
             <div className="flex justify-between text-lg font-bold">
               <span>Total</span>
               <span className="text-primary">{formatNaira(finalTotal)}</span>
             </div>
             <Button className="w-full" disabled={placing} onClick={() => void handlePlaceOrder()}>
-              {placing ? <><Loader2 className="h-4 w-4 animate-spin" /> Placing order…</> : "Place order"}
+              {placing ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" /> Placing order…
+                </>
+              ) : (
+                "Place order"
+              )}
             </Button>
           </div>
         </SheetContent>
       </Sheet>
 
       {/* Success */}
-      <Sheet open={successOpen} onOpenChange={(open) => { if (!open) { setSuccessOpen(false); resetFlow(); } }}>
+      <Sheet
+        open={successOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSuccessOpen(false);
+            resetFlow();
+          }
+        }}
+      >
         <SheetContent side="bottom" className="max-h-[90vh] overflow-y-auto rounded-t-3xl">
           <div className="py-4 text-center">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-sky-500">
               <CheckCircle className="h-10 w-10 text-white" />
             </div>
             <h2 className="font-display text-2xl">Order confirmed!</h2>
-            {placedOrder && <p className="mt-1 text-sm text-muted-foreground">{placedOrder.orderId}</p>}
+            {placedOrder && (
+              <p className="mt-1 text-sm text-muted-foreground">{placedOrder.orderId}</p>
+            )}
           </div>
 
           {placedOrder && (
             <>
               <div className="rounded-xl border border-sky-500/20 bg-sky-500/5 p-4 text-sm">
                 {placedOrder.orderOtp && (
-                  <div className="flex justify-between"><span className="text-muted-foreground">OTP</span><span className="font-bold">{placedOrder.orderOtp}</span></div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">OTP</span>
+                    <span className="font-bold">{placedOrder.orderOtp}</span>
+                  </div>
                 )}
-                <div className="flex justify-between"><span className="text-muted-foreground">Total</span><span className="font-bold text-primary">{formatNaira(placedOrder.totalAmount)}</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Payment</span><span className="capitalize">{paymentMethod}</span></div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Total</span>
+                  <span className="font-bold text-primary">
+                    {formatNaira(placedOrder.totalAmount)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Payment</span>
+                  <span className="capitalize">{paymentMethod}</span>
+                </div>
               </div>
 
               <div className="mt-4 rounded-xl hairline p-4">
@@ -782,8 +977,21 @@ export function OyaWashExperience() {
                 <ul className="space-y-3">
                   {getOrderStatusSteps(placedOrder.status, pickupTime).map((step) => (
                     <li key={step.label} className="flex items-start gap-3">
-                      <div className={"mt-0.5 flex h-7 w-7 items-center justify-center rounded-full " + (step.state === "completed" ? "bg-green-500 text-white" : step.state === "active" ? "bg-sky-500 text-white" : "bg-muted")}>
-                        {step.state === "completed" ? <Check className="h-4 w-4" /> : <div className="h-2 w-2 rounded-full bg-white/80" />}
+                      <div
+                        className={
+                          "mt-0.5 flex h-7 w-7 items-center justify-center rounded-full " +
+                          (step.state === "completed"
+                            ? "bg-green-500 text-white"
+                            : step.state === "active"
+                              ? "bg-sky-500 text-white"
+                              : "bg-muted")
+                        }
+                      >
+                        {step.state === "completed" ? (
+                          <Check className="h-4 w-4" />
+                        ) : (
+                          <div className="h-2 w-2 rounded-full bg-white/80" />
+                        )}
                       </div>
                       <div>
                         <p className="text-sm font-medium">{step.label}</p>
@@ -795,23 +1003,39 @@ export function OyaWashExperience() {
               </div>
 
               <div className="mt-4 flex gap-2">
-                <Button variant="outline" className="flex-1" onClick={async () => {
-                  const text = `Oya Wash order\nID: ${placedOrder.orderId}\nOTP: ${placedOrder.orderOtp ?? "—"}\nTotal: ${formatNaira(placedOrder.totalAmount)}`;
-                  if (navigator.share) { try { await navigator.share({ title: "Laundry receipt", text }); } catch { /* cancelled */ } }
-                  else { await navigator.clipboard.writeText(text); toast.success("Copied"); }
-                }}>
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={async () => {
+                    const text = `Oya Wash order\nID: ${placedOrder.orderId}\nOTP: ${placedOrder.orderOtp ?? "—"}\nTotal: ${formatNaira(placedOrder.totalAmount)}`;
+                    if (navigator.share) {
+                      try {
+                        await navigator.share({ title: "Laundry receipt", text });
+                      } catch {
+                        /* cancelled */
+                      }
+                    } else {
+                      await navigator.clipboard.writeText(text);
+                      toast.success("Copied");
+                    }
+                  }}
+                >
                   <Share2 className="h-4 w-4" /> Share
                 </Button>
-                <Button variant="outline" className="flex-1" onClick={() => {
-                  const html = `<html><body><h1>Oya Wash Receipt</h1><p>Order: ${placedOrder.orderId}</p><p>Total: ${formatNaira(placedOrder.totalAmount)}</p></body></html>`;
-                  const blob = new Blob([html], { type: "text/html" });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement("a");
-                  a.href = url;
-                  a.download = `laundry-${placedOrder.orderId}.html`;
-                  a.click();
-                  URL.revokeObjectURL(url);
-                }}>
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => {
+                    const html = `<html><body><h1>Oya Wash Receipt</h1><p>Order: ${placedOrder.orderId}</p><p>Total: ${formatNaira(placedOrder.totalAmount)}</p></body></html>`;
+                    const blob = new Blob([html], { type: "text/html" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `laundry-${placedOrder.orderId}.html`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                >
                   <Download className="h-4 w-4" /> Download
                 </Button>
               </div>
@@ -819,7 +1043,9 @@ export function OyaWashExperience() {
           )}
 
           <Link to="/app/artisans" className="mt-4 block">
-            <Button className="w-full"><Package className="h-4 w-4" /> Back to home services</Button>
+            <Button className="w-full">
+              <Package className="h-4 w-4" /> Back to home services
+            </Button>
           </Link>
         </SheetContent>
       </Sheet>

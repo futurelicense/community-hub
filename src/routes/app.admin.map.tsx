@@ -61,7 +61,8 @@ function AdminGodEyeMap() {
       <AdminCard className="mb-4">
         <h2 className="text-sm font-medium">Pin estate on map</h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          Set centre coordinates and geofence radius. Residents outside the circle appear in the pipeline with distance.
+          Set centre coordinates and geofence radius. Residents outside the circle appear in the
+          pipeline with distance.
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 md:grid-cols-4">
           <div>
@@ -94,10 +95,19 @@ function AdminGodEyeMap() {
           </div>
           <div>
             <Label>Radius (m)</Label>
-            <Input value={radiusM} onChange={(e) => setRadiusM(e.target.value)} type="number" className="mt-1" />
+            <Input
+              value={radiusM}
+              onChange={(e) => setRadiusM(e.target.value)}
+              type="number"
+              className="mt-1"
+            />
           </div>
         </div>
-        <Button className="mt-4" onClick={geocodeEstate} disabled={updateGeofence.isPending || !geocodeEstateId}>
+        <Button
+          className="mt-4"
+          onClick={geocodeEstate}
+          disabled={updateGeofence.isPending || !geocodeEstateId}
+        >
           <MapPin className="h-4 w-4" /> Save estate pin
         </Button>
       </AdminCard>
@@ -111,7 +121,9 @@ function AdminGodEyeMap() {
             onClick={() => setActiveMinutes(m)}
             className={
               "rounded-full px-3 py-1 transition " +
-              (activeMinutes === m ? "bg-gold-gradient text-primary-foreground" : "hairline text-muted-foreground")
+              (activeMinutes === m
+                ? "bg-gold-gradient text-primary-foreground"
+                : "hairline text-muted-foreground")
             }
           >
             {m} min

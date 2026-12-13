@@ -29,8 +29,8 @@ export function EstateGeoMap({
   const layersRef = useRef<import("leaflet").LayerGroup | null>(null);
   const [mapReady, setMapReady] = useState(false);
 
-  const estates = data?.estates ?? [];
-  const allResidents = data?.residents ?? [];
+  const estates = useMemo(() => data?.estates ?? [], [data?.estates]);
+  const allResidents = useMemo(() => data?.residents ?? [], [data?.residents]);
 
   const residents = useMemo(() => {
     let list = allResidents;
@@ -47,8 +47,12 @@ export function EstateGeoMap({
     [allResidents],
   );
 
-  const estatesWithCoords = estates.filter((e) => e.center_latitude != null && e.center_longitude != null);
-  const estatesMissingCoords = estates.filter((e) => e.center_latitude == null || e.center_longitude == null);
+  const estatesWithCoords = estates.filter(
+    (e) => e.center_latitude != null && e.center_longitude != null,
+  );
+  const estatesMissingCoords = estates.filter(
+    (e) => e.center_latitude == null || e.center_longitude == null,
+  );
 
   useEffect(() => {
     if (typeof window === "undefined" || !mapRef.current || leafletRef.current) return;
@@ -157,7 +161,10 @@ export function EstateGeoMap({
       }
 
       if (bounds.length > 0) {
-        map.fitBounds(bounds as import("leaflet").LatLngBoundsExpression, { padding: [40, 40], maxZoom: 16 });
+        map.fitBounds(bounds as import("leaflet").LatLngBoundsExpression, {
+          padding: [40, 40],
+          maxZoom: 16,
+        });
       }
     });
   }, [mapReady, estatesWithCoords, residents, estates, selectedEstateId, onSelectEstate]);
@@ -203,8 +210,8 @@ export function EstateGeoMap({
 
         {estatesMissingCoords.length > 0 && (
           <div className="rounded-xl border border-gold/30 bg-gold/5 p-3 text-xs text-muted-foreground">
-            <strong className="text-foreground">{estatesMissingCoords.length} estate(s)</strong> need map coordinates
-            before geofence lines appear.
+            <strong className="text-foreground">{estatesMissingCoords.length} estate(s)</strong>{" "}
+            need map coordinates before geofence lines appear.
           </div>
         )}
 
@@ -219,9 +226,7 @@ export function EstateGeoMap({
                 No active residents outside estate boundaries.
               </li>
             ) : (
-              outsidePipeline.map((r) => (
-                <ResidentPipelineRow key={r.member_id} resident={r} />
-              ))
+              outsidePipeline.map((r) => <ResidentPipelineRow key={r.member_id} resident={r} />)
             )}
           </ul>
         </div>
@@ -260,7 +265,9 @@ function ResidentPipelineRow({ resident }: { resident: GeomapResidentRow }) {
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <Badge tone="danger">{formatDistanceMeters(resident.distance_m)} off-site</Badge>
-            <span className="text-[10px] text-muted-foreground">{timeAgo(resident.recorded_at)}</span>
+            <span className="text-[10px] text-muted-foreground">
+              {timeAgo(resident.recorded_at)}
+            </span>
           </div>
         </div>
       </div>
@@ -297,7 +304,9 @@ function EstateListRow({
             {estate.city ?? "—"} · {estate.active_resident_count}/{estate.resident_count} live
           </div>
         </div>
-        <Badge tone={hasCoords ? "success" : "muted"}>{hasCoords ? `${estate.geofence_radius_m}m` : "No pin"}</Badge>
+        <Badge tone={hasCoords ? "success" : "muted"}>
+          {hasCoords ? `${estate.geofence_radius_m}m` : "No pin"}
+        </Badge>
       </button>
     </li>
   );

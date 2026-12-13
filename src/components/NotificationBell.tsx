@@ -1,7 +1,11 @@
 import { Link, useRouter } from "@tanstack/react-router";
 import { Bell } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useMarkNotificationsRead, useNotifications, useUnreadNotificationCount } from "@/hooks/useNotifications";
+import {
+  useMarkNotificationsRead,
+  useNotifications,
+  useUnreadNotificationCount,
+} from "@/hooks/useNotifications";
 import { timeAgo } from "@/lib/format";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -26,7 +30,7 @@ export function NotificationBell({ compact }: { compact?: boolean }) {
 
   const openPanel = () => {
     setOpen((o) => !o);
-    if (!open && count > 0) void markRead.mutateAsync();
+    if (!open && count > 0) void markRead.mutateAsync(undefined);
   };
 
   const go = (link: string | null) => {
@@ -61,7 +65,9 @@ export function NotificationBell({ compact }: { compact?: boolean }) {
           </div>
           <div className="max-h-80 overflow-y-auto">
             {notifications.length === 0 ? (
-              <p className="px-4 py-8 text-center text-sm text-muted-foreground">No notifications yet.</p>
+              <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+                No notifications yet.
+              </p>
             ) : (
               notifications.map((n) => (
                 <button
@@ -75,13 +81,19 @@ export function NotificationBell({ compact }: { compact?: boolean }) {
                 >
                   <div className="text-sm font-medium">{n.title}</div>
                   <div className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{n.body}</div>
-                  <div className="mt-1 text-[10px] text-muted-foreground/70">{timeAgo(n.created_at)}</div>
+                  <div className="mt-1 text-[10px] text-muted-foreground/70">
+                    {timeAgo(n.created_at)}
+                  </div>
                 </button>
               ))
             )}
           </div>
           <div className="border-t border-border px-4 py-2">
-            <Link to="/app/governance" className="text-xs text-gold hover:underline" onClick={() => setOpen(false)}>
+            <Link
+              to="/app/governance"
+              className="text-xs text-gold hover:underline"
+              onClick={() => setOpen(false)}
+            >
               View governance
             </Link>
           </div>

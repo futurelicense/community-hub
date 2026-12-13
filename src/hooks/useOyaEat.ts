@@ -98,15 +98,22 @@ export const oyaEatKeys = {
   waitlist: (userId: string) => ["oya-eat", "waitlist", userId] as const,
 };
 
-export { useOyaDropUserId, useSyncOyaDropUser, provisionOyaDropGuestUser, getOyaDropClerkUserId, isFixedOyaDropClerkUserId };
+export {
+  useOyaDropUserId,
+  useSyncOyaDropUser,
+  provisionOyaDropGuestUser,
+  getOyaDropClerkUserId,
+  isFixedOyaDropClerkUserId,
+};
 
 function normalizeOyaList<T>(
-  data: T[] | { shops?: T[]; products?: T[]; data?: T[] } | null | undefined,
+  data: T[] | { shops?: T[]; products?: T[]; categories?: T[]; data?: T[] } | null | undefined,
 ): T[] {
   if (Array.isArray(data)) return data;
   if (data && typeof data === "object") {
     if ("shops" in data && Array.isArray(data.shops)) return data.shops;
     if ("products" in data && Array.isArray(data.products)) return data.products;
+    if ("categories" in data && Array.isArray(data.categories)) return data.categories;
     if ("data" in data && Array.isArray(data.data)) return data.data;
   }
   return [];
@@ -182,7 +189,10 @@ export function useOyaShopProducts(shopId: number | null) {
     queryFn: async () => {
       const path = `/api/external/oya-eat/shop-products?shopId=${shopId}`;
       console.log("[Oya Eat] fetching products…", { path, userId, shopId });
-      const data = await oyaUserApi<OyaShopProduct[] | { products?: OyaShopProduct[] }>(path, userId!);
+      const data = await oyaUserApi<OyaShopProduct[] | { products?: OyaShopProduct[] }>(
+        path,
+        userId!,
+      );
       const products = normalizeShopProducts(data);
       console.log("[Oya Eat] products loaded", products.length, "shopId", shopId);
       return products;
@@ -261,7 +271,10 @@ function invalidateEatCart(qc: ReturnType<typeof useQueryClient>, userId: string
   if (userId) qc.invalidateQueries({ queryKey: oyaEatKeys.cart(userId) });
 }
 
-async function ensureGuest(user: { id: string; email?: string | null }, profile: { full_name?: string | null; phone?: string | null } | null) {
+async function ensureGuest(
+  user: { id: string; email?: string | null },
+  profile: { full_name?: string | null; phone?: string | null } | null,
+) {
   if (isFixedOyaDropClerkUserId()) return;
   if (!user.email) throw new Error("Sign in required");
   await provisionOyaDropGuestUser({

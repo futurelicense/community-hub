@@ -92,7 +92,12 @@ export function useDiscussionMessages(channelId: string) {
       .channel(`discussion-${channelId}`)
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "discussion_messages", filter: `channel_id=eq.${channelId}` },
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "discussion_messages",
+          filter: `channel_id=eq.${channelId}`,
+        },
         () => {
           void qc.invalidateQueries({ queryKey: queryKeys.discussionMessages(channelId) });
         },

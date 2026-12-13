@@ -20,7 +20,8 @@ async function transcribeAudio(audioBytes: Uint8Array, hfKey: string): Promise<s
           Authorization: `Bearer ${hfKey}`,
           "Content-Type": "application/octet-stream",
         },
-        body: audioBytes,
+        body: new Uint8Array(audioBytes),
+        signal: AbortSignal.timeout(120_000),
       });
 
       if (!hfRes.ok) {
@@ -41,6 +42,7 @@ async function transcribeAudio(audioBytes: Uint8Array, hfKey: string): Promise<s
 export async function runTranscriptionJob(input: {
   meetingId: string;
   storagePath: string;
+  jobId: string;
 }) {
   const hfKey = getHuggingFaceKey();
   if (!hfKey) {
@@ -63,21 +65,26 @@ export async function runTranscriptionJob(input: {
 
   const transcript = await transcribeAudio(audioBytes, hfKey);
 
-  const { error: updateErr } = await admin
-    .from("estate_meetings")
-    .update({
-      transcript_text: transcript,
-      transcript_status: transcript ? "draft" : "none",
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", input.meetingId);
+  const { error: updateErr } = await admin.rpc("finish_meeting_transcription", {
+    p_meeting_id: input.meetingId,
+    p_job_id: input.jobId,
+    p_storage_path: input.storagePath,
+    p_transcript: transcript,
+  });
   if (updateErr) throw updateErr;
 }
 
-export async function markTranscriptionFailed(meetingId: string) {
+export async function markTranscriptionFailed(input: {
+  meetingId: string;
+  storagePath: string;
+  jobId: string;
+}) {
   const admin = createSupabaseAdminClient();
-  await admin
-    .from("estate_meetings")
-    .update({ transcript_status: "none", updated_at: new Date().toISOString() })
-    .eq("id", meetingId);
+  const { error } = await admin.rpc("finish_meeting_transcription", {
+    p_meeting_id: input.meetingId,
+    p_job_id: input.jobId,
+    p_storage_path: input.storagePath,
+    p_transcript: null,
+  });
+  if (error) throw error;
 }

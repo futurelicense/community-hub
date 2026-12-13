@@ -1,3 +1,4 @@
+import { mapMembership } from "@/lib/supabase/mappers";
 import {
   createContext,
   useCallback,
@@ -47,11 +48,16 @@ async function fetchMembership(userId: string): Promise<Membership | null> {
 
   if (error) throw error;
   if (!data) return null;
-  return data as unknown as Membership;
+  const member = mapMembership(data);
+  return member.estates ? { ...member, estates: member.estates } : null;
 }
 
 async function fetchProfile(userId: string): Promise<Profile | null> {
-  const { data, error } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("id", userId)
+    .maybeSingle();
   if (error) throw error;
   return data;
 }
@@ -95,7 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isLoading: membershipLoading,
     refetch: refetchMembership,
   } = useQuery({
-    queryKey: queryKeys.membership,
+    queryKey: [...queryKeys.membership, userId],
     queryFn: () => fetchMembership(userId!),
     enabled: Boolean(userId),
   });
@@ -125,7 +131,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refetchMembership]);
 
   const isPlatformAdmin = Boolean(profile?.is_platform_admin);
-  const persona: AppPersona | null = isPlatformAdmin ? "platform_admin" : (membership?.role ?? null);
+  const persona: AppPersona | null = isPlatformAdmin
+    ? "platform_admin"
+    : (membership?.role ?? null);
 
   const value = useMemo<AuthContextValue>(
     () => ({

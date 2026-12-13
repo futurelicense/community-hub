@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { Link, useRouterState, useNavigate, useCanGoBack, useRouter } from "@tanstack/react-router";
 import {
   LayoutDashboard,
@@ -429,10 +430,23 @@ export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
   );
 }
 
-export function Label({ children, hint }: { children: React.ReactNode; hint?: string }) {
+export function Label({
+  children,
+  hint,
+  className,
+}: {
+  children: React.ReactNode;
+  hint?: string;
+  className?: string;
+}) {
   return (
     <div className="mb-1.5 flex items-baseline justify-between">
-      <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+      <label
+        className={cn(
+          "text-xs font-medium uppercase tracking-wider text-muted-foreground",
+          className,
+        )}
+      >
         {children}
       </label>
       {hint && <span className="text-xs text-muted-foreground/60">{hint}</span>}

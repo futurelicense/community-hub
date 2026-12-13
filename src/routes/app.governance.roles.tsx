@@ -29,7 +29,10 @@ function GovernanceRolesPage() {
   }, [canManage, permLoading, navigate]);
 
   if (permLoading || !canManage) return null;
+  return <GovernanceRolesContent />;
+}
 
+function GovernanceRolesContent() {
   const { data: roles = [], isLoading } = useGovernanceRoles();
   const { data: assignments = [] } = useGovernanceAssignments();
   const { data: members = [] } = useGovernanceMemberOptions();
@@ -61,9 +64,14 @@ function GovernanceRolesPage() {
           <Gavel className="mx-auto h-10 w-10 text-gold" />
           <h2 className="mt-4 font-display text-2xl">No roles yet</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Seed default roles (Chairman, Secretary, Treasurer, Security Lead, Block Head) to get started.
+            Seed default roles (Chairman, Secretary, Treasurer, Security Lead, Block Head) to get
+            started.
           </p>
-          <Button className="mt-4" onClick={() => seedRoles.mutate()} disabled={seedRoles.isPending}>
+          <Button
+            className="mt-4"
+            onClick={() => seedRoles.mutate()}
+            disabled={seedRoles.isPending}
+          >
             Seed default roles
           </Button>
         </Card>
@@ -80,7 +88,9 @@ function GovernanceRolesPage() {
                     <h3 className="font-display text-xl">{role.title}</h3>
                     <Badge tone="muted">{SCOPE_LABELS[role.scope]}</Badge>
                   </div>
-                  {role.description && <p className="mt-1 text-sm text-muted-foreground">{role.description}</p>}
+                  {role.description && (
+                    <p className="mt-1 text-sm text-muted-foreground">{role.description}</p>
+                  )}
                   {role.block_label && (
                     <p className="mt-1 text-xs text-muted-foreground">Block: {role.block_label}</p>
                   )}
@@ -103,7 +113,11 @@ function GovernanceRolesPage() {
                         {a.member?.full_name ?? "Member"}
                         {a.member?.unit_label ? ` · Unit ${a.member.unit_label}` : ""}
                       </span>
-                      <Button variant="ghost" className="!px-2 !py-1 text-xs" onClick={() => unassign.mutate(a.id)}>
+                      <Button
+                        variant="ghost"
+                        className="!px-2 !py-1 text-xs"
+                        onClick={() => unassign.mutate(a.id)}
+                      >
                         Remove
                       </Button>
                     </div>

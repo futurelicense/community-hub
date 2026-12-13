@@ -82,9 +82,15 @@ function ResidentMore() {
       <Link to="/app/settings">
         <MobileCard className="active:scale-[0.99]">
           <div className="flex items-center gap-4">
-            <ProfileAvatar name={profile?.full_name ?? "Resident"} avatarUrl={profile?.avatar_url} size="lg" />
+            <ProfileAvatar
+              name={profile?.full_name ?? "Resident"}
+              avatarUrl={profile?.avatar_url}
+              size="lg"
+            />
             <div className="min-w-0 flex-1">
-              <div className="truncate text-xl font-bold">{profile?.full_name ?? "Your profile"}</div>
+              <div className="truncate text-xl font-bold">
+                {profile?.full_name ?? "Your profile"}
+              </div>
               <div className="mt-1 text-base text-muted-foreground">
                 Unit {membership?.unit_label ?? "—"}
                 {estate?.city ? ` · ${estate.city}` : ""}
@@ -100,7 +106,9 @@ function ResidentMore() {
         <Link to="/app/wallet">
           <MobileCard className="resident-stat !p-4 active:scale-[0.98]">
             <Wallet className="h-7 w-7 text-gold" />
-            <div className="mt-2 font-display text-2xl leading-tight">{formatNaira(wallet?.balance ?? 0)}</div>
+            <div className="mt-2 font-display text-2xl leading-tight">
+              {formatNaira(wallet?.balance ?? 0)}
+            </div>
             <div className="mt-1 text-sm font-medium text-muted-foreground">Wallet balance</div>
           </MobileCard>
         </Link>

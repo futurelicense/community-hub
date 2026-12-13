@@ -27,9 +27,8 @@ export const transcribeMeetingRecording = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }) => {
     const { createSupabaseServerClient } = await import("./supabase/server.server");
-    const { runTranscriptionJob, markTranscriptionFailed } = await import(
-      "./transcribe-meeting-core.server"
-    );
+    const { runTranscriptionJob, markTranscriptionFailed } =
+      await import("./transcribe-meeting-core.server");
 
     const userClient = createSupabaseServerClient();
     const {
@@ -38,23 +37,16 @@ export const transcribeMeetingRecording = createServerFn({ method: "POST" })
     } = await userClient.auth.getUser();
     if (authErr || !user) throw new Error("Unauthorized");
 
-    const { data: meeting, error: meetingErr } = await userClient
-      .from("estate_meetings")
-      .select("id, estate_id")
-      .eq("id", data.meetingId)
-      .maybeSingle();
-    if (meetingErr || !meeting) throw new Error("Meeting not found or access denied");
-    if (!data.storagePath.startsWith(`${meeting.estate_id}/`)) {
-      throw new Error("Invalid storage path for this meeting");
-    }
-
-    const job = runTranscriptionJob(data).catch(async (err) => {
+    const { data: jobId, error: claimError } = await userClient.rpc("claim_meeting_transcription", {
+      p_meeting_id: data.meetingId,
+      p_storage_path: data.storagePath,
+    });
+    if (claimError || !jobId) throw claimError ?? new Error("Transcription could not start");
+    const claimed = { ...data, jobId };
+    const job = runTranscriptionJob(claimed).catch(async (err) => {
       console.error("[transcribe-meeting]", err);
-      try {
-        await markTranscriptionFailed(data.meetingId);
-      } catch (resetErr) {
-        console.error("[transcribe-meeting] failed to reset status", resetErr);
-      }
+      await markTranscriptionFailed(claimed);
+      if (process.env.VERCEL !== "1") throw err;
     });
 
     await scheduleBackground(job);

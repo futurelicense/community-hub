@@ -60,14 +60,24 @@ function AdminUsers() {
               <tr key={u.user_id} className="border-b border-border/60">
                 <td className="px-4 py-3">
                   <div className="font-medium">{u.full_name ?? "—"}</div>
-                  <div className="text-xs text-muted-foreground">{u.email ?? u.phone ?? u.user_id.slice(0, 8)}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {u.email ?? u.phone ?? u.user_id.slice(0, 8)}
+                  </div>
                 </td>
                 <td className="px-4 py-3">{u.membership_count}</td>
                 <td className="px-4 py-3">
-                  {u.is_platform_admin ? <Badge tone="gold">Platform admin</Badge> : <Badge tone="muted">User</Badge>}
+                  {u.is_platform_admin ? (
+                    <Badge tone="gold">Platform admin</Badge>
+                  ) : (
+                    <Badge tone="muted">User</Badge>
+                  )}
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <Link to="/app/admin/users/$userId" params={{ userId: u.user_id }} className="text-sm text-gold hover:underline">
+                  <Link
+                    to="/app/admin/users/$userId"
+                    params={{ userId: u.user_id }}
+                    className="text-sm text-gold hover:underline"
+                  >
                     View →
                   </Link>
                 </td>

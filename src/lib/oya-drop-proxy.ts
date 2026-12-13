@@ -1,10 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import {
-  clerkUserIdFromPath,
-  isOyaDropPublicPath,
-  requiresClerkUserId,
-  withClerkUserIdOnPath,
-} from "@/lib/oyadrop-routes";
+import { isAllowedOyaDropRequest, isOyaDropPublicPath } from "@/lib/oyadrop-routes";
 import { fetchOyaDropUpstream, parseOyaDropUpstreamJson } from "@/lib/oyadrop-upstream-fetch";
 
 export type OyaDropProxyInput = {
@@ -30,36 +25,35 @@ function oyadropUpstreamBase() {
 }
 
 export const oyaDropProxy = createServerFn({ method: "POST" })
-  .validator((data: OyaDropProxyInput) => {
+  .inputValidator((data: OyaDropProxyInput) => {
     if (!data?.path?.startsWith("/api/external/")) {
       throw new Error("Invalid OyaDrop path");
     }
     return data;
   })
   .handler(async ({ data }): Promise<OyaDropProxyResult> => {
-    const method = data.method ?? "GET";
-    const isPublic = data.isPublic ?? isOyaDropPublicPath(data.path);
-    const needsUser = !isPublic && requiresClerkUserId(data.path);
-
-    let clerkUserId = isPublic
-      ? undefined
-      : (data.clerkUserId ?? clerkUserIdFromPath(data.path) ?? undefined);
-
-    if (needsUser && !clerkUserId) {
-      console.error("[OyaDrop proxy] ✗ missing clerkUserId for user-scoped route", method, data.path);
-      return {
-        ok: false,
-        status: 400,
-        error: "clerkUserId query parameter is required",
-      };
+    const method = (data.method ?? "GET").toUpperCase();
+    if (!isAllowedOyaDropRequest(data.path, method)) {
+      return { ok: false, status: 400, error: "Unsupported OyaDrop route or method" };
     }
-
-    const pathForUrl = clerkUserId ? withClerkUserIdOnPath(data.path, clerkUserId) : data.path;
-    const url = new URL(`${oyadropUpstreamBase()}${pathForUrl}`);
-
-    if (clerkUserId) {
-      url.searchParams.set("clerkUserId", clerkUserId);
+    const isPublic = isOyaDropPublicPath(data.path);
+    let clerkUserId: string | undefined;
+    let authenticatedEmail: string | undefined;
+    if (!isPublic) {
+      const { createSupabaseServerClient } = await import("./supabase/server.server");
+      const {
+        data: { user },
+        error,
+      } = await createSupabaseServerClient().auth.getUser();
+      if (error || !user) return { ok: false, status: 401, error: "Unauthorized" };
+      clerkUserId = `myvila_${user.id}`;
+      authenticatedEmail = user.email;
     }
+    const url = new URL(`${oyadropUpstreamBase()}${data.path}`);
+    // Never forward an identity supplied through an alias or duplicate query parameter.
+    url.searchParams.delete("userId");
+    url.searchParams.delete("clerkUserId");
+    if (clerkUserId) url.searchParams.set("clerkUserId", clerkUserId);
 
     const init: RequestInit = {
       method,
@@ -71,6 +65,12 @@ export const oyaDropProxy = createServerFn({ method: "POST" })
     if (data.bodyJson && hasWriteBody) {
       const parsed = JSON.parse(data.bodyJson) as Record<string, string | number | boolean | null>;
       init.headers = { ...init.headers, "Content-Type": "application/json" };
+      delete parsed.userId;
+      delete parsed.clerkUserId;
+      if (url.pathname === "/api/external/oya-eat-provider/sync-user") {
+        parsed.email = authenticatedEmail ?? "";
+        parsed.role = "client";
+      }
       init.body = JSON.stringify(clerkUserId ? { ...parsed, clerkUserId } : parsed);
     } else if (clerkUserId && hasWriteBody && !data.bodyJson) {
       init.headers = { ...init.headers, "Content-Type": "application/json" };
@@ -78,13 +78,11 @@ export const oyaDropProxy = createServerFn({ method: "POST" })
     }
 
     const fullUrl = url.toString();
-    const logUrl = isPublic
-      ? fullUrl
-      : fullUrl.replace(/clerkUserId=[^&]+/, "clerkUserId=***");
+    const logUrl = isPublic ? fullUrl : fullUrl.replace(/clerkUserId=[^&]+/, "clerkUserId=***");
     console.log("[OyaDrop proxy]", method, isPublic ? "(public)" : "(user)", logUrl);
 
     const UPSTREAM_TIMEOUT_MS = 120_000;
-    const MAX_RETRIES = 2;
+    const MAX_RETRIES = method === "GET" ? 2 : 0;
 
     const requestHeaders: Record<string, string> = { Accept: "application/json" };
     if (init.headers) {
@@ -155,7 +153,9 @@ export const oyaDropProxy = createServerFn({ method: "POST" })
     const preview = Array.isArray(payload)
       ? `array[${payload.length}]`
       : typeof payload === "object" && payload !== null
-        ? `object{${Object.keys(payload as object).slice(0, 6).join(",")}}`
+        ? `object{${Object.keys(payload as object)
+            .slice(0, 6)
+            .join(",")}}`
         : String(payload);
 
     console.log("[OyaDrop proxy] ✓", upstream.status, data.path.split("?")[0], preview);

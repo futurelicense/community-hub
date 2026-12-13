@@ -59,7 +59,8 @@ function ManagerEstateMap() {
       {isError && (
         <Card className="mb-4 !p-4 text-sm text-destructive">
           {(error as Error).message}. Run migrations{" "}
-          <code className="text-gold">20250609120000_platform_geomap.sql</code> on Supabase, then refresh.
+          <code className="text-gold">20250609120000_platform_geomap.sql</code> on Supabase, then
+          refresh.
         </Card>
       )}
 
@@ -68,11 +69,20 @@ function ManagerEstateMap() {
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           <div className="sm:col-span-2">
             <Label>Centre address</Label>
-            <Input value={geocodeQuery} onChange={(e) => setGeocodeQuery(e.target.value)} className="mt-1" />
+            <Input
+              value={geocodeQuery}
+              onChange={(e) => setGeocodeQuery(e.target.value)}
+              className="mt-1"
+            />
           </div>
           <div>
             <Label>Radius (m)</Label>
-            <Input value={radiusM} onChange={(e) => setRadiusM(e.target.value)} type="number" className="mt-1" />
+            <Input
+              value={radiusM}
+              onChange={(e) => setRadiusM(e.target.value)}
+              type="number"
+              className="mt-1"
+            />
           </div>
         </div>
         <Button className="mt-3" onClick={savePin} disabled={updateGeofence.isPending}>

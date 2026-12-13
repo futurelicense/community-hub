@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase/client";
 import { transcribeMeetingRecording } from "@/lib/transcribe-meeting";
 import { useAuth } from "@/contexts/AuthContext";
 import { queryKeys } from "@/lib/query-keys";
+import type { Database } from "@/lib/supabase/database.types";
 import type {
   ActionItemStatus,
   GovernanceScope,
@@ -184,7 +185,7 @@ export function useGovernanceAssignments() {
       if (error) throw error;
 
       const memberIds = [...new Set((data ?? []).map((a) => a.member_id))];
-      let memberMap = new Map<string, { full_name: string | null; unit_label: string | null }>();
+      const memberMap = new Map<string, { full_name: string | null; unit_label: string | null }>();
       if (memberIds.length > 0) {
         const { data: members } = await supabase
           .from("estate_members")
@@ -258,7 +259,8 @@ export function useAssignGovernanceRole() {
       if (error) throw error;
     },
     onSuccess: () => {
-      if (membership) qc.invalidateQueries({ queryKey: queryKeys.governanceAssignments(membership.estate_id) });
+      if (membership)
+        qc.invalidateQueries({ queryKey: queryKeys.governanceAssignments(membership.estate_id) });
     },
   });
 }
@@ -276,7 +278,8 @@ export function useUnassignGovernanceRole() {
       if (error) throw error;
     },
     onSuccess: () => {
-      if (membership) qc.invalidateQueries({ queryKey: queryKeys.governanceAssignments(membership.estate_id) });
+      if (membership)
+        qc.invalidateQueries({ queryKey: queryKeys.governanceAssignments(membership.estate_id) });
     },
   });
 }
@@ -353,7 +356,9 @@ export function useMeetingActionItems(meetingId?: string) {
   const estateId = membership?.estate_id;
 
   return useQuery({
-    queryKey: meetingId ? ["meeting-action-items", meetingId] : queryKeys.actionItems(estateId ?? ""),
+    queryKey: meetingId
+      ? ["meeting-action-items", meetingId]
+      : queryKeys.actionItems(estateId ?? ""),
     enabled: Boolean(estateId),
     queryFn: async () => {
       let q = supabase.from("meeting_action_items").select("*").eq("estate_id", estateId!);
@@ -428,7 +433,9 @@ export function useUpdateMeeting() {
       location?: string;
       agendaNotes?: string;
     }) => {
-      const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      const patch: Database["public"]["Tables"]["estate_meetings"]["Update"] = {
+        updated_at: new Date().toISOString(),
+      };
       if (input.title !== undefined) patch.title = input.title;
       if (input.scheduledAt !== undefined) patch.scheduled_at = input.scheduledAt;
       if (input.status !== undefined) patch.status = input.status;
@@ -450,7 +457,12 @@ export function useAddAgendaItem() {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: async (input: { meetingId: string; title: string; description?: string; sortOrder?: number }) => {
+    mutationFn: async (input: {
+      meetingId: string;
+      title: string;
+      description?: string;
+      sortOrder?: number;
+    }) => {
       const { error } = await supabase.from("meeting_agenda_items").insert({
         meeting_id: input.meetingId,
         title: input.title,
@@ -484,7 +496,10 @@ export function useSaveMeetingMinutes() {
       };
 
       if (existing?.id) {
-        const { error } = await supabase.from("meeting_minutes").update(payload).eq("id", existing.id);
+        const { error } = await supabase
+          .from("meeting_minutes")
+          .update(payload)
+          .eq("id", existing.id);
         if (error) throw error;
       } else {
         const { error } = await supabase.from("meeting_minutes").insert({
@@ -494,7 +509,8 @@ export function useSaveMeetingMinutes() {
         if (error) throw error;
       }
     },
-    onSuccess: (_d, vars) => qc.invalidateQueries({ queryKey: ["meeting-minutes", vars.meetingId] }),
+    onSuccess: (_d, vars) =>
+      qc.invalidateQueries({ queryKey: ["meeting-minutes", vars.meetingId] }),
   });
 }
 
@@ -543,8 +559,10 @@ export function useUpdateActionItemStatus() {
       if (error) throw error;
     },
     onSuccess: (_d, vars) => {
-      if (membership) qc.invalidateQueries({ queryKey: queryKeys.actionItems(membership.estate_id) });
-      if (vars.meetingId) qc.invalidateQueries({ queryKey: ["meeting-action-items", vars.meetingId] });
+      if (membership)
+        qc.invalidateQueries({ queryKey: queryKeys.actionItems(membership.estate_id) });
+      if (vars.meetingId)
+        qc.invalidateQueries({ queryKey: ["meeting-action-items", vars.meetingId] });
     },
   });
 }
@@ -582,7 +600,7 @@ export function useCommitteeMessages(channelId: string) {
       if (error) throw error;
 
       const memberIds = [...new Set((data ?? []).map((m) => m.member_id))];
-      let memberMap = new Map<string, { full_name: string | null; unit_label: string | null }>();
+      const memberMap = new Map<string, { full_name: string | null; unit_label: string | null }>();
       if (memberIds.length > 0) {
         const { data: members } = await supabase
           .from("estate_members")
@@ -615,7 +633,8 @@ export function useSendCommitteeMessage() {
       });
       if (error) throw error;
     },
-    onSuccess: (_d, vars) => qc.invalidateQueries({ queryKey: queryKeys.committeeMessages(vars.channelId) }),
+    onSuccess: (_d, vars) =>
+      qc.invalidateQueries({ queryKey: queryKeys.committeeMessages(vars.channelId) }),
   });
 }
 
@@ -652,7 +671,6 @@ export function useUploadMeetingRecording() {
         .update({
           audio_storage_path: path,
           recording_disclosed: input.disclosed,
-          transcript_status: "processing",
           updated_at: new Date().toISOString(),
         })
         .eq("id", input.meetingId);
@@ -666,10 +684,6 @@ export function useUploadMeetingRecording() {
           throw new Error("Transcription did not start");
         }
       } catch (e) {
-        await supabase
-          .from("estate_meetings")
-          .update({ transcript_status: "none", updated_at: new Date().toISOString() })
-          .eq("id", input.meetingId);
         const message = e instanceof Error ? e.message : "Transcription failed";
         if (/fetch failed/i.test(message)) {
           throw new Error(

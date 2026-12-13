@@ -6,6 +6,7 @@ import { ProfileAvatar } from "@/components/resident/ProfileAvatar";
 import { requireAuth } from "@/lib/guards";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUpdatePassword, useUpdateProfile, useUploadAvatar } from "@/hooks/useProfile";
+import { useLocationConsent } from "@/hooks/useLocationConsent";
 import { Check, Lock, Phone, User } from "lucide-react";
 
 export const Route = createFileRoute("/app/settings")({
@@ -14,7 +15,8 @@ export const Route = createFileRoute("/app/settings")({
 });
 
 function ProfileSettings() {
-  const { profile, user } = useAuth();
+  const { profile, user, role } = useAuth();
+  const location = useLocationConsent();
   const fileRef = useRef<HTMLInputElement>(null);
   const updateProfile = useUpdateProfile();
   const uploadAvatar = useUploadAvatar();
@@ -155,6 +157,26 @@ function ProfileSettings() {
         </Button>
       </MobileCard>
 
+      {role === "resident" && (
+        <>
+          <SectionTitle className="mt-8">Location sharing</SectionTitle>
+          <MobileCard className="space-y-3 !p-4">
+            <p className="text-sm text-muted-foreground">
+              Share your position with estate management while you use the app. This choice applies
+              to your account on this browser.
+            </p>
+            <p className="text-sm">
+              Location sharing is {location.consent === "granted" ? "on" : "off"}.
+            </p>
+            <Button
+              variant="outline"
+              onClick={location.consent === "granted" ? location.deny : location.grant}
+            >
+              {location.consent === "granted" ? "Stop sharing location" : "Allow location sharing"}
+            </Button>
+          </MobileCard>
+        </>
+      )}
       <SectionTitle className="mt-8">Password</SectionTitle>
       <MobileCard className="space-y-4 !p-4">
         <div>

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase/client";
 import { queryKeys } from "@/lib/query-keys";
 import { useAuth } from "@/contexts/AuthContext";
@@ -7,34 +7,51 @@ export function useWallet() {
   const { membership } = useAuth();
   const memberId = membership?.id;
 
-  return useQuery({
+  const wallet = useQuery({
     queryKey: queryKeys.wallet(memberId ?? ""),
     enabled: Boolean(memberId),
     queryFn: async () => {
-      const { data: wallet, error: wErr } = await supabase
+      const { data, error } = await supabase
         .from("wallet_accounts")
         .select("*")
         .eq("member_id", memberId!)
         .single();
-      if (wErr) throw wErr;
-
-      const { data: transactions, error: tErr } = await supabase
-        .from("wallet_transactions")
-        .select("*")
-        .eq("wallet_id", wallet.id)
-        .order("at", { ascending: false });
-      if (tErr) throw tErr;
-
-      return {
-        balance: Number(wallet.balance),
-        transactions: (transactions ?? []).map((t) => ({
-          ...t,
-          amount: Number(t.amount),
-          at: new Date(t.at).getTime(),
-        })),
-      };
+      if (error) throw error;
+      return data;
     },
   });
+  const history = useInfiniteQuery({
+    queryKey: [...queryKeys.wallet(memberId ?? ""), "transactions"],
+    enabled: Boolean(wallet.data?.id),
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) => {
+      const { data, error } = await supabase
+        .from("wallet_transactions")
+        .select("*")
+        .eq("wallet_id", wallet.data!.id)
+        .order("at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(pageParam * 50, pageParam * 50 + 49);
+      if (error) throw error;
+      return (data ?? []).map((t) => ({
+        ...t,
+        amount: Number(t.amount),
+        at: new Date(t.at).getTime(),
+      }));
+    },
+    getNextPageParam: (lastPage, pages) => (lastPage.length === 50 ? pages.length : undefined),
+  });
+  return {
+    ...wallet,
+    isLoading: wallet.isLoading || history.isLoading,
+    error: wallet.error ?? history.error,
+    data: wallet.data
+      ? { balance: Number(wallet.data.balance), transactions: history.data?.pages.flat() ?? [] }
+      : undefined,
+    fetchNextPage: history.fetchNextPage,
+    hasNextPage: history.hasNextPage,
+    isFetchingNextPage: history.isFetchingNextPage,
+  };
 }
 
 export function useLevies() {
@@ -69,7 +86,11 @@ export function useLevies() {
     },
   });
 
-  return { levies: leviesQuery, paidLevyIds: paymentsQuery.data ?? new Set<string>(), paymentsLoading: paymentsQuery.isLoading };
+  return {
+    levies: leviesQuery,
+    paidLevyIds: paymentsQuery.data ?? new Set<string>(),
+    paymentsLoading: paymentsQuery.isLoading,
+  };
 }
 
 export function useWalletTopup() {

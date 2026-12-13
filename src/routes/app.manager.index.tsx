@@ -1,7 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, Card, Badge } from "@/components/AppShell";
 import { formatNaira, timeAgo } from "@/lib/format";
-import { AlertTriangle, ArrowRight, Wallet, Users, Wrench, Megaphone, TrendingUp, ShieldAlert, UserX } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Wallet,
+  Users,
+  Wrench,
+  Megaphone,
+  TrendingUp,
+  ShieldAlert,
+  UserX,
+} from "lucide-react";
 import { requireRole } from "@/lib/guards";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBookings } from "@/hooks/useArtisans";
@@ -42,7 +52,13 @@ function ManagerHome() {
     queryFn: async () => {
       const { data, error } = await supabase.rpc("estate_levy_collection_summary");
       if (error) throw error;
-      return (data ?? []) as { id: string; name: string; target: number; payment_count: number; collected: number }[];
+      return (data ?? []) as {
+        id: string;
+        name: string;
+        target: number;
+        payment_count: number;
+        collected: number;
+      }[];
     },
   });
 
@@ -54,12 +70,20 @@ function ManagerHome() {
       icon: Wallet,
       trend: `${levySummary.reduce((s, l) => s + l.payment_count, 0)} payments`,
     },
-    { label: "Visitors (all)", value: visitors.length.toString(), icon: Megaphone, trend: "Estate" },
+    {
+      label: "Visitors (all)",
+      value: visitors.length.toString(),
+      icon: Megaphone,
+      trend: "Estate",
+    },
     { label: "Artisan jobs", value: bookings.length.toString(), icon: Wrench, trend: "Live" },
   ];
 
   return (
-    <AppShell title="Estate operations" subtitle={`${estate?.name ?? "Estate"} · ${estate?.city ?? ""}`}>
+    <AppShell
+      title="Estate operations"
+      subtitle={`${estate?.name ?? "Estate"} · ${estate?.city ?? ""}`}
+    >
       {(overview?.activePanicCount ?? 0) > 0 ||
       (overview?.suspendedResidents ?? 0) > 0 ||
       (overview?.unmatchedPayments ?? 0) > 0 ? (
@@ -116,7 +140,9 @@ function ManagerHome() {
               <Badge tone="muted">{s.trend}</Badge>
             </div>
             <div className="mt-4 font-display text-3xl">{s.value}</div>
-            <div className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">{s.label}</div>
+            <div className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">
+              {s.label}
+            </div>
           </Card>
         ))}
       </div>
@@ -129,7 +155,9 @@ function ManagerHome() {
           </div>
           <div className="space-y-3">
             {levySummary.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No levies configured for this estate yet.</p>
+              <p className="text-sm text-muted-foreground">
+                No levies configured for this estate yet.
+              </p>
             ) : (
               levySummary.map((l) => {
                 const target = Number(l.target);
@@ -142,10 +170,15 @@ function ManagerHome() {
                       <span className="text-muted-foreground">{pct}%</span>
                     </div>
                     <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-                      <div className="h-full rounded-full bg-gold-gradient" style={{ width: `${pct}%` }} />
+                      <div
+                        className="h-full rounded-full bg-gold-gradient"
+                        style={{ width: `${pct}%` }}
+                      />
                     </div>
                     <div className="mt-2 flex justify-between text-xs text-muted-foreground">
-                      <span>{formatNaira(collected)} collected · {l.payment_count} paid</span>
+                      <span>
+                        {formatNaira(collected)} collected · {l.payment_count} paid
+                      </span>
                       <span>{formatNaira(target)} target</span>
                     </div>
                   </div>
@@ -168,7 +201,11 @@ function ManagerHome() {
               { to: "/app/security", label: "Gate scanner" },
               { to: "/app/wallet", label: "Levies overview" },
             ].map((l) => (
-              <Link key={l.to} to={l.to} className="flex items-center gap-3 rounded-xl hairline bg-background/60 p-3 text-sm hover:text-gold">
+              <Link
+                key={l.to}
+                to={l.to}
+                className="flex items-center gap-3 rounded-xl hairline bg-background/60 p-3 text-sm hover:text-gold"
+              >
                 {l.label}
                 <ArrowRight className="ml-auto h-3 w-3" />
               </Link>
@@ -182,7 +219,9 @@ function ManagerHome() {
         <ul className="mt-4 divide-y divide-border">
           {entries.map((e) => (
             <li key={e.id} className="flex items-center gap-3 py-3">
-              <Badge tone={e.direction === "in" ? "success" : "muted"}>{e.direction.toUpperCase()}</Badge>
+              <Badge tone={e.direction === "in" ? "success" : "muted"}>
+                {e.direction.toUpperCase()}
+              </Badge>
               <div className="flex-1 text-sm">{e.who}</div>
               <div className="text-xs text-muted-foreground">{timeAgo(e.at)}</div>
             </li>

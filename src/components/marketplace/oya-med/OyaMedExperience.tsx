@@ -25,12 +25,7 @@ import { toast } from "sonner";
 import { AppShell, Button } from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   OYA_BUY_RATE_PER_KM,
@@ -78,7 +73,7 @@ function DeliveryAddressField({
   const [locating, setLocating] = useState(false);
   const [geocoding, setGeocoding] = useState(false);
 
-  const useMyLocation = async () => {
+  const handleUseMyLocation = async () => {
     setLocating(true);
     try {
       const pos = await getCurrentPosition();
@@ -128,9 +123,13 @@ function DeliveryAddressField({
           variant="outline"
           className="text-xs"
           disabled={disabled || locating}
-          onClick={() => void useMyLocation()}
+          onClick={() => void handleUseMyLocation()}
         >
-          {locating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LocateFixed className="h-3.5 w-3.5" />}
+          {locating ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <LocateFixed className="h-3.5 w-3.5" />
+          )}
           My location
         </Button>
         <Button
@@ -140,7 +139,11 @@ function DeliveryAddressField({
           disabled={disabled || geocoding || !value.trim()}
           onClick={() => void searchAddress()}
         >
-          {geocoding ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />}
+          {geocoding ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Search className="h-3.5 w-3.5" />
+          )}
           Find address
         </Button>
       </div>
@@ -152,8 +155,8 @@ export function OyaMedExperience() {
   const { user, profile } = useAuth();
   const syncUser = useSyncOyaDropUser();
   const { data: catalog, isLoading: loadingCatalog } = usePharmacyCatalog();
-  const pharmacies = catalog?.pharmacies ?? [];
-  const medications = catalog?.medications ?? [];
+  const pharmacies = useMemo(() => catalog?.pharmacies ?? [], [catalog?.pharmacies]);
+  const medications = useMemo(() => catalog?.medications ?? [], [catalog?.medications]);
 
   const [selectedPharmacyId, setSelectedPharmacyId] = useState<number | null>(null);
   const { data: cart = [], isLoading: loadingCart } = usePharmacyCart();
@@ -206,7 +209,12 @@ export function OyaMedExperience() {
 
   const distanceKm = useMemo(() => {
     if (orderType !== "delivery" || !pharmacyCoords || !deliveryCoords) return 0;
-    return haversineKm(pharmacyCoords.lat, pharmacyCoords.lng, deliveryCoords.lat, deliveryCoords.lng);
+    return haversineKm(
+      pharmacyCoords.lat,
+      pharmacyCoords.lng,
+      deliveryCoords.lat,
+      deliveryCoords.lng,
+    );
   }, [orderType, pharmacyCoords, deliveryCoords]);
 
   const geofenceState = useMemo(() => {
@@ -266,7 +274,9 @@ export function OyaMedExperience() {
         med.genericName.toLowerCase().includes(q) ||
         (med.description?.toLowerCase().includes(q) ?? false);
       const matchesCategory = selectedCategory === "All" || med.classification === selectedCategory;
-      return matchesPharmacy && matchesSearch && matchesCategory && med.isAvailable && med.stock > 0;
+      return (
+        matchesPharmacy && matchesSearch && matchesCategory && med.isAvailable && med.stock > 0
+      );
     });
   }, [medications, searchQuery, selectedCategory, selectedPharmacyId]);
 
@@ -415,7 +425,9 @@ export function OyaMedExperience() {
     return (
       <AppShell title="Oya Med" subtitle="Pharmacy delivery to your door">
         <div className="rounded-2xl hairline bg-card p-8 text-center">
-          <p className="text-muted-foreground">Sign in to browse pharmacies and order medications.</p>
+          <p className="text-muted-foreground">
+            Sign in to browse pharmacies and order medications.
+          </p>
           <Link to="/login" className="mt-4 inline-block">
             <Button>Sign in</Button>
           </Link>
@@ -457,8 +469,13 @@ export function OyaMedExperience() {
 
       {syncUser.isError && (
         <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-100">
-          Checkout setup is still connecting. You can browse now — we&apos;ll register you when you add to cart.
-          <button type="button" className="ml-2 font-semibold underline" onClick={() => syncUser.refetch()}>
+          Checkout setup is still connecting. You can browse now — we&apos;ll register you when you
+          add to cart.
+          <button
+            type="button"
+            className="ml-2 font-semibold underline"
+            onClick={() => syncUser.refetch()}
+          >
             Retry
           </button>
         </div>
@@ -604,7 +621,8 @@ export function OyaMedExperience() {
             <div>
               <p className="text-sm font-semibold text-primary">Prescription required</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Your cart includes Rx medications. Add prescription details in checkout special instructions.
+                Your cart includes Rx medications. Add prescription details in checkout special
+                instructions.
               </p>
             </div>
           </div>
@@ -621,7 +639,9 @@ export function OyaMedExperience() {
         </div>
 
         {!selectedPharmacyId ? (
-          <p className="py-12 text-center text-muted-foreground">Select a pharmacy to browse medications</p>
+          <p className="py-12 text-center text-muted-foreground">
+            Select a pharmacy to browse medications
+          </p>
         ) : loadingCatalog ? (
           <div className="grid grid-cols-2 gap-3 pb-24 md:grid-cols-3 lg:grid-cols-4">
             {Array.from({ length: 6 }).map((_, i) => (
@@ -714,9 +734,13 @@ export function OyaMedExperience() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">{item.brandName}</p>
                       {item.pharmacy && (
-                        <p className="truncate text-xs text-muted-foreground">{item.pharmacy.name}</p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {item.pharmacy.name}
+                        </p>
                       )}
-                      <p className="text-sm font-bold text-primary">{formatNaira(item.price * item.quantity)}</p>
+                      <p className="text-sm font-bold text-primary">
+                        {formatNaira(item.price * item.quantity)}
+                      </p>
                     </div>
                     <div className="flex items-center gap-2">
                       <button
@@ -911,7 +935,9 @@ export function OyaMedExperience() {
                   <Wallet className="h-5 w-5 text-primary" />
                   <div className="flex-1">
                     <p className="font-semibold">OyaDrop wallet</p>
-                    <p className="text-xs text-muted-foreground">Balance: {formatNaira(walletBalance)}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Balance: {formatNaira(walletBalance)}
+                    </p>
                   </div>
                   {paymentMethod === "wallet" && walletBalance < totalAmount && (
                     <span className="text-xs text-destructive">Insufficient</span>

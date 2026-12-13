@@ -154,13 +154,15 @@ export function GatePassPreview({
         </dl>
 
         <p className="mt-5 rounded-xl bg-[#e8f5c4] px-4 py-3 text-sm font-semibold leading-snug text-[#1a3d2e]">
-          Use the <strong>entry</strong> code when arriving and the <strong>exit</strong> code when leaving. Each code
-          works once — after exit, the pass is invalid.
+          Use the <strong>entry</strong> code when arriving and the <strong>exit</strong> code when
+          leaving. Each code works once — after exit, the pass is invalid.
         </p>
 
         <div className="mt-6 border-t border-[#eee] pt-5">
           <p className="text-2xl font-bold text-[#111]">{brandName}</p>
-          <p className="mt-1 text-sm font-semibold text-[#111]">Empowering exceptional communities</p>
+          <p className="mt-1 text-sm font-semibold text-[#111]">
+            Empowering exceptional communities
+          </p>
           <div className="mt-3 flex flex-wrap gap-1.5">
             {tags.map((tag) => (
               <span

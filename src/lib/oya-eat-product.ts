@@ -11,7 +11,10 @@ export function parseProductExtras(product: {
 }): ParsedExtra[] {
   if (product.extras) {
     try {
-      const parsed = JSON.parse(product.extras) as Array<{ name?: string; price?: string | number }>;
+      const parsed = JSON.parse(product.extras) as Array<{
+        name?: string;
+        price?: string | number;
+      }>;
       if (Array.isArray(parsed)) {
         return parsed.map((e) => ({
           name: e.name || "Extra",

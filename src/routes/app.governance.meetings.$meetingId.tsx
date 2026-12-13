@@ -150,7 +150,9 @@ function MeetingDetailPage() {
             <Badge tone={meeting.status === "completed" ? "success" : "gold"}>
               {MEETING_STATUS_LABELS[meeting.status]}
             </Badge>
-            {meeting.governance_roles && <Badge tone="muted">{meeting.governance_roles.title}</Badge>}
+            {meeting.governance_roles && (
+              <Badge tone="muted">{meeting.governance_roles.title}</Badge>
+            )}
           </div>
 
           {meeting.agenda_notes && (
@@ -174,13 +176,22 @@ function MeetingDetailPage() {
 
           {canManage && meeting.status === "scheduled" && (
             <div className="mt-4 flex flex-wrap gap-2">
-              <Button variant="outline" onClick={() => updateMeeting.mutate({ id: meetingId, status: "in_progress" })}>
+              <Button
+                variant="outline"
+                onClick={() => updateMeeting.mutate({ id: meetingId, status: "in_progress" })}
+              >
                 Start meeting
               </Button>
-              <Button variant="outline" onClick={() => updateMeeting.mutate({ id: meetingId, status: "completed" })}>
+              <Button
+                variant="outline"
+                onClick={() => updateMeeting.mutate({ id: meetingId, status: "completed" })}
+              >
                 Mark completed
               </Button>
-              <Button variant="ghost" onClick={() => updateMeeting.mutate({ id: meetingId, status: "cancelled" })}>
+              <Button
+                variant="ghost"
+                onClick={() => updateMeeting.mutate({ id: meetingId, status: "cancelled" })}
+              >
                 Cancel
               </Button>
             </div>
@@ -213,7 +224,9 @@ function MeetingDetailPage() {
                 <span className="font-medium">
                   {i + 1}. {item.title}
                 </span>
-                {item.description && <p className="mt-1 text-muted-foreground">{item.description}</p>}
+                {item.description && (
+                  <p className="mt-1 text-muted-foreground">{item.description}</p>
+                )}
               </li>
             ))
           )}
@@ -248,10 +261,17 @@ function MeetingDetailPage() {
               placeholder="Record decisions and discussion points…"
             />
             <div className="mt-3 flex gap-2">
-              <Button variant="outline" onClick={() => saveMinutesDraft(false)} disabled={saveMinutes.isPending}>
+              <Button
+                variant="outline"
+                onClick={() => saveMinutesDraft(false)}
+                disabled={saveMinutes.isPending}
+              >
                 Save draft
               </Button>
-              <Button onClick={() => saveMinutesDraft(true)} disabled={saveMinutes.isPending || !minutesText.trim()}>
+              <Button
+                onClick={() => saveMinutesDraft(true)}
+                disabled={saveMinutes.isPending || !minutesText.trim()}
+              >
                 Publish minutes
               </Button>
             </div>
@@ -272,8 +292,8 @@ function MeetingDetailPage() {
         {canManage ? (
           <>
             <p className="mt-2 text-sm text-muted-foreground">
-              Record the meeting in your browser. When you stop, the audio is uploaded and transcribed automatically.
-              Edit the draft below, then publish for residents.
+              Record the meeting in your browser. When you stop, the audio is uploaded and
+              transcribed automatically. Edit the draft below, then publish for residents.
             </p>
             <MeetingAudioRecorder
               meetingId={meetingId}
@@ -291,10 +311,17 @@ function MeetingDetailPage() {
               placeholder="Transcript appears here after processing — edit before publishing…"
             />
             <div className="mt-3 flex flex-wrap gap-2">
-              <Button variant="outline" onClick={() => saveTranscript(false)} disabled={updateTranscript.isPending}>
+              <Button
+                variant="outline"
+                onClick={() => saveTranscript(false)}
+                disabled={updateTranscript.isPending}
+              >
                 Save draft
               </Button>
-              <Button onClick={() => saveTranscript(true)} disabled={updateTranscript.isPending || !transcriptText.trim()}>
+              <Button
+                onClick={() => saveTranscript(true)}
+                disabled={updateTranscript.isPending || !transcriptText.trim()}
+              >
                 Publish transcript
               </Button>
             </div>
@@ -318,8 +345,15 @@ function MeetingDetailPage() {
             <li className="text-sm text-muted-foreground">No action items.</li>
           ) : (
             actionItems.map((a) => (
-              <li key={a.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-background/50 px-4 py-3 text-sm hairline">
-                <Badge tone={a.status === "done" ? "success" : a.status === "in_progress" ? "gold" : "muted"}>
+              <li
+                key={a.id}
+                className="flex flex-wrap items-center gap-2 rounded-xl bg-background/50 px-4 py-3 text-sm hairline"
+              >
+                <Badge
+                  tone={
+                    a.status === "done" ? "success" : a.status === "in_progress" ? "gold" : "muted"
+                  }
+                >
                   {a.status.replace("_", " ")}
                 </Badge>
                 <span className="flex-1">{a.title}</span>

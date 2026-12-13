@@ -30,12 +30,15 @@ export const Route = createFileRoute("/app/")({
 
 function RolePicker() {
   return (
-    <AppShell title="Choose your workspace" subtitle="Complete onboarding or join an estate to access your dashboard.">
+    <AppShell
+      title="Choose your workspace"
+      subtitle="Complete onboarding or join an estate to access your dashboard."
+    >
       <div className="mx-auto max-w-lg text-center">
         <Card className="!p-8">
           <p className="text-sm text-muted-foreground">
-            Your account is not linked to an estate yet. Set up a new estate as a manager, or join an existing one as a
-            resident.
+            Your account is not linked to an estate yet. Set up a new estate as a manager, or join
+            an existing one as a resident.
           </p>
           <div className="mt-6 grid gap-3">
             <Link

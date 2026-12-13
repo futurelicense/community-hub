@@ -128,7 +128,7 @@ function userReady(userId: string | null, syncReady: boolean) {
 
 async function ensureGuestUser(
   userId: string,
-  user: { id: string; email: string } | null,
+  user: { id: string; email?: string } | null,
   profile: { full_name?: string | null; phone?: string | null } | null,
   qc: ReturnType<typeof useQueryClient>,
 ) {
@@ -242,18 +242,18 @@ export function useCreateLaundryOrder() {
       await ensureGuestUser(userId, user, profile, qc);
 
       const { laundryId, ...body } = input;
-      const data = await oyaUserApi<{ success?: boolean; order: OyaLaundryOrder; authorization_url?: string }>(
-        `/api/external/laundry/public/${laundryId}/orders`,
-        userId,
-        {
-          method: "POST",
-          body: {
-            ...body,
-            urgency: "normal",
-            deliveryType: "pickup",
-          },
+      const data = await oyaUserApi<{
+        success?: boolean;
+        order: OyaLaundryOrder;
+        authorization_url?: string;
+      }>(`/api/external/laundry/public/${laundryId}/orders`, userId, {
+        method: "POST",
+        body: {
+          ...body,
+          urgency: "normal",
+          deliveryType: "pickup",
         },
-      );
+      });
       return data;
     },
     onSuccess: (data, variables) => {

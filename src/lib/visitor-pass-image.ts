@@ -29,7 +29,14 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+function roundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -42,7 +49,9 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 export function formatPassDate(isoOrLocal: string): string {
   const d = new Date(isoOrLocal);
   if (Number.isNaN(d.getTime())) return isoOrLocal;
-  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: true }).toUpperCase();
+  const time = d
+    .toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: true })
+    .toUpperCase();
   const date = d.toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" });
   return `${time} ${date}`;
 }
@@ -205,11 +214,21 @@ export async function renderVisitorPassImage(input: VisitorPassInput): Promise<B
   ctx.fillText(`Powered by ${brand}`, W / 2, H - 24);
 
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Failed to create image"))), "image/png");
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error("Failed to create image"))),
+      "image/png",
+    );
   });
 }
 
-function wrapLines(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxW: number, lh: number) {
+function wrapLines(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxW: number,
+  lh: number,
+) {
   const words = text.split(" ");
   let line = "";
   let cy = y;

@@ -32,7 +32,9 @@ function GovernanceHome() {
     .sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime())
     .slice(0, 5);
 
-  const myOpenActions = actionItems.filter((a) => a.status !== "done" && a.status !== "cancelled").slice(0, 5);
+  const myOpenActions = actionItems
+    .filter((a) => a.status !== "done" && a.status !== "cancelled")
+    .slice(0, 5);
 
   return (
     <AppShell
@@ -71,7 +73,8 @@ function GovernanceHome() {
             <div>
               <div className="text-sm font-medium">Complaints assigned to you</div>
               <p className="mt-1 text-xs text-muted-foreground">
-                {assignedComplaints.length} open item{assignedComplaints.length === 1 ? "" : "s"} routed to your portfolio
+                {assignedComplaints.length} open item{assignedComplaints.length === 1 ? "" : "s"}{" "}
+                routed to your portfolio
               </p>
             </div>
             <Link to="/app/complaints">
@@ -166,9 +169,15 @@ function GovernanceHome() {
           <ul className="mt-4 divide-y divide-border">
             {myOpenActions.map((a) => (
               <li key={a.id} className="flex items-center gap-3 py-3 text-sm">
-                <Badge tone={a.status === "in_progress" ? "gold" : "muted"}>{a.status.replace("_", " ")}</Badge>
+                <Badge tone={a.status === "in_progress" ? "gold" : "muted"}>
+                  {a.status.replace("_", " ")}
+                </Badge>
                 <span className="flex-1">{a.title}</span>
-                <Link to="/app/governance/meetings/$meetingId" params={{ meetingId: a.meeting_id }} className="text-xs text-gold">
+                <Link
+                  to="/app/governance/meetings/$meetingId"
+                  params={{ meetingId: a.meeting_id }}
+                  className="text-xs text-gold"
+                >
                   View meeting
                 </Link>
               </li>
@@ -189,7 +198,9 @@ function GovernanceHome() {
                 className="flex items-center justify-between rounded-xl px-3 py-2 text-sm hover:bg-background/60"
               >
                 <span>{m.title}</span>
-                <span className="text-xs text-muted-foreground">{formatMeetingWhen(m.scheduled_at)}</span>
+                <span className="text-xs text-muted-foreground">
+                  {formatMeetingWhen(m.scheduled_at)}
+                </span>
               </Link>
             ))}
           </div>

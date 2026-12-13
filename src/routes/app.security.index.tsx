@@ -46,7 +46,7 @@ function Security() {
       id: v.id,
       code: v.status === "arrived" && v.exit_code ? v.exit_code : v.code,
       name: v.name,
-      kind: v.status === "arrived" ? "exit" : "entry",
+      kind: v.status === "arrived" ? ("exit" as const) : ("entry" as const),
     }));
 
   const runVerify = useCallback(
@@ -140,20 +140,27 @@ function Security() {
   };
 
   return (
-    <AppShell title="Gate control" subtitle={estate?.name ? `${estate.name} · security checkpoint` : "Security checkpoint"}>
+    <AppShell
+      title="Gate control"
+      subtitle={estate?.name ? `${estate.name} · security checkpoint` : "Security checkpoint"}
+    >
       {actionMsg && (
-        <div className="mb-4 rounded-2xl bg-primary/10 p-4 text-sm hairline border-primary/30">{actionMsg}</div>
+        <div className="mb-4 rounded-2xl bg-primary/10 p-4 text-sm hairline border-primary/30">
+          {actionMsg}
+        </div>
       )}
 
       {!membership && (
         <div className="mb-4 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
-          No active estate membership. Complete guard onboarding and join the same estate as residents before scanning.
+          No active estate membership. Complete guard onboarding and join the same estate as
+          residents before scanning.
         </div>
       )}
 
       {membership && role && role !== "guard" && role !== "manager" && (
         <div className="mb-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-200">
-          Your account is a <strong className="capitalize">{role}</strong>, not security staff. Visitor verify may be denied — use a guard or manager account.
+          Your account is a <strong className="capitalize">{role}</strong>, not security staff.
+          Visitor verify may be denied — use a guard or manager account.
         </div>
       )}
 
@@ -177,7 +184,11 @@ function Security() {
             <Button variant="danger" onClick={triggerPanic} disabled={reportIncident.isPending}>
               <AlertTriangle className="h-4 w-4" /> Panic
             </Button>
-            <Button variant="outline" className="col-span-2 sm:col-span-1" onClick={() => setDeliveryOpen(true)}>
+            <Button
+              variant="outline"
+              className="col-span-2 sm:col-span-1"
+              onClick={() => setDeliveryOpen(true)}
+            >
               <Truck className="h-4 w-4" /> Delivery
             </Button>
           </div>
@@ -193,17 +204,28 @@ function Security() {
             </div>
             <ul className="mt-5 max-h-[min(50vh,420px)] space-y-2 overflow-y-auto">
               {entries.length === 0 ? (
-                <li className="py-8 text-center text-sm text-muted-foreground">No entries yet today.</li>
+                <li className="py-8 text-center text-sm text-muted-foreground">
+                  No entries yet today.
+                </li>
               ) : (
                 entries.map((e) => (
-                  <li key={e.id} className="flex items-center gap-3 rounded-xl bg-background/50 p-3 hairline">
+                  <li
+                    key={e.id}
+                    className="flex items-center gap-3 rounded-xl bg-background/50 p-3 hairline"
+                  >
                     <div
                       className={
                         "grid h-10 w-10 place-items-center rounded-lg " +
-                        (e.direction === "in" ? "bg-success/15 text-success" : "bg-muted text-muted-foreground")
+                        (e.direction === "in"
+                          ? "bg-success/15 text-success"
+                          : "bg-muted text-muted-foreground")
                       }
                     >
-                      {e.direction === "in" ? <LogIn className="h-4 w-4" /> : <LogOut className="h-4 w-4" />}
+                      {e.direction === "in" ? (
+                        <LogIn className="h-4 w-4" />
+                      ) : (
+                        <LogOut className="h-4 w-4" />
+                      )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="truncate text-sm font-medium">{e.who}</div>
@@ -224,7 +246,9 @@ function Security() {
           <Card>
             <div className="flex items-center justify-between">
               <h2 className="font-display text-xl">Incidents</h2>
-              <Badge tone={openIncidents.length > 0 ? "danger" : "muted"}>{openIncidents.length} open</Badge>
+              <Badge tone={openIncidents.length > 0 ? "danger" : "muted"}>
+                {openIncidents.length} open
+              </Badge>
             </div>
             <ul className="mt-4 max-h-48 space-y-2 overflow-y-auto">
               {incidents.length === 0 ? (
@@ -235,7 +259,8 @@ function Security() {
                     <div className="flex items-start gap-2">
                       <ShieldAlert
                         className={
-                          "mt-0.5 h-4 w-4 shrink-0 " + (inc.incident_type === "panic" ? "text-destructive" : "text-gold")
+                          "mt-0.5 h-4 w-4 shrink-0 " +
+                          (inc.incident_type === "panic" ? "text-destructive" : "text-gold")
                         }
                       />
                       <div className="min-w-0 flex-1">
@@ -254,7 +279,15 @@ function Security() {
                           </a>
                         )}
                       </div>
-                      <Badge tone={inc.status === "open" ? "danger" : inc.status === "acknowledged" ? "gold" : "success"}>
+                      <Badge
+                        tone={
+                          inc.status === "open"
+                            ? "danger"
+                            : inc.status === "acknowledged"
+                              ? "gold"
+                              : "success"
+                        }
+                      >
                         {inc.status}
                       </Badge>
                     </div>
@@ -277,25 +310,39 @@ function Security() {
       </div>
 
       {deliveryOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-background/70 backdrop-blur-sm p-4" onClick={() => setDeliveryOpen(false)}>
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-background/70 backdrop-blur-sm p-4"
+          onClick={() => setDeliveryOpen(false)}
+        >
           <Card className="w-full max-w-md">
             <div onClick={(e) => e.stopPropagation()}>
               <h3 className="font-display text-2xl">Log delivery entry</h3>
               <div className="mt-4 grid gap-4">
                 <div>
                   <Label>Rider / company name</Label>
-                  <Input value={deliveryWho} onChange={(e) => setDeliveryWho(e.target.value)} placeholder="e.g. MarketGo Rider #284" />
+                  <Input
+                    value={deliveryWho}
+                    onChange={(e) => setDeliveryWho(e.target.value)}
+                    placeholder="e.g. MarketGo Rider #284"
+                  />
                 </div>
                 <div>
                   <Label>Delivering to unit</Label>
-                  <Input value={deliveryUnit} onChange={(e) => setDeliveryUnit(e.target.value)} placeholder="e.g. Unit 7A" />
+                  <Input
+                    value={deliveryUnit}
+                    onChange={(e) => setDeliveryUnit(e.target.value)}
+                    placeholder="e.g. Unit 7A"
+                  />
                 </div>
               </div>
               <div className="mt-5 flex justify-end gap-2">
                 <Button variant="ghost" onClick={() => setDeliveryOpen(false)}>
                   Cancel
                 </Button>
-                <Button onClick={logDelivery} disabled={!deliveryWho.trim() || !deliveryUnit.trim()}>
+                <Button
+                  onClick={logDelivery}
+                  disabled={!deliveryWho.trim() || !deliveryUnit.trim()}
+                >
                   Log entry
                 </Button>
               </div>
@@ -305,15 +352,24 @@ function Security() {
       )}
 
       {incidentOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-background/70 backdrop-blur-sm p-4" onClick={() => setIncidentOpen(false)}>
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-background/70 backdrop-blur-sm p-4"
+          onClick={() => setIncidentOpen(false)}
+        >
           <Card className="w-full max-w-md">
             <div onClick={(e) => e.stopPropagation()}>
               <h3 className="font-display text-2xl">Report incident</h3>
-              <p className="mt-1 text-sm text-muted-foreground">Describe what happened. Guards and managers will see this immediately.</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Describe what happened. Guards and managers will see this immediately.
+              </p>
               <div className="mt-5 grid gap-4">
                 <div>
                   <Label>Location</Label>
-                  <Input value={incidentLocation} onChange={(e) => setIncidentLocation(e.target.value)} placeholder="Gate 1" />
+                  <Input
+                    value={incidentLocation}
+                    onChange={(e) => setIncidentLocation(e.target.value)}
+                    placeholder="Gate 1"
+                  />
                 </div>
                 <div>
                   <Label>Description</Label>
@@ -330,7 +386,10 @@ function Security() {
                 <Button variant="ghost" onClick={() => setIncidentOpen(false)}>
                   Cancel
                 </Button>
-                <Button onClick={submitIncident} disabled={!incidentDesc.trim() || reportIncident.isPending}>
+                <Button
+                  onClick={submitIncident}
+                  disabled={!incidentDesc.trim() || reportIncident.isPending}
+                >
                   Submit report
                 </Button>
               </div>

@@ -47,7 +47,9 @@ function AdminEstates() {
       }
     >
       {msg && <div className="mb-4 rounded-xl bg-primary/10 p-3 text-sm hairline">{msg}</div>}
-      {error && <AdminCard className="mb-4 text-sm text-destructive">{(error as Error).message}</AdminCard>}
+      {error && (
+        <AdminCard className="mb-4 text-sm text-destructive">{(error as Error).message}</AdminCard>
+      )}
 
       <AdminCard>
         <AdminTable>
@@ -86,13 +88,19 @@ function AdminEstates() {
                   </div>
                 </td>
                 <td className="px-4 py-3">
-                  <Badge tone={e.status === "active" || !e.status ? "success" : "danger"}>{e.status ?? "active"}</Badge>
+                  <Badge tone={e.status === "active" || !e.status ? "success" : "danger"}>
+                    {e.status ?? "active"}
+                  </Badge>
                 </td>
                 <td className="px-4 py-3 text-sm text-muted-foreground">
                   {e.member_count} · {e.manager_count} mgr · {e.resident_count} res
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <Link to="/app/admin/estates/$estateId" params={{ estateId: e.id }} className="text-sm text-gold hover:underline">
+                  <Link
+                    to="/app/admin/estates/$estateId"
+                    params={{ estateId: e.id }}
+                    className="text-sm text-gold hover:underline"
+                  >
                     Manage →
                   </Link>
                 </td>
@@ -103,18 +111,29 @@ function AdminEstates() {
       </AdminCard>
 
       {open && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-background/70 p-4 backdrop-blur-sm" onClick={() => setOpen(false)}>
-          <AdminCard className="w-full max-w-md" >
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-background/70 p-4 backdrop-blur-sm"
+          onClick={() => setOpen(false)}
+        >
+          <AdminCard className="w-full max-w-md">
             <div onClick={(e) => e.stopPropagation()}>
               <h3 className="font-display text-2xl">Create estate</h3>
               <div className="mt-4 grid gap-4">
                 <div>
                   <Label>Name</Label>
-                  <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Verdant Heights" />
+                  <Input
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Verdant Heights"
+                  />
                 </div>
                 <div>
                   <Label hint="auto from name">Slug</Label>
-                  <Input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder={slugify(name) || "verdant-heights"} />
+                  <Input
+                    value={slug}
+                    onChange={(e) => setSlug(e.target.value)}
+                    placeholder={slugify(name) || "verdant-heights"}
+                  />
                 </div>
                 <div>
                   <Label>City</Label>

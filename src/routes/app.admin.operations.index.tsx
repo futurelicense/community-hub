@@ -33,17 +33,17 @@ function AdminOperations() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <AdminStat
           label="Open tickets"
-          value={isLoading ? "…" : stats?.open_tickets ?? 0}
+          value={isLoading ? "…" : (stats?.open_tickets ?? 0)}
           hint="Resident & estate support"
         />
         <AdminStat
           label="Audit events (24h)"
-          value={isLoading ? "…" : stats?.audit_24h ?? 0}
+          value={isLoading ? "…" : (stats?.audit_24h ?? 0)}
           hint="Admin actions logged"
         />
         <AdminStat
           label="Paystack top-ups (24h)"
-          value={isLoading ? "…" : stats?.paystack_topups_24h ?? 0}
+          value={isLoading ? "…" : (stats?.paystack_topups_24h ?? 0)}
           hint="Completed references"
         />
         <AdminStat
@@ -80,14 +80,20 @@ function AdminOperations() {
                       variant="outline"
                       className="!px-2 !py-1 !text-xs"
                       onClick={() =>
-                        updateTicket.mutateAsync({ ticketId: t.id, status: "in_progress" }).catch(() => {})
+                        updateTicket
+                          .mutateAsync({ ticketId: t.id, status: "in_progress" })
+                          .catch(() => {})
                       }
                     >
                       In progress
                     </Button>
                     <Button
                       className="!px-2 !py-1 !text-xs"
-                      onClick={() => updateTicket.mutateAsync({ ticketId: t.id, status: "resolved" }).catch(() => {})}
+                      onClick={() =>
+                        updateTicket
+                          .mutateAsync({ ticketId: t.id, status: "resolved" })
+                          .catch(() => {})
+                      }
                     >
                       Resolve
                     </Button>
@@ -110,7 +116,10 @@ function AdminOperations() {
           </div>
           <ul className="mt-4 max-h-80 space-y-2 overflow-y-auto">
             {audit.slice(0, 12).map((l) => (
-              <li key={l.id} className="flex items-center gap-3 rounded-xl bg-background/50 px-3 py-2 hairline">
+              <li
+                key={l.id}
+                className="flex items-center gap-3 rounded-xl bg-background/50 px-3 py-2 hairline"
+              >
                 <div className="min-w-0 flex-1">
                   <div className="font-mono text-xs text-gold">{l.action}</div>
                   <div className="text-xs text-muted-foreground">

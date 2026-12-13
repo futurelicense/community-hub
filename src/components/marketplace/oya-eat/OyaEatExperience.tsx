@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -18,12 +18,7 @@ import { toast } from "sonner";
 import { AppShell, Button } from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useAuth } from "@/contexts/AuthContext";
 import { haversineKm, parseCoord } from "@/lib/oyadrop-api";
 import { formatOyaEatAmount } from "@/lib/oyadrop-format";
@@ -33,7 +28,12 @@ import {
   setEatCartExtras,
   clearEatCartExtras,
 } from "@/lib/cart-item-addons";
-import { cartExtraLineTotal, mergeProductsWithCart, resolveCartLineProduct, shopProductToFastFoodItem } from "@/lib/oya-eat-product";
+import {
+  cartExtraLineTotal,
+  mergeProductsWithCart,
+  resolveCartLineProduct,
+  shopProductToFastFoodItem,
+} from "@/lib/oya-eat-product";
 import { isShopOpenNow } from "@/lib/shop-business-hours";
 import {
   useAddToOyaEatCart,
@@ -52,7 +52,11 @@ import {
   type OyaShop,
   type OyaShopProduct,
 } from "@/hooks/useOyaEat";
-import { useCashOnDeliveryStatus, useOyaDropWalletStats, isFixedOyaDropClerkUserId } from "@/hooks/useOyaBuy";
+import {
+  useCashOnDeliveryStatus,
+  useOyaDropWalletStats,
+  isFixedOyaDropClerkUserId,
+} from "@/hooks/useOyaBuy";
 import { FastFoodCard } from "./FastFoodCard";
 import { AddToCartDialog } from "./AddToCartDialog";
 import { OyaEatCheckoutSheet } from "./OyaEatCheckoutSheet";
@@ -73,7 +77,7 @@ export function OyaEatExperience() {
   const { user, profile } = useAuth();
   const oyaUserId = useOyaDropUserId();
   const sync = useSyncOyaDropUser();
-  const trackMission = useTrackOyaEatMission();
+  const { mutate: trackMission } = useTrackOyaEatMission();
 
   const [selectedRestaurantId, setSelectedRestaurantId] = useState<number | null>(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
@@ -178,9 +182,9 @@ export function OyaEatExperience() {
 
   useEffect(() => {
     if (oyaUserId && sync.isSuccess) {
-      trackMission.mutate(oyaUserId);
+      trackMission(oyaUserId);
     }
-  }, [oyaUserId, sync.isSuccess]);
+  }, [oyaUserId, sync.isSuccess, trackMission]);
 
   useEffect(() => {
     if (!suggestionLoading && !smartSuggestion) {
@@ -190,17 +194,22 @@ export function OyaEatExperience() {
 
   const waitlistIds = useMemo(() => new Set(waitlist.map((w) => w.productId)), [waitlist]);
 
-  const xpForProduct = (product: OyaShopProduct) => {
-    if (product.categoryId) {
-      const cat = categories.find((c) => c.id === product.categoryId);
-      if (cat) return cat.xpReward;
-    }
-    if (product.category) {
-      const cat = categories.find((c) => c.name.toLowerCase() === product.category!.toLowerCase());
-      if (cat) return cat.xpReward;
-    }
-    return DEFAULT_XP;
-  };
+  const xpForProduct = useCallback(
+    (product: OyaShopProduct) => {
+      if (product.categoryId) {
+        const cat = categories.find((c) => c.id === product.categoryId);
+        if (cat) return cat.xpReward;
+      }
+      if (product.category) {
+        const cat = categories.find(
+          (c) => c.name.toLowerCase() === product.category!.toLowerCase(),
+        );
+        if (cat) return cat.xpReward;
+      }
+      return DEFAULT_XP;
+    },
+    [categories],
+  );
 
   const restaurantsWithCounts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -299,7 +308,7 @@ export function OyaEatExperience() {
       coins: Math.floor(subtotal * 0.0005),
       count,
     };
-  }, [cartItems, productsForCart, categories]);
+  }, [cartItems, productsForCart, xpForProduct]);
 
   const isSelectedOpen = useMemo(() => {
     if (!selectedRestaurantId) return true;
@@ -318,12 +327,16 @@ export function OyaEatExperience() {
     });
 
     if (selection && result?.id) {
-      const extras = selection.extras.filter((e) => e.selected).map((e) => ({
-        name: e.name,
-        price: e.price,
-        quantity: e.quantity,
-      }));
-      const complements = selection.complements.filter((c) => c.selected).map((c) => ({ name: c.name }));
+      const extras = selection.extras
+        .filter((e) => e.selected)
+        .map((e) => ({
+          name: e.name,
+          price: e.price,
+          quantity: e.quantity,
+        }));
+      const complements = selection.complements
+        .filter((c) => c.selected)
+        .map((c) => ({ name: c.name }));
       if (extras.length || complements.length) {
         setEatCartExtras(result.id, { extras, complements });
       }
@@ -346,7 +359,12 @@ export function OyaEatExperience() {
       })
     : null;
 
-  const handleCheckout = async (input: Parameters<typeof payOrder.mutateAsync>[0]) => {
+  const handleCheckout = async (
+    input: Omit<
+      Parameters<typeof payOrder.mutateAsync>[0],
+      "shopId" | "customerName" | "customerEmail" | "customerPhone"
+    >,
+  ) => {
     const shopId = cartItems[0]?.shopId;
     if (!shopId) return;
 
@@ -389,9 +407,14 @@ export function OyaEatExperience() {
     (waitingForAccount ||
       ((shopsLoading || shopsFetching) && shops.length === 0 && !shopsError) ||
       (allProductsLoading && allProducts.length === 0 && !allProductsError));
-  const menuLoading = Boolean(selectedRestaurantId) && allProductsLoading && allProducts.length === 0;
+  const menuLoading =
+    Boolean(selectedRestaurantId) && allProductsLoading && allProducts.length === 0;
   const syncErrorMsg =
-    sync.isError && sync.error instanceof Error ? sync.error.message : sync.isError ? "Sync failed" : null;
+    sync.isError && sync.error instanceof Error
+      ? sync.error.message
+      : sync.isError
+        ? "Sync failed"
+        : null;
   const fetchErrorMsg =
     shopsError && shopsErrorDetail instanceof Error
       ? shopsErrorDetail.message
@@ -447,7 +470,11 @@ export function OyaEatExperience() {
       {sync.isError && (
         <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-100">
           Checkout setup is still connecting. You can browse now — we&apos;ll sync when you order.
-          <button type="button" className="ml-2 font-semibold underline" onClick={() => sync.refetch()}>
+          <button
+            type="button"
+            className="ml-2 font-semibold underline"
+            onClick={() => sync.refetch()}
+          >
             Retry
           </button>
         </div>
@@ -458,7 +485,11 @@ export function OyaEatExperience() {
           {syncErrorMsg && <p>{syncErrorMsg}</p>}
           {fetchErrorMsg && <p>{fetchErrorMsg}</p>}
           {shopsError && (
-            <button type="button" className="mt-2 font-semibold underline" onClick={() => void refetchShops()}>
+            <button
+              type="button"
+              className="mt-2 font-semibold underline"
+              onClick={() => void refetchShops()}
+            >
               Retry loading restaurants
             </button>
           )}
@@ -480,7 +511,11 @@ export function OyaEatExperience() {
             <MapPin className="h-4 w-4 shrink-0 text-primary" />
             <span className="truncate text-muted-foreground">{smartSuggestion.address}</span>
           </div>
-          <button type="button" className="shrink-0 text-xs font-semibold text-primary" onClick={() => setLocationSheetOpen(true)}>
+          <button
+            type="button"
+            className="shrink-0 text-xs font-semibold text-primary"
+            onClick={() => setLocationSheetOpen(true)}
+          >
             Change
           </button>
         </div>
@@ -536,7 +571,9 @@ export function OyaEatExperience() {
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="font-display text-lg">Choose restaurant</h2>
-            <p className="text-xs text-muted-foreground">{restaurantsWithCounts.length} available near you</p>
+            <p className="text-xs text-muted-foreground">
+              {restaurantsWithCounts.length} available near you
+            </p>
           </div>
           {selectedRestaurantId && (
             <button
@@ -601,7 +638,9 @@ export function OyaEatExperience() {
                       <span
                         className={
                           "rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase " +
-                          (isOpen ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-destructive/15 text-destructive")
+                          (isOpen
+                            ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                            : "bg-destructive/15 text-destructive")
                         }
                       >
                         {isOpen ? "Open" : "Closed"}
@@ -615,7 +654,9 @@ export function OyaEatExperience() {
                       {shop.city && <span>• {shop.city}</span>}
                       <span>• 15–20 min</span>
                       {productCount > 0 && (
-                        <span>• {productCount} {productCount === 1 ? "item" : "items"}</span>
+                        <span>
+                          • {productCount} {productCount === 1 ? "item" : "items"}
+                        </span>
                       )}
                     </div>
                   </div>
@@ -631,12 +672,15 @@ export function OyaEatExperience() {
         <section className="mb-8">
           {!isSelectedOpen && (
             <div className="mb-4 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-              {selectedShop ? shopDisplayName(selectedShop) : "This restaurant"} is closed. You can browse but cannot order yet.
+              {selectedShop ? shopDisplayName(selectedShop) : "This restaurant"} is closed. You can
+              browse but cannot order yet.
             </div>
           )}
 
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-lg">{selectedShop ? shopDisplayName(selectedShop) : "Menu"}</h2>
+            <h2 className="font-display text-lg">
+              {selectedShop ? shopDisplayName(selectedShop) : "Menu"}
+            </h2>
             <span className="text-sm text-muted-foreground">{menuProducts.length} items</span>
           </div>
 
@@ -740,9 +784,16 @@ export function OyaEatExperience() {
                     lineTotal += cartExtraLineTotal(extra, item.quantity);
                   }
                   return (
-                    <li key={item.id} className="flex items-center gap-3 rounded-xl bg-muted/40 p-3">
+                    <li
+                      key={item.id}
+                      className="flex items-center gap-3 rounded-xl bg-muted/40 p-3"
+                    >
                       {product?.image ? (
-                        <img src={product.image} alt="" className="h-14 w-14 rounded-lg object-cover" />
+                        <img
+                          src={product.image}
+                          alt=""
+                          className="h-14 w-14 rounded-lg object-cover"
+                        />
                       ) : (
                         <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-muted">
                           <Store className="h-6 w-6 text-muted-foreground" />
@@ -752,10 +803,16 @@ export function OyaEatExperience() {
                         <p className="truncate text-sm font-semibold">{product?.name ?? "Item"}</p>
                         {extras.length > 0 && (
                           <p className="text-xs text-muted-foreground">
-                            {extras.map((e) => `${e.name}${(e.quantity ?? 1) > 1 ? ` ×${e.quantity}` : ""}`).join(", ")}
+                            {extras
+                              .map(
+                                (e) => `${e.name}${(e.quantity ?? 1) > 1 ? ` ×${e.quantity}` : ""}`,
+                              )
+                              .join(", ")}
                           </p>
                         )}
-                        <p className="text-sm font-bold text-primary">{formatOyaEatAmount(lineTotal)}</p>
+                        <p className="text-sm font-bold text-primary">
+                          {formatOyaEatAmount(lineTotal)}
+                        </p>
                         <p className="text-xs text-muted-foreground">Qty {item.quantity}</p>
                       </div>
                       <button
@@ -833,7 +890,10 @@ export function OyaEatExperience() {
         />
       )}
 
-      <SmartSuggestionSheet isOpen={locationSheetOpen} onClose={() => setLocationSheetOpen(false)} />
+      <SmartSuggestionSheet
+        isOpen={locationSheetOpen}
+        onClose={() => setLocationSheetOpen(false)}
+      />
     </AppShell>
   );
 }

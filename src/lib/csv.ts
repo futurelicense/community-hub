@@ -19,7 +19,10 @@ export function rowsToCsv(rows: Record<string, string | number | null | undefine
   return lines.join("\n");
 }
 
-export function downloadCsv(filename: string, rows: Record<string, string | number | null | undefined>[]) {
+export function downloadCsv(
+  filename: string,
+  rows: Record<string, string | number | null | undefined>[],
+) {
   const csv = rowsToCsv(rows);
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);

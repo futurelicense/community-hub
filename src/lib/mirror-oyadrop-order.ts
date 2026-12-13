@@ -1,12 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase/client";
 
-export type OyaDropOrderSource =
-  | "oya_buy"
-  | "oya_eat"
-  | "oya_med"
-  | "oya_wash"
-  | "oya_glow";
+export type OyaDropOrderSource = "oya_buy" | "oya_eat" | "oya_med" | "oya_wash" | "oya_glow";
 
 export type MirrorOyaDropOrderInput = {
   source: OyaDropOrderSource;
@@ -93,10 +88,15 @@ export async function mirrorOyaDropOrder(
   options?.queryClient?.invalidateQueries({ queryKey: ["orders", ctx.memberId] });
 }
 
-export function mirrorContextFromMembership(membership: {
-  id: string;
-  estate_id: string;
-} | null | undefined): { memberId: string; estateId: string } | null {
+export function mirrorContextFromMembership(
+  membership:
+    | {
+        id: string;
+        estate_id: string;
+      }
+    | null
+    | undefined,
+): { memberId: string; estateId: string } | null {
   if (!membership?.id || !membership.estate_id) return null;
   return { memberId: membership.id, estateId: membership.estate_id };
 }

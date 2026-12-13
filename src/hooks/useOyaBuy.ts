@@ -40,8 +40,7 @@ export async function provisionOyaDropGuestUser(input: {
   name: string;
   phoneNumber?: string | null;
 }) {
-  const clerkUserId =
-    input.clerkUserId ?? getOyaDropClerkUserId(input.myvilaUserId ?? null);
+  const clerkUserId = input.clerkUserId ?? getOyaDropClerkUserId(input.myvilaUserId ?? null);
   if (!clerkUserId) throw new Error("OyaDrop clerkUserId is not configured");
 
   console.log("[OyaDrop sync] provision guest", { clerkUserId, email: input.email });
@@ -85,10 +84,7 @@ export function useSyncOyaDropUser() {
 
   return useQuery({
     queryKey: oyaBuyKeys.synced(clerkUserId ?? ""),
-    enabled: Boolean(
-      clerkUserId &&
-        (isFixedOyaDropClerkUserId() || (user?.id && user?.email)),
-    ),
+    enabled: Boolean(clerkUserId && (isFixedOyaDropClerkUserId() || (user?.id && user?.email))),
     staleTime: 10 * 60 * 1000,
     retry: 2,
     queryFn: async () => {
@@ -104,7 +100,10 @@ export function useSyncOyaDropUser() {
           return existing.user;
         } catch (e) {
           if (isOyaDropUserMissingError(e)) {
-            console.warn("[OyaDrop sync] fixed id not registered; continuing with configured id", clerkUserId);
+            console.warn(
+              "[OyaDrop sync] fixed id not registered; continuing with configured id",
+              clerkUserId,
+            );
             return { clerkUserId, guest: true };
           }
           throw e;
@@ -302,13 +301,17 @@ export function useCreateSupermarketOrder() {
   return useMutation({
     mutationFn: async (input: CreateOyaOrderInput) => {
       if (!userId) throw new Error("Sign in required");
-      const data = await oyaUserApi<{ order: OyaOrder }>("/api/external/supermarket/orders", userId, {
-        method: "POST",
-        body: {
-          ...input,
-          orderType: "delivery",
+      const data = await oyaUserApi<{ order: OyaOrder }>(
+        "/api/external/supermarket/orders",
+        userId,
+        {
+          method: "POST",
+          body: {
+            ...input,
+            orderType: "delivery",
+          },
         },
-      });
+      );
       return data.order;
     },
     onSuccess: (order) => {

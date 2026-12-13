@@ -66,7 +66,10 @@ export function PanicAlertDialog({ open, onClose, onSubmit, unitLabel }: Props) 
   };
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-background/70 backdrop-blur-sm p-4" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-50 grid place-items-center bg-background/70 backdrop-blur-sm p-4"
+      onClick={onClose}
+    >
       <Card className="w-full max-w-md">
         <div onClick={(e) => e.stopPropagation()}>
           <div className="flex items-center gap-2 text-destructive">
@@ -104,7 +107,9 @@ export function PanicAlertDialog({ open, onClose, onSubmit, unitLabel }: Props) 
                       </div>
                     </>
                   ) : (
-                    <div className="text-muted-foreground">GPS location required for panic alerts.</div>
+                    <div className="text-muted-foreground">
+                      GPS location required for panic alerts.
+                    </div>
                   )}
                 </div>
               </div>

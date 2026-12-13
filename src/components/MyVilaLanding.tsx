@@ -24,10 +24,22 @@ import {
 } from "lucide-react";
 
 const ESTATE_PAIN = [
-  { title: "Gate chaos", body: "Paper logs, WhatsApp approvals, and zero audit trail when something goes wrong." },
-  { title: "Levy friction", body: "Chasing payments across bank transfers, spreadsheets, and angry residents." },
-  { title: "Fragmented vendors", body: "Artisans, deliveries, and shops operating outside estate visibility." },
-  { title: "No single view", body: "Management flying blind — no live picture of who is on site right now." },
+  {
+    title: "Gate chaos",
+    body: "Paper logs, WhatsApp approvals, and zero audit trail when something goes wrong.",
+  },
+  {
+    title: "Levy friction",
+    body: "Chasing payments across bank transfers, spreadsheets, and angry residents.",
+  },
+  {
+    title: "Fragmented vendors",
+    body: "Artisans, deliveries, and shops operating outside estate visibility.",
+  },
+  {
+    title: "No single view",
+    body: "Management flying blind — no live picture of who is on site right now.",
+  },
 ];
 
 const ESTATE_WINS = [
@@ -80,10 +92,26 @@ const PLATFORM_PILLARS = [
 ];
 
 const PILOT_STEPS = [
-  { step: "01", title: "Discovery call", body: "We map your gates, units, levy process, and current pain points." },
-  { step: "02", title: "Estate setup", body: "Your slug, branding, modules, and manager accounts — live in under a week." },
-  { step: "03", title: "Resident rollout", body: "Invite codes, guard training, and QR visitor flow on day one." },
-  { step: "04", title: "Go live", body: "Full audit trail, finance visibility, and ongoing platform support." },
+  {
+    step: "01",
+    title: "Discovery call",
+    body: "We map your gates, units, levy process, and current pain points.",
+  },
+  {
+    step: "02",
+    title: "Estate setup",
+    body: "Your slug, branding, modules, and manager accounts — live in under a week.",
+  },
+  {
+    step: "03",
+    title: "Resident rollout",
+    body: "Invite codes, guard training, and QR visitor flow on day one.",
+  },
+  {
+    step: "04",
+    title: "Go live",
+    body: "Full audit trail, finance visibility, and ongoing platform support.",
+  },
 ];
 
 function Logo({ className = "h-9" }: { className?: string }) {
@@ -97,7 +125,10 @@ function Nav() {
         <Link to="/" aria-label="MyVila App home">
           <Logo className="h-8 sm:h-9" />
         </Link>
-        <nav className="hidden items-center gap-6 text-sm text-[var(--mv-muted)] md:flex" aria-label="Primary">
+        <nav
+          className="hidden items-center gap-6 text-sm text-[var(--mv-muted)] md:flex"
+          aria-label="Primary"
+        >
           <a href="#for-estates" className="transition hover:text-white">
             For estates
           </a>
@@ -155,9 +186,9 @@ function Hero() {
               for your <span className="mv-text-gold">estate</span>
             </h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-[var(--mv-muted)] sm:text-lg">
-              <strong className="font-medium text-white">MyVila App</strong> unifies gate security, resident life,
-              levies, complaints, and optional community commerce — so your GRC, managers, and guards run on one
-              connected platform instead of ten disconnected tools.
+              <strong className="font-medium text-white">MyVila App</strong> unifies gate security,
+              resident life, levies, complaints, and optional community commerce — so your GRC,
+              managers, and guards run on one connected platform instead of ten disconnected tools.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <a
@@ -181,7 +212,9 @@ function Hero() {
               ].map((s) => (
                 <div key={s.v}>
                   <div className="text-2xl font-bold mv-text-gold sm:text-3xl">{s.k}</div>
-                  <div className="mt-0.5 text-[10px] uppercase tracking-wider text-[var(--mv-muted)] sm:text-xs">{s.v}</div>
+                  <div className="mt-0.5 text-[10px] uppercase tracking-wider text-[var(--mv-muted)] sm:text-xs">
+                    {s.v}
+                  </div>
                 </div>
               ))}
             </div>
@@ -210,15 +243,18 @@ function ForEstates() {
     <section id="for-estates" className="relative border-t border-white/10 py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-5 sm:px-6">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] mv-text-green">Built for estate leadership</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] mv-text-green">
+            Built for estate leadership
+          </p>
           <h2 className="mt-3 text-3xl font-bold sm:text-4xl lg:text-5xl">
             Stop managing a community
             <br />
             <span className="mv-text-gold">like it&apos;s 2010.</span>
           </h2>
           <p className="mt-4 text-[var(--mv-muted)]">
-            Whether you run a 200-unit Gated Community or a multi-phase development, MyVila gives your team the same
-            operational clarity residents already expect from banking and ride-hailing apps.
+            Whether you run a 200-unit Gated Community or a multi-phase development, MyVila gives
+            your team the same operational clarity residents already expect from banking and
+            ride-hailing apps.
           </p>
         </div>
 
@@ -259,7 +295,9 @@ function Platform() {
   return (
     <section id="platform" className="relative py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-5 sm:px-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] mv-text-gold">The platform</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] mv-text-gold">
+          The platform
+        </p>
         <h2 className="mt-3 max-w-2xl text-3xl font-bold sm:text-4xl lg:text-5xl">
           One ecosystem for residents, guards, managers — and you.
         </h2>
@@ -273,7 +311,9 @@ function Platform() {
               <div
                 className={
                   "grid h-11 w-11 place-items-center rounded-xl " +
-                  (accent === "green" ? "mv-bg-green-gradient text-black" : "mv-bg-gold-gradient text-black")
+                  (accent === "green"
+                    ? "mv-bg-green-gradient text-black"
+                    : "mv-bg-gold-gradient text-black")
                 }
               >
                 <Icon className="h-5 w-5" strokeWidth={2.2} />
@@ -294,15 +334,18 @@ function Security() {
       <div className="mx-auto max-w-6xl px-5 sm:px-6">
         <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] mv-text-gold">Security & access</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] mv-text-gold">
+              Security & access
+            </p>
             <h2 className="mt-3 text-3xl font-bold sm:text-4xl">
               Your shield at the gate.
               <br />
               <span className="mv-text-green">Fingerprint-grade trust.</span>
             </h2>
             <p className="mt-4 text-[var(--mv-muted)]">
-              Residents issue time-bound visitor codes. Guards scan QR from the MyVila security app. Every entry and
-              exit is logged with estate scope — so disputes end with data, not arguments.
+              Residents issue time-bound visitor codes. Guards scan QR from the MyVila security app.
+              Every entry and exit is logged with estate scope — so disputes end with data, not
+              arguments.
             </p>
             <ul className="mt-6 space-y-3">
               {[
@@ -321,7 +364,9 @@ function Security() {
 
           <div className="rounded-3xl mv-hairline bg-[var(--mv-card)] p-5 sm:p-6">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <span className="text-xs font-medium uppercase tracking-wider text-[var(--mv-muted)]">Live · Gate 1</span>
+              <span className="text-xs font-medium uppercase tracking-wider text-[var(--mv-muted)]">
+                Live · Gate 1
+              </span>
               <span className="inline-flex h-2 w-2 animate-pulse rounded-full bg-[var(--mv-green)]" />
             </div>
             <ul className="mt-4 space-y-3">
@@ -335,7 +380,9 @@ function Security() {
                   <div
                     className={
                       "grid h-9 w-9 place-items-center rounded-lg " +
-                      (row.ok ? "bg-[var(--mv-green)]/20 mv-text-green" : "bg-[var(--mv-gold)]/15 mv-text-gold")
+                      (row.ok
+                        ? "bg-[var(--mv-green)]/20 mv-text-green"
+                        : "bg-[var(--mv-gold)]/15 mv-text-gold")
                     }
                   >
                     <QrCode className="h-4 w-4" />
@@ -358,13 +405,16 @@ function Governance() {
   return (
     <section id="governance" className="relative border-t border-white/10 py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-5 sm:px-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] mv-text-green">Estate governance</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] mv-text-green">
+          Estate governance
+        </p>
         <h2 className="mt-3 max-w-2xl text-3xl font-bold sm:text-4xl lg:text-5xl">
           Weekly meetings, portfolio heads, and committee chat — built in.
         </h2>
         <p className="mt-4 max-w-2xl text-[var(--mv-muted)]">
-          Assign Chairmen, Treasurers, Security Leads, and Block Heads. Schedule estate meetings with Zoom links,
-          publish minutes, track action items, and route complaints to the right portfolio head automatically.
+          Assign Chairmen, Treasurers, Security Leads, and Block Heads. Schedule estate meetings
+          with Zoom links, publish minutes, track action items, and route complaints to the right
+          portfolio head automatically.
         </p>
         <ul className="mt-8 grid gap-3 sm:grid-cols-2">
           {[
@@ -414,7 +464,9 @@ function Pilot() {
   return (
     <section id="pilot" className="relative py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-5 sm:px-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] mv-text-green">Pilot program</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] mv-text-green">
+          Pilot program
+        </p>
         <h2 className="mt-3 text-3xl font-bold sm:text-4xl">From first call to live estate.</h2>
         <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {PILOT_STEPS.map((s) => (
@@ -443,8 +495,8 @@ function BookDemo() {
                 <span className="mv-text-gold">to your next estate?</span>
               </h2>
               <p className="mt-4 max-w-lg text-[var(--mv-muted)]">
-                Book a walkthrough for your GRC, facility manager, and security lead. We will configure a branded pilot
-                on your slug and show live gate, levy, and resident flows.
+                Book a walkthrough for your GRC, facility manager, and security lead. We will
+                configure a branded pilot on your slug and show live gate, levy, and resident flows.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link
@@ -497,14 +549,21 @@ function Footer() {
         <p className="max-w-sm text-sm text-[var(--mv-muted)]">
           MyVila App · VilaNow Intelligence — connected living for modern residential estates.
         </p>
-        <p className="text-xs text-[var(--mv-muted)]">© {new Date().getFullYear()} MyVila. All rights reserved.</p>
+        <p className="text-xs text-[var(--mv-muted)]">
+          © {new Date().getFullYear()} MyVila. All rights reserved.
+        </p>
       </div>
     </footer>
   );
 }
 
 export default function MyVilaLanding() {
-  const jsonLd = [webSiteJsonLd(), organizationJsonLd(), softwareApplicationJsonLd(), faqPageJsonLd()];
+  const jsonLd = [
+    webSiteJsonLd(),
+    organizationJsonLd(),
+    softwareApplicationJsonLd(),
+    faqPageJsonLd(),
+  ];
 
   return (
     <main className="myvila-landing min-h-screen">

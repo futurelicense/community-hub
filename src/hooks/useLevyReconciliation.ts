@@ -43,7 +43,7 @@ export function useLevyPaymentsForReconciliation() {
       if (pErr) throw pErr;
 
       const memberIds = [...new Set((payments ?? []).map((p) => p.member_id))];
-      let memberMap = new Map<string, { unit_label: string | null; full_name: string | null }>();
+      const memberMap = new Map<string, { unit_label: string | null; full_name: string | null }>();
       if (memberIds.length > 0) {
         const { data: members } = await supabase
           .from("estate_members")
@@ -91,7 +91,11 @@ export function useReconcileLevyPayment() {
   const { membership } = useAuth();
 
   return useMutation({
-    mutationFn: async (input: { paymentId: string; status: LevyReconciliationStatus; note?: string }) => {
+    mutationFn: async (input: {
+      paymentId: string;
+      status: LevyReconciliationStatus;
+      note?: string;
+    }) => {
       const { error } = await supabase.rpc("reconcile_levy_payment", {
         p_payment_id: input.paymentId,
         p_status: input.status,
@@ -133,9 +137,12 @@ export function useSuspendedResidents() {
       }[] = [];
 
       for (const r of residents ?? []) {
-        const { data: isSuspended, error: sErr } = await supabase.rpc("is_member_service_suspended", {
-          p_member_id: r.id,
-        });
+        const { data: isSuspended, error: sErr } = await supabase.rpc(
+          "is_member_service_suspended",
+          {
+            p_member_id: r.id,
+          },
+        );
         if (sErr) throw sErr;
         if (isSuspended) {
           const profile = r.profiles as { full_name: string | null } | null;

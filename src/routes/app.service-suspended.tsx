@@ -28,8 +28,8 @@ function ServiceSuspendedPage() {
         </div>
         <h1 className="mt-6 font-display text-3xl">Platform access paused</h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          Your estate service period has expired or an outstanding levy is overdue. Pay your levy to restore full
-          access — panic alerts, visitors, marketplace, and governance.
+          Your estate service period has expired or an outstanding levy is overdue. Pay your levy to
+          restore full access — panic alerts, visitors, marketplace, and governance.
         </p>
         <Card className="mt-8 !p-6 text-left">
           <div className="flex items-center gap-3">
@@ -38,7 +38,9 @@ function ServiceSuspendedPage() {
             </div>
             <div>
               <div className="text-sm font-medium">Wallet & levies still available</div>
-              <div className="text-xs text-muted-foreground">Top up and pay outstanding dues to restore service.</div>
+              <div className="text-xs text-muted-foreground">
+                Top up and pay outstanding dues to restore service.
+              </div>
             </div>
           </div>
           <Link to="/app/wallet" className="mt-5 block">

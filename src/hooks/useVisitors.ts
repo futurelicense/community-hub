@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase/client";
 import { queryKeys } from "@/lib/query-keys";
 import type { Visitor } from "@/lib/supabase/database.types";
@@ -10,37 +10,40 @@ export function useVisitors() {
   const estateId = membership?.estate_id;
   const memberId = membership?.id;
 
-  return useQuery({
-    queryKey: queryKeys.visitors(estateId ?? ""),
-    enabled: Boolean(estateId),
-    queryFn: async () => {
-      const { data, error } = await supabase
+  const query = useInfiniteQuery({
+    queryKey: [...queryKeys.visitors(estateId ?? ""), memberId, membership?.role],
+    enabled: Boolean(estateId && memberId),
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) => {
+      let request = supabase
         .from("visitors")
         .select("*")
         .eq("estate_id", estateId!)
-        .order("created_at", { ascending: false });
-
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(pageParam * 50, pageParam * 50 + 49);
+      if (membership?.role === "resident") request = request.eq("host_member_id", memberId!);
+      const { data, error } = await request;
       if (error) throw error;
-
       const hostIds = [...new Set((data ?? []).map((v) => v.host_member_id))];
       const unitByHost: Record<string, string> = {};
       if (hostIds.length > 0) {
-        const { data: hosts } = await supabase
+        const { data: hosts, error: hostError } = await supabase
           .from("estate_members")
           .select("id, unit_label")
           .in("id", hostIds);
-        for (const h of hosts ?? []) {
-          unitByHost[h.id] = h.unit_label ?? "—";
-        }
+        if (hostError) throw hostError;
+        for (const h of hosts ?? []) unitByHost[h.id] = h.unit_label ?? "—";
       }
-
       return (data ?? []).map((v) => ({
-        ...(v as Visitor),
+        ...v,
         host_unit: unitByHost[v.host_member_id] ?? "—",
         createdAt: new Date(v.created_at).getTime(),
       }));
     },
+    getNextPageParam: (lastPage, pages) => (lastPage.length === 50 ? pages.length : undefined),
   });
+  return { ...query, data: query.data?.pages.flat() };
 }
 
 export function useCreateVisitor() {
@@ -100,7 +103,11 @@ export function useVerifyVisitor() {
     mutationFn: async (code: string) => {
       const { data, error } = await supabase.rpc("verify_visitor_code", { p_code: code });
       if (error) throw error;
-      return data as { status: string; message: string; visitor?: { name: string; host_unit?: string } };
+      return data as {
+        status: string;
+        message: string;
+        visitor?: { name: string; host_unit?: string };
+      };
     },
     onSuccess: () => {
       if (membership) {

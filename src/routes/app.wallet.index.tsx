@@ -2,7 +2,15 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell, Card, Button, Input, Label, Badge } from "@/components/AppShell";
 import { formatNaira, timeAgo } from "@/lib/format";
-import { Wallet as WalletIcon, Plus, ArrowDownLeft, ArrowUpRight, Receipt, Check, CheckCircle2 } from "lucide-react";
+import {
+  Wallet as WalletIcon,
+  Plus,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Receipt,
+  Check,
+  CheckCircle2,
+} from "lucide-react";
 import { requireMembership } from "@/lib/guards";
 import {
   useWallet,
@@ -26,7 +34,14 @@ export const Route = createFileRoute("/app/wallet/")({
 function WalletPage() {
   const { membership, estate, user, role } = useAuth();
   const isResident = role === "resident";
-  const { data: wallet, isLoading } = useWallet();
+  const {
+    data: wallet,
+    isLoading,
+    error: walletError,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useWallet();
   const { levies, paidLevyIds } = useLevies();
   const { data: members = [] } = useEstateMembers();
   const topupMutation = useWalletTopup();
@@ -97,7 +112,9 @@ function WalletPage() {
       setTimeout(() => setSuccessMsg(null), 3000);
     } catch (e) {
       const msg = (e as Error).message;
-      setPayError(msg.includes("Insufficient") ? "Insufficient balance. Top up your wallet first." : msg);
+      setPayError(
+        msg.includes("Insufficient") ? "Insufficient balance. Top up your wallet first." : msg,
+      );
     }
   };
 
@@ -127,13 +144,18 @@ function WalletPage() {
       title="Wallet"
       subtitle={isResident ? undefined : "Fund your wallet, pay estate levies, and view receipts."}
       actions={
-        <Button className={isResident ? "!h-10 !rounded-xl !px-3" : ""} onClick={() => setTopupOpen(true)}>
+        <Button
+          className={isResident ? "!h-10 !rounded-xl !px-3" : ""}
+          onClick={() => setTopupOpen(true)}
+        >
           <Plus className="h-4 w-4" /> {isResident ? "" : "Fund wallet"}
         </Button>
       }
     >
       {successMsg && (
-        <div className="mb-4 rounded-2xl bg-success/10 p-4 text-sm hairline border-success/30">{successMsg}</div>
+        <div className="mb-4 rounded-2xl bg-success/10 p-4 text-sm hairline border-success/30">
+          {successMsg}
+        </div>
       )}
 
       {serviceRestored && (
@@ -142,23 +164,39 @@ function WalletPage() {
             <CheckCircle2 className="h-5 w-5 shrink-0 text-success" />
             <div className="flex-1">
               <div className="text-sm font-medium text-success">Service restored!</div>
-              <div className="text-xs text-muted-foreground">Levy paid — you have full access again.</div>
+              <div className="text-xs text-muted-foreground">
+                Levy paid — you have full access again.
+              </div>
             </div>
             <Link to="/app/resident">
-              <Button variant="outline" className="!h-8 !px-3 !text-xs">Go to dashboard</Button>
+              <Button variant="outline" className="!h-8 !px-3 !text-xs">
+                Go to dashboard
+              </Button>
             </Link>
           </div>
         </div>
       )}
 
-      <Card className={(isResident ? "!p-5 " : "!p-8 ") + "relative overflow-hidden"} compact={isResident}>
+      <Card
+        className={(isResident ? "!p-5 " : "!p-8 ") + "relative overflow-hidden"}
+        compact={isResident}
+      >
         <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
-        <div className={"relative " + (isResident ? "space-y-4" : "flex flex-wrap items-end justify-between gap-6")}>
+        <div
+          className={
+            "relative " +
+            (isResident ? "space-y-4" : "flex flex-wrap items-end justify-between gap-6")
+          }
+        >
           <div>
             <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-gold">
               <WalletIcon className="h-3.5 w-3.5" /> Balance
             </div>
-            <div className={"mt-2 font-display text-gold-gradient " + (isResident ? "text-4xl" : "text-5xl")}>
+            <div
+              className={
+                "mt-2 font-display text-gold-gradient " + (isResident ? "text-4xl" : "text-5xl")
+              }
+            >
               {isLoading ? "…" : formatNaira(balance)}
             </div>
             <div className="mt-1 text-xs text-muted-foreground">
@@ -176,6 +214,11 @@ function WalletPage() {
         </div>
       </Card>
 
+      {walletError && (
+        <p role="alert" className="mt-4 text-sm text-destructive">
+          Could not load wallet history. Please try again.
+        </p>
+      )}
       {payError && <p className="mt-4 text-sm text-destructive">{payError}</p>}
 
       <div className={"mt-6 grid gap-4 " + (isResident ? "" : "md:grid-cols-[1.2fr_1fr]")}>
@@ -189,15 +232,20 @@ function WalletPage() {
               const isPaid = paidLevyIds.has(l.id);
               const dueLabel = l.due_at
                 ? `Due ${new Date(l.due_at).toLocaleDateString("en-NG", { month: "short", day: "numeric" })}`
-                : l.period ?? "";
+                : (l.period ?? "");
               return (
-                <div key={l.id} className="flex flex-wrap items-center gap-3 rounded-xl bg-background/50 p-4 hairline">
+                <div
+                  key={l.id}
+                  className="flex flex-wrap items-center gap-3 rounded-xl bg-background/50 p-4 hairline"
+                >
                   <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary/15 text-gold">
                     <Receipt className="h-4 w-4" />
                   </div>
                   <div className="flex-1">
                     <div className="text-sm font-medium">{l.name}</div>
-                    <div className="text-xs text-muted-foreground">{isPaid ? "Paid · receipt ready" : dueLabel}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {isPaid ? "Paid · receipt ready" : dueLabel}
+                    </div>
                   </div>
                   <div className="text-right">
                     <div className="font-display text-lg">{formatNaira(l.amount)}</div>
@@ -228,7 +276,11 @@ function WalletPage() {
                     (t.amount > 0 ? "bg-success/15 text-success" : "bg-muted text-muted-foreground")
                   }
                 >
-                  {t.amount > 0 ? <ArrowDownLeft className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}
+                  {t.amount > 0 ? (
+                    <ArrowDownLeft className="h-4 w-4" />
+                  ) : (
+                    <ArrowUpRight className="h-4 w-4" />
+                  )}
                 </div>
                 <div className="flex-1">
                   <div className="text-sm">{t.label}</div>
@@ -243,11 +295,24 @@ function WalletPage() {
               </li>
             ))}
           </ul>
+          {hasNextPage && (
+            <Button
+              variant="outline"
+              className="mt-4"
+              disabled={isFetchingNextPage}
+              onClick={() => void fetchNextPage()}
+            >
+              {isFetchingNextPage ? "Loading…" : "Load more transactions"}
+            </Button>
+          )}
         </Card>
       </div>
 
       {topupOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-background/70 backdrop-blur-sm p-4" onClick={() => setTopupOpen(false)}>
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-background/70 backdrop-blur-sm p-4"
+          onClick={() => setTopupOpen(false)}
+        >
           <Card className="w-full max-w-md">
             <div onClick={(e) => e.stopPropagation()}>
               <h3 className="font-display text-2xl">Fund wallet</h3>
@@ -258,7 +323,9 @@ function WalletPage() {
                     onClick={() => setTopupMode("paystack")}
                     className={
                       "flex-1 rounded-full px-3 py-2 text-sm transition " +
-                      (topupMode === "paystack" ? "bg-gold-gradient text-primary-foreground" : "hairline text-muted-foreground")
+                      (topupMode === "paystack"
+                        ? "bg-gold-gradient text-primary-foreground"
+                        : "hairline text-muted-foreground")
                     }
                   >
                     Paystack
@@ -270,7 +337,9 @@ function WalletPage() {
                     onClick={() => setTopupMode("demo")}
                     className={
                       "flex-1 rounded-full px-3 py-2 text-sm transition " +
-                      (topupMode === "demo" ? "bg-primary/15 text-gold" : "hairline text-muted-foreground")
+                      (topupMode === "demo"
+                        ? "bg-primary/15 text-gold"
+                        : "hairline text-muted-foreground")
                     }
                   >
                     Instant (dev)
@@ -289,7 +358,9 @@ function WalletPage() {
                     onClick={() => setTopupAmt(amt.toString())}
                     className={
                       "rounded-xl px-3 py-2.5 text-sm hairline transition " +
-                      (topupAmt === amt.toString() ? "bg-primary/15 text-gold" : "bg-background/50 hover:bg-card")
+                      (topupAmt === amt.toString()
+                        ? "bg-primary/15 text-gold"
+                        : "bg-background/50 hover:bg-card")
                     }
                   >
                     {formatNaira(amt)}
@@ -297,7 +368,12 @@ function WalletPage() {
                 ))}
               </div>
               <div className="mt-4">
-                <Input type="number" value={topupAmt} onChange={(e) => setTopupAmt(e.target.value)} placeholder="Amount" />
+                <Input
+                  type="number"
+                  value={topupAmt}
+                  onChange={(e) => setTopupAmt(e.target.value)}
+                  placeholder="Amount"
+                />
               </div>
               <div className="mt-5 flex justify-end gap-2">
                 <Button variant="ghost" onClick={() => setTopupOpen(false)}>
@@ -316,11 +392,16 @@ function WalletPage() {
       )}
 
       {sendOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-background/70 backdrop-blur-sm p-4" onClick={() => setSendOpen(false)}>
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-background/70 backdrop-blur-sm p-4"
+          onClick={() => setSendOpen(false)}
+        >
           <Card className="w-full max-w-md">
             <div onClick={(e) => e.stopPropagation()}>
               <h3 className="font-display text-2xl">Send money</h3>
-              <p className="mt-1 text-sm text-muted-foreground">Transfer to another resident in your estate.</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Transfer to another resident in your estate.
+              </p>
               <div className="mt-5 grid gap-4">
                 <div>
                   <Label>Recipient</Label>
@@ -339,11 +420,20 @@ function WalletPage() {
                 </div>
                 <div>
                   <Label>Amount (₦)</Label>
-                  <Input type="number" value={sendAmt} onChange={(e) => setSendAmt(e.target.value)} placeholder="0" />
+                  <Input
+                    type="number"
+                    value={sendAmt}
+                    onChange={(e) => setSendAmt(e.target.value)}
+                    placeholder="0"
+                  />
                 </div>
                 <div>
                   <Label hint="Optional">Note</Label>
-                  <Input value={sendNote} onChange={(e) => setSendNote(e.target.value)} placeholder="e.g. Shared diesel" />
+                  <Input
+                    value={sendNote}
+                    onChange={(e) => setSendNote(e.target.value)}
+                    placeholder="e.g. Shared diesel"
+                  />
                 </div>
               </div>
               <div className="mt-5 flex justify-end gap-2">

@@ -1,7 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, Card, Badge, Button } from "@/components/AppShell";
 import { timeAgo } from "@/lib/format";
-import { ArrowRight, ScanLine, ClipboardList, ShieldAlert, Users, LogIn, LogOut } from "lucide-react";
+import {
+  ArrowRight,
+  ScanLine,
+  ClipboardList,
+  ShieldAlert,
+  Users,
+  LogIn,
+  LogOut,
+} from "lucide-react";
 import { requireRole } from "@/lib/guards";
 import { useVisitors } from "@/hooks/useVisitors";
 import { useEntries } from "@/hooks/useEntries";
@@ -52,7 +60,9 @@ function GuardHome() {
               <s.icon className="h-4 w-4" />
             </div>
             <div className="mt-4 font-display text-3xl">{s.value}</div>
-            <div className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">{s.label}</div>
+            <div className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">
+              {s.label}
+            </div>
           </Card>
         ))}
       </div>
@@ -61,7 +71,10 @@ function GuardHome() {
         <Card className="lg:col-span-2">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-lg">Expected visitors</h2>
-            <Link to="/app/visitors" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-gold">
+            <Link
+              to="/app/visitors"
+              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-gold"
+            >
               View log <ArrowRight className="h-3 w-3" />
             </Link>
           </div>
@@ -92,14 +105,20 @@ function GuardHome() {
         <Card>
           <h2 className="text-lg">Quick actions</h2>
           <div className="mt-4 space-y-2">
-            <Link to="/app/security" className="flex items-center gap-3 rounded-xl hairline bg-background/60 p-3 transition hover:-translate-y-0.5">
+            <Link
+              to="/app/security"
+              className="flex items-center gap-3 rounded-xl hairline bg-background/60 p-3 transition hover:-translate-y-0.5"
+            >
               <div className="grid h-9 w-9 place-items-center rounded-lg bg-gold-gradient text-primary-foreground shadow-glow">
                 <ScanLine className="h-4 w-4" />
               </div>
               <div className="flex-1 text-sm font-medium">Scan QR</div>
               <ArrowRight className="h-4 w-4 text-muted-foreground" />
             </Link>
-            <Link to="/app/visitors" className="flex items-center gap-3 rounded-xl hairline bg-background/60 p-3 transition hover:-translate-y-0.5">
+            <Link
+              to="/app/visitors"
+              className="flex items-center gap-3 rounded-xl hairline bg-background/60 p-3 transition hover:-translate-y-0.5"
+            >
               <div className="grid h-9 w-9 place-items-center rounded-lg bg-primary/15 text-gold">
                 <ClipboardList className="h-4 w-4" />
               </div>
@@ -116,12 +135,16 @@ function GuardHome() {
           <Badge tone="success">Live</Badge>
         </div>
         {todayEntries.length === 0 ? (
-          <div className="rounded-xl bg-background/50 p-6 text-center text-sm text-muted-foreground">No movements yet today.</div>
+          <div className="rounded-xl bg-background/50 p-6 text-center text-sm text-muted-foreground">
+            No movements yet today.
+          </div>
         ) : (
           <ul className="divide-y divide-border">
             {todayEntries.map((e) => (
               <li key={e.id} className="flex items-center gap-3 py-3">
-                <Badge tone={e.direction === "in" ? "success" : "muted"}>{e.direction === "in" ? "IN" : "OUT"}</Badge>
+                <Badge tone={e.direction === "in" ? "success" : "muted"}>
+                  {e.direction === "in" ? "IN" : "OUT"}
+                </Badge>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm">{e.who}</div>
                   <div className="text-xs text-muted-foreground">

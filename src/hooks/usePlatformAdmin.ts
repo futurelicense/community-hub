@@ -35,7 +35,8 @@ export const platformKeys = {
   transactions: (estateId: string) => ["platform", "transactions", estateId] as const,
   invites: (estateId: string) => ["platform", "invites", estateId] as const,
   admins: ["platform", "admins"] as const,
-  audit: (estateId: string, actionPrefix: string) => ["platform", "audit", estateId, actionPrefix] as const,
+  audit: (estateId: string, actionPrefix: string) =>
+    ["platform", "audit", estateId, actionPrefix] as const,
   estate: (id: string) => ["platform", "estate", id] as const,
   levies: (estateId: string) => ["platform", "levies", estateId] as const,
   paystack: ["platform", "paystack"] as const,
@@ -81,7 +82,9 @@ export function usePlatformMembers(estateId: string | undefined) {
     queryKey: platformKeys.members(estateId ?? ""),
     enabled: Boolean(estateId),
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("platform_list_members", { p_estate_id: estateId! });
+      const { data, error } = await supabase.rpc("platform_list_members", {
+        p_estate_id: estateId!,
+      });
       if (error) throw error;
       return (data ?? []) as PlatformMemberRow[];
     },
@@ -199,7 +202,9 @@ export function usePlatformLevies(estateId: string | undefined) {
     queryKey: platformKeys.levies(estateId ?? ""),
     enabled: Boolean(estateId),
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("platform_list_levies", { p_estate_id: estateId! });
+      const { data, error } = await supabase.rpc("platform_list_levies", {
+        p_estate_id: estateId!,
+      });
       if (error) throw error;
       return (data ?? []) as PlatformLevyRow[];
     },
@@ -210,7 +215,9 @@ export function usePlatformPaystackReferences() {
   return useQuery({
     queryKey: platformKeys.paystack,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("platform_list_paystack_references", { p_limit: 80 });
+      const { data, error } = await supabase.rpc("platform_list_paystack_references", {
+        p_limit: 80,
+      });
       if (error) throw error;
       return (data ?? []) as PlatformPaystackRow[];
     },
@@ -335,7 +342,12 @@ export function usePlatformUpdateEstateModules(estateId: string) {
         p_discussions: input.discussions,
       });
       if (error) throw error;
-      return data as { marketplace: boolean; artisans: boolean; governance: boolean; discussions: boolean };
+      return data as {
+        marketplace: boolean;
+        artisans: boolean;
+        governance: boolean;
+        discussions: boolean;
+      };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: platformKeys.estate(estateId) });
@@ -569,7 +581,9 @@ export function usePlatformAcknowledgeIncident() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (incidentId: string) => {
-      const { error } = await supabase.rpc("platform_acknowledge_incident", { p_incident_id: incidentId });
+      const { error } = await supabase.rpc("platform_acknowledge_incident", {
+        p_incident_id: incidentId,
+      });
       if (error) throw error;
     },
     onSuccess: () => {

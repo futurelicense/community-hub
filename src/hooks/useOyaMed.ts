@@ -203,11 +203,9 @@ export function useRemoveFromPharmacyCart() {
   return useMutation({
     mutationFn: async (cartItemId: number) => {
       if (!userId) throw new Error("Sign in required");
-      return oyaUserApi(
-        `/api/external/pharmacy/cart?cartItemId=${cartItemId}`,
-        userId,
-        { method: "DELETE" },
-      );
+      return oyaUserApi(`/api/external/pharmacy/cart?cartItemId=${cartItemId}`, userId, {
+        method: "DELETE",
+      });
     },
     onSuccess: () => {
       invalidatePharmacyCart(qc, userId);
@@ -241,11 +239,10 @@ export function useCreatePharmacyOrder() {
   return useMutation({
     mutationFn: async (input: CreatePharmacyOrderInput) => {
       if (!userId) throw new Error("Sign in required");
-      const data = await oyaUserApi<{ order: OyaOrder }>(
-        "/api/external/pharmacy/orders",
-        userId,
-        { method: "POST", body: input },
-      );
+      const data = await oyaUserApi<{ order: OyaOrder }>("/api/external/pharmacy/orders", userId, {
+        method: "POST",
+        body: input,
+      });
       return data.order;
     },
     onSuccess: (order) => {

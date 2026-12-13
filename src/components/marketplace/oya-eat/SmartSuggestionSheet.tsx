@@ -25,7 +25,7 @@ export function SmartSuggestionSheet({ isOpen, onClose }: Props) {
   const [geocoding, setGeocoding] = useState(false);
   const createSuggestion = useCreateOyaSmartSuggestion();
 
-  const useMyLocation = async () => {
+  const handleUseMyLocation = async () => {
     setLocating(true);
     try {
       const pos = await getCurrentPosition();
@@ -94,8 +94,17 @@ export function SmartSuggestionSheet({ isOpen, onClose }: Props) {
             }}
           />
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" className="text-xs" onClick={() => void useMyLocation()} disabled={locating}>
-              {locating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MapPin className="h-3.5 w-3.5" />}
+            <Button
+              variant="outline"
+              className="text-xs"
+              onClick={() => void handleUseMyLocation()}
+              disabled={locating}
+            >
+              {locating ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <MapPin className="h-3.5 w-3.5" />
+              )}
               My location
             </Button>
             <Button
@@ -104,11 +113,19 @@ export function SmartSuggestionSheet({ isOpen, onClose }: Props) {
               onClick={() => void searchAddress()}
               disabled={geocoding || !address.trim()}
             >
-              {geocoding ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />}
+              {geocoding ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Search className="h-3.5 w-3.5" />
+              )}
               Find address
             </Button>
           </div>
-          <Button className="w-full" onClick={() => void handleSave()} disabled={!address.trim() || createSuggestion.isPending}>
+          <Button
+            className="w-full"
+            onClick={() => void handleSave()}
+            disabled={!address.trim() || createSuggestion.isPending}
+          >
             {createSuggestion.isPending ? "Saving…" : "Save location"}
           </Button>
         </div>

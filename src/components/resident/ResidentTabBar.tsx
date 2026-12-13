@@ -5,9 +5,27 @@ import { isModuleEnabled } from "@/lib/estate-modules";
 import { useUnreadNotificationCount } from "@/hooks/useNotifications";
 
 const ALL_TABS = [
-  { to: "/app/resident", label: "Home", icon: Home, match: (p: string) => p === "/app/resident" || p === "/app/resident/", module: null as null },
-  { to: "/app/visitors", label: "Guests", icon: Users, match: (p: string) => p.startsWith("/app/visitors"), module: null },
-  { to: "/app/wallet", label: "Wallet", icon: Wallet, match: (p: string) => p.startsWith("/app/wallet"), module: null },
+  {
+    to: "/app/resident",
+    label: "Home",
+    icon: Home,
+    match: (p: string) => p === "/app/resident" || p === "/app/resident/",
+    module: null as null,
+  },
+  {
+    to: "/app/visitors",
+    label: "Guests",
+    icon: Users,
+    match: (p: string) => p.startsWith("/app/visitors"),
+    module: null,
+  },
+  {
+    to: "/app/wallet",
+    label: "Wallet",
+    icon: Wallet,
+    match: (p: string) => p.startsWith("/app/wallet"),
+    module: null,
+  },
   {
     to: "/app/marketplace",
     label: "Shop",

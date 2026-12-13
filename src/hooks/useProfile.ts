@@ -15,7 +15,11 @@ export function useUpdateProfile() {
   const { user } = useAuth();
 
   return useMutation({
-    mutationFn: async (input: { full_name?: string; phone?: string | null; avatar_url?: string | null }) => {
+    mutationFn: async (input: {
+      full_name?: string | null;
+      phone?: string | null;
+      avatar_url?: string | null;
+    }) => {
       if (!user) throw new Error("Not signed in");
       const { error } = await supabase.from("profiles").update(input).eq("id", user.id);
       if (error) throw error;

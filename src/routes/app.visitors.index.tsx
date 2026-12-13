@@ -13,7 +13,14 @@ export const Route = createFileRoute("/app/visitors/")({
 });
 
 function VisitorsList() {
-  const { data: visitors = [], isLoading } = useVisitors();
+  const {
+    data: visitors = [],
+    isLoading,
+    error,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useVisitors();
   const { role } = useAuth();
   const isResident = role === "resident";
 
@@ -55,8 +62,15 @@ function VisitorsList() {
         </Link>
       )}
 
+      {error && (
+        <p role="alert" className="mb-4 text-sm text-destructive">
+          Could not load history. Please try again.
+        </p>
+      )}
       {isLoading ? (
-        <MobileCard className="!py-14 text-center text-base text-muted-foreground">Loading your guests…</MobileCard>
+        <MobileCard className="!py-14 text-center text-base text-muted-foreground">
+          Loading your guests…
+        </MobileCard>
       ) : visitors.length === 0 ? (
         <MobileCard className="!py-14 text-center">
           <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-primary/15 text-gold">
@@ -86,8 +100,20 @@ function VisitorsList() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-lg font-semibold">{v.name}</span>
-                    <Badge tone={v.status === "arrived" ? "success" : v.status === "exited" ? "muted" : "gold"}>
-                      {v.status === "pending" ? "Waiting" : v.status === "arrived" ? "At gate" : "Left"}
+                    <Badge
+                      tone={
+                        v.status === "arrived"
+                          ? "success"
+                          : v.status === "exited"
+                            ? "muted"
+                            : "gold"
+                      }
+                    >
+                      {v.status === "pending"
+                        ? "Waiting"
+                        : v.status === "arrived"
+                          ? "At gate"
+                          : "Left"}
                     </Badge>
                   </div>
                   <div className="mt-2 space-y-1">
@@ -118,6 +144,16 @@ function VisitorsList() {
             </MobileCard>
           ))}
         </div>
+      )}
+      {hasNextPage && (
+        <Button
+          variant="outline"
+          className="mt-4"
+          disabled={isFetchingNextPage}
+          onClick={() => void fetchNextPage()}
+        >
+          {isFetchingNextPage ? "Loading…" : "Load more visitors"}
+        </Button>
       )}
     </AppShell>
   );

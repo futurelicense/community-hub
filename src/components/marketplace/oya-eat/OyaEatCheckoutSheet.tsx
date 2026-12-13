@@ -2,19 +2,18 @@ import { useMemo, useState } from "react";
 import { ShoppingCart, Wallet, CreditCard, Banknote, Loader2, MapPin, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/AppShell";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { formatOyaEatAmount } from "@/lib/oyadrop-format";
 import {
   getEatCartExtras,
   normalizeCartLineAddons,
   formatOrderItemAddonsStorage,
 } from "@/lib/cart-item-addons";
-import { cartExtraLineTotal, mergeProductsWithCart, resolveCartLineProduct } from "@/lib/oya-eat-product";
+import {
+  cartExtraLineTotal,
+  mergeProductsWithCart,
+  resolveCartLineProduct,
+} from "@/lib/oya-eat-product";
 import type { OyaEatCartItem, OyaShop, OyaShopProduct } from "@/hooks/useOyaEat";
 
 type PaymentMethod = "wallet" | "paystack" | "cash";
@@ -102,9 +101,7 @@ export function OyaEatCheckoutSheet({
       .filter((row): row is NonNullable<typeof row> => row != null);
   }, [cartItems, products]);
 
-  const unresolvedCartLines = cartItems.filter(
-    (item) => !resolveCartLineProduct(item, products),
-  );
+  const unresolvedCartLines = cartItems.filter((item) => !resolveCartLineProduct(item, products));
 
   const handleConfirm = async () => {
     if (unresolvedCartLines.length > 0) {
@@ -232,7 +229,9 @@ export function OyaEatCheckoutSheet({
                   <p className="font-semibold">{product.name}</p>
                   {extras.length > 0 && (
                     <p className="text-xs text-muted-foreground">
-                      {extras.map((e) => `${e.name}${(e.quantity ?? 1) > 1 ? ` ×${e.quantity}` : ""}`).join(", ")}
+                      {extras
+                        .map((e) => `${e.name}${(e.quantity ?? 1) > 1 ? ` ×${e.quantity}` : ""}`)
+                        .join(", ")}
                     </p>
                   )}
                   <p className="text-xs text-muted-foreground">Qty {item.quantity}</p>
@@ -262,13 +261,17 @@ export function OyaEatCheckoutSheet({
                   onClick={() => setPaymentMode(id)}
                   className={
                     "flex w-full items-center gap-3 rounded-xl p-3 text-left transition-colors hairline " +
-                    (paymentMode === id ? "border-primary bg-primary/5" : "bg-card hover:bg-muted/30")
+                    (paymentMode === id
+                      ? "border-primary bg-primary/5"
+                      : "bg-card hover:bg-muted/30")
                   }
                 >
                   <Icon className="h-5 w-5 text-primary" />
                   <span className="text-sm font-medium">{label}</span>
                   {id === "wallet" && (
-                    <span className="ml-auto text-xs text-muted-foreground">{formatOyaEatAmount(walletBalance)}</span>
+                    <span className="ml-auto text-xs text-muted-foreground">
+                      {formatOyaEatAmount(walletBalance)}
+                    </span>
                   )}
                 </button>
               ))}

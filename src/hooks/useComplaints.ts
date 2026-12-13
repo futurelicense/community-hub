@@ -36,8 +36,13 @@ export function useComplaints() {
       if (error) throw error;
 
       const rows = data ?? [];
-      const assigneeIds = [...new Set(rows.map((r) => r.assigned_member_id).filter(Boolean))] as string[];
-      let assigneeMap = new Map<string, { full_name: string | null; unit_label: string | null }>();
+      const assigneeIds = [
+        ...new Set(rows.map((r) => r.assigned_member_id).filter(Boolean)),
+      ] as string[];
+      const assigneeMap = new Map<
+        string,
+        { full_name: string | null; unit_label: string | null }
+      >();
 
       if (assigneeIds.length > 0) {
         const { data: members } = await supabase
@@ -46,7 +51,10 @@ export function useComplaints() {
           .in("id", assigneeIds);
         for (const m of members ?? []) {
           const profile = m.profiles as { full_name: string | null } | null;
-          assigneeMap.set(m.id, { full_name: profile?.full_name ?? null, unit_label: m.unit_label });
+          assigneeMap.set(m.id, {
+            full_name: profile?.full_name ?? null,
+            unit_label: m.unit_label,
+          });
         }
       }
 

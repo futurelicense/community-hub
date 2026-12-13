@@ -51,7 +51,9 @@ function LevyReconciliationPage() {
             <div className="font-display text-3xl text-gold">{unmatched.length}</div>
           </div>
           <div>
-            <div className="text-xs uppercase tracking-wider text-muted-foreground">Total payments</div>
+            <div className="text-xs uppercase tracking-wider text-muted-foreground">
+              Total payments
+            </div>
             <div className="font-display text-3xl">{payments.length}</div>
           </div>
         </div>
@@ -60,7 +62,9 @@ function LevyReconciliationPage() {
       {isLoading ? (
         <Card className="!p-8 text-center text-sm text-muted-foreground">Loading payments…</Card>
       ) : payments.length === 0 ? (
-        <Card className="!p-8 text-center text-sm text-muted-foreground">No levy payments yet.</Card>
+        <Card className="!p-8 text-center text-sm text-muted-foreground">
+          No levy payments yet.
+        </Card>
       ) : (
         <div className="space-y-3">
           {payments.map((p) => (
@@ -74,7 +78,9 @@ function LevyReconciliationPage() {
                   <div className="mt-1 text-xs text-muted-foreground">{timeAgo(p.paid_at)}</div>
                 </div>
                 <div className="text-right">
-                  <div className="font-display text-xl">{formatNaira(Number(p.levy?.amount ?? 0))}</div>
+                  <div className="font-display text-xl">
+                    {formatNaira(Number(p.levy?.amount ?? 0))}
+                  </div>
                   <Badge
                     tone={
                       p.reconciliation_status === "matched"

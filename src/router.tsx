@@ -11,7 +11,6 @@ export const getRouter = () => {
     scrollRestoration: true,
     defaultPreloadStaleTime: 0,
     // Private app pages use cookie auth — client-side guards avoid intermittent SSR session failures.
-    defaultSsr: false,
   });
 
   return router;

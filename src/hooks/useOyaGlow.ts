@@ -115,9 +115,7 @@ export function useBeautyBusinesses(search = "") {
       const params = new URLSearchParams();
       if (search.trim()) params.set("search", search.trim());
       const qs = params.toString();
-      const path = qs
-        ? `/api/external/beauty/public?${qs}`
-        : "/api/external/beauty/public";
+      const path = qs ? `/api/external/beauty/public?${qs}` : "/api/external/beauty/public";
       const data = await oyaPublicApi<{ beauties?: OyaBeautyBusiness[] }>(path);
       return (data.beauties ?? []).map((b) => ({
         ...b,
@@ -166,7 +164,7 @@ export function useBeautyWishlist() {
 
 async function ensureGuestUser(
   userId: string,
-  user: { id: string; email: string } | null,
+  user: { id: string; email?: string } | null,
   profile: { full_name?: string | null; phone?: string | null } | null,
   qc: ReturnType<typeof useQueryClient>,
 ) {
@@ -211,11 +209,9 @@ export function useRemoveFromBeautyWishlist() {
   return useMutation({
     mutationFn: async (beautyId: number) => {
       if (!userId) throw new Error("Sign in required");
-      return oyaUserApi(
-        `/api/external/beauty/wishlist?beautyId=${beautyId}`,
-        userId,
-        { method: "DELETE" },
-      );
+      return oyaUserApi(`/api/external/beauty/wishlist?beautyId=${beautyId}`, userId, {
+        method: "DELETE",
+      });
     },
     onSuccess: () => {
       if (userId) qc.invalidateQueries({ queryKey: oyaGlowKeys.wishlist(userId) });

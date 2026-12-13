@@ -16,17 +16,15 @@ function ArtisansHubPage() {
   const recent = bookings.slice(0, 3);
 
   return (
-    <AppShell
-      title="Home services"
-      subtitle="Book trusted pros — health, beauty & cleaning."
-    >
+    <AppShell title="Home services" subtitle="Book trusted pros — health, beauty & cleaning.">
       <div className="mb-8 animate-in fade-in slide-in-from-bottom-3 duration-500">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Sparkles className="h-4 w-4 text-gold" />
           <span>What do you need help with?</span>
         </div>
         <p className="mt-1 max-w-lg text-sm leading-relaxed text-muted-foreground">
-          Choose a service below. All providers are verified and estate access is handled automatically.
+          Choose a service below. All providers are verified and estate access is handled
+          automatically.
         </p>
       </div>
 
@@ -65,7 +63,9 @@ function ArtisansHubPage() {
 
                   <div className="mt-5 flex items-center gap-2">
                     <Icon className={`h-4 w-4 ${vertical.accent}`} />
-                    <span className={`text-xs font-semibold uppercase tracking-widest ${vertical.accent}`}>
+                    <span
+                      className={`text-xs font-semibold uppercase tracking-widest ${vertical.accent}`}
+                    >
                       {vertical.tagline}
                     </span>
                   </div>
@@ -73,7 +73,9 @@ function ArtisansHubPage() {
                   <h2 className="mt-2 font-display text-3xl transition-colors duration-300 group-hover:text-gold">
                     {vertical.title}
                   </h2>
-                  <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{vertical.description}</p>
+                  <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">
+                    {vertical.description}
+                  </p>
 
                   <div className="mt-6 flex items-center justify-between">
                     <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -102,7 +104,10 @@ function ArtisansHubPage() {
           <h2 className="font-display text-xl">Recent bookings</h2>
           <ul className="mt-4 space-y-2">
             {recent.map((b) => (
-              <li key={b.id} className="flex items-center gap-3 rounded-xl bg-background/50 p-3 hairline">
+              <li
+                key={b.id}
+                className="flex items-center gap-3 rounded-xl bg-background/50 p-3 hairline"
+              >
                 <Clock className="h-4 w-4 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">

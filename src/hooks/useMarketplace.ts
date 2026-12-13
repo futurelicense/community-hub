@@ -115,7 +115,11 @@ export function useCartMutations() {
 
   const removeItem = useMutation({
     mutationFn: async (productId: string) => {
-      await supabase.from("cart_items").delete().eq("member_id", memberId!).eq("product_id", productId);
+      await supabase
+        .from("cart_items")
+        .delete()
+        .eq("member_id", memberId!)
+        .eq("product_id", productId);
     },
     onSuccess: invalidate,
   });

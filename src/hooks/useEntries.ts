@@ -11,7 +11,7 @@ export function useEntries(limit?: number) {
   const qc = useQueryClient();
 
   const query = useQuery({
-    queryKey: queryKeys.entries(estateId ?? ""),
+    queryKey: [...queryKeys.entries(estateId ?? ""), { limit: limit ?? null }],
     enabled: Boolean(estateId),
     queryFn: async () => {
       let q = supabase
@@ -40,7 +40,12 @@ export function useEntries(limit?: number) {
       .channel(`entries:${estateId}`)
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "entry_logs", filter: `estate_id=eq.${estateId}` },
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "entry_logs",
+          filter: `estate_id=eq.${estateId}`,
+        },
         () => {
           qc.invalidateQueries({ queryKey: queryKeys.entries(estateId) });
           qc.invalidateQueries({ queryKey: queryKeys.visitors(estateId) });

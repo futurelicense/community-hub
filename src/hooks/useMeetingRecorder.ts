@@ -23,6 +23,8 @@ export function useMeetingRecorder() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
 
+  const previewUrlRef = useRef<string | null>(null);
+  const mountedRef = useRef(true);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -38,14 +40,22 @@ export function useMeetingRecorder() {
   }, []);
 
   const clearPreview = useCallback(() => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    previewUrlRef.current = null;
     setPreviewUrl(null);
     setPreviewBlob(null);
-  }, [previewUrl]);
+  }, []);
 
   const reset = useCallback(() => {
     if (timerRef.current) clearInterval(timerRef.current);
     timerRef.current = null;
+    const rec = mediaRecorderRef.current;
+    if (rec) {
+      rec.onstop = null;
+      rec.ondataavailable = null;
+      rec.onerror = null;
+      if (rec.state !== "inactive") rec.stop();
+    }
     mediaRecorderRef.current = null;
     chunksRef.current = [];
     stopTracks();
@@ -60,8 +70,7 @@ export function useMeetingRecorder() {
 
   const tickElapsed = useCallback(() => {
     if (!startedAtRef.current) return;
-    const pauseExtra =
-      pauseStartedRef.current != null ? Date.now() - pauseStartedRef.current : 0;
+    const pauseExtra = pauseStartedRef.current != null ? Date.now() - pauseStartedRef.current : 0;
     const ms = Date.now() - startedAtRef.current - pausedAccumRef.current - pauseExtra;
     setElapsedSec(Math.max(0, Math.floor(ms / 1000)));
   }, []);
@@ -85,6 +94,10 @@ export function useMeetingRecorder() {
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       streamRef.current = stream;
 
       const recorder = new MediaRecorder(stream, { mimeType });
@@ -97,6 +110,7 @@ export function useMeetingRecorder() {
       recorder.onstop = () => {
         const blob = new Blob(chunksRef.current, { type: mimeTypeRef.current });
         const url = URL.createObjectURL(blob);
+        previewUrlRef.current = url;
         setPreviewBlob(blob);
         setPreviewUrl(url);
         setStatus("stopped");
@@ -106,8 +120,8 @@ export function useMeetingRecorder() {
       };
 
       recorder.onerror = () => {
-        setError("Recording failed. Try again.");
         reset();
+        setError("Recording failed. Try again.");
       };
 
       recorder.start(1000);
@@ -153,7 +167,13 @@ export function useMeetingRecorder() {
     rec.stop();
   }, []);
 
-  useEffect(() => () => reset(), [reset]);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      reset();
+    };
+  }, [reset]);
 
   const buildFile = useCallback(
     (meetingId: string): File | null => {

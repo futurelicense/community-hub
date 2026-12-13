@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AppShell, Card, Badge } from "@/components/AppShell";
+import { AppShell, Card, Badge, Button } from "@/components/AppShell";
 import { formatNaira, timeAgo } from "@/lib/format";
 import { getOyaDropSourceLabel } from "@/lib/mirror-oyadrop-order";
 import { ShoppingBag, ArrowRight } from "lucide-react";
@@ -31,7 +31,14 @@ function statusTone(status: string): "gold" | "success" | "muted" {
 }
 
 function OrdersPage() {
-  const { data: orders = [], isLoading } = useOrders();
+  const {
+    data: orders = [],
+    isLoading,
+    error,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useOrders();
 
   return (
     <AppShell
@@ -45,6 +52,11 @@ function OrdersPage() {
         </Link>
       }
     >
+      {error && (
+        <p role="alert" className="mb-4 text-sm text-destructive">
+          Could not load history. Please try again.
+        </p>
+      )}
       {isLoading ? (
         <Card className="!p-8 text-center text-sm text-muted-foreground">Loading orders…</Card>
       ) : orders.length === 0 ? (
@@ -54,7 +66,10 @@ function OrdersPage() {
           <p className="mt-2 text-sm text-muted-foreground">
             Orders placed via OyaDrop services will appear here automatically.
           </p>
-          <Link to="/app/marketplace" className="mt-4 inline-flex items-center gap-1 text-sm text-gold hover:underline">
+          <Link
+            to="/app/marketplace"
+            className="mt-4 inline-flex items-center gap-1 text-sm text-gold hover:underline"
+          >
             Browse marketplace <ArrowRight className="h-3 w-3" />
           </Link>
         </Card>
@@ -68,7 +83,9 @@ function OrdersPage() {
                   <div className="mt-1 flex flex-wrap items-center gap-2">
                     <Badge tone="muted">{getOyaDropSourceLabel(o.source)}</Badge>
                     {o.external_order_id ? (
-                      <span className="text-xs text-muted-foreground">Ref {o.external_order_id}</span>
+                      <span className="text-xs text-muted-foreground">
+                        Ref {o.external_order_id}
+                      </span>
                     ) : null}
                   </div>
                   <div className="mt-1 text-xs text-muted-foreground">{timeAgo(o.created_at)}</div>
@@ -81,6 +98,16 @@ function OrdersPage() {
             </Card>
           ))}
         </div>
+      )}
+      {hasNextPage && (
+        <Button
+          variant="outline"
+          className="mt-4"
+          disabled={isFetchingNextPage}
+          onClick={() => void fetchNextPage()}
+        >
+          {isFetchingNextPage ? "Loading…" : "Load more orders"}
+        </Button>
       )}
     </AppShell>
   );

@@ -14,7 +14,9 @@ export function timeAgo(ts: string | number) {
 
 export function genCode(len = 6) {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  return Array.from({ length: len }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  return Array.from({ length: len }, () => chars[Math.floor(Math.random() * chars.length)]).join(
+    "",
+  );
 }
 
 export function slugify(name: string) {

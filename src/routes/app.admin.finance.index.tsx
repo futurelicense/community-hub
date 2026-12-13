@@ -2,7 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AdminCard, AdminShell, AdminTable } from "@/components/admin/AdminShell";
 import { requirePlatformAdmin } from "@/lib/guards";
-import { usePlatformEstates, usePlatformPaystackReferences, usePlatformTransactions } from "@/hooks/usePlatformAdmin";
+import {
+  usePlatformEstates,
+  usePlatformPaystackReferences,
+  usePlatformTransactions,
+} from "@/hooks/usePlatformAdmin";
 import { downloadCsv } from "@/lib/csv";
 import { formatNaira, timeAgo } from "@/lib/format";
 import { Button, Label } from "@/components/AppShell";
@@ -68,7 +72,9 @@ function AdminFinance() {
             onClick={() => setView(v)}
             className={
               "rounded-full px-4 py-2 text-sm capitalize transition hairline " +
-              (view === v ? "bg-gold-gradient text-primary-foreground" : "bg-card text-muted-foreground")
+              (view === v
+                ? "bg-gold-gradient text-primary-foreground"
+                : "bg-card text-muted-foreground")
             }
           >
             {v === "paystack" ? "Paystack" : v}
@@ -119,7 +125,12 @@ function AdminFinance() {
                       {t.label}
                       <div className="text-xs capitalize text-muted-foreground">{t.kind}</div>
                     </td>
-                    <td className={"px-4 py-3 font-medium " + (t.amount >= 0 ? "text-success" : "text-destructive")}>
+                    <td
+                      className={
+                        "px-4 py-3 font-medium " +
+                        (t.amount >= 0 ? "text-success" : "text-destructive")
+                      }
+                    >
                       {formatNaira(t.amount)}
                     </td>
                     <td className="px-4 py-3 text-xs">{t.member_name ?? t.member_email ?? "—"}</td>
@@ -136,7 +147,8 @@ function AdminFinance() {
       {view === "paystack" && (
         <AdminCard>
           <p className="mb-4 text-sm text-muted-foreground">
-            Completed wallet top-ups recorded with Paystack reference IDs (verify against Paystack dashboard for reconciliation).
+            Completed wallet top-ups recorded with Paystack reference IDs (verify against Paystack
+            dashboard for reconciliation).
           </p>
           <AdminTable>
             <thead>
@@ -162,7 +174,9 @@ function AdminFinance() {
                   <td className="px-4 py-3 font-medium text-success">{formatNaira(p.amount)}</td>
                   <td className="px-4 py-3 text-xs">{p.member_name ?? p.member_email ?? "—"}</td>
                   <td className="px-4 py-3 text-sm">{p.estate_name}</td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">{timeAgo(p.created_at)}</td>
+                  <td className="px-4 py-3 text-xs text-muted-foreground">
+                    {timeAgo(p.created_at)}
+                  </td>
                 </tr>
               ))}
             </tbody>

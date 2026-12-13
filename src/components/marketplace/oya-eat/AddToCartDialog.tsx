@@ -1,19 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Minus, CheckCircle } from "lucide-react";
 import { Button } from "@/components/AppShell";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { formatOyaEatAmount } from "@/lib/oyadrop-format";
 import {
   computeEatDiscountAmount,
   parseProductComplements,
   parseProductExtras,
 } from "@/lib/oya-eat-product";
-import type { AddToCartSelection, ComplementSelection, ExtraSelection, FastFoodItem } from "./types";
+import type {
+  AddToCartSelection,
+  ComplementSelection,
+  ExtraSelection,
+  FastFoodItem,
+} from "./types";
 
 type Props = {
   item: FastFoodItem;
@@ -80,7 +80,9 @@ export function AddToCartDialog({ item, isOpen, onClose, onConfirm }: Props) {
             <img src={item.image} alt={item.name} className="h-16 w-16 rounded-xl object-cover" />
             <div>
               <h3 className="font-semibold">{item.name}</h3>
-              <p className="font-bold text-primary">{formatOyaEatAmount(item.price - discountAmount)}</p>
+              <p className="font-bold text-primary">
+                {formatOyaEatAmount(item.price - discountAmount)}
+              </p>
             </div>
           </div>
 
@@ -161,7 +163,9 @@ export function AddToCartDialog({ item, isOpen, onClose, onConfirm }: Props) {
                           type="button"
                           onClick={() =>
                             setSelectedExtras((prev) =>
-                              prev.map((e, i) => (i === index ? { ...e, quantity: e.quantity + 1 } : e)),
+                              prev.map((e, i) =>
+                                i === index ? { ...e, quantity: e.quantity + 1 } : e,
+                              ),
                             )
                           }
                           className="rounded-lg bg-background p-1.5 hairline"

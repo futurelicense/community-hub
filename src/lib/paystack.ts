@@ -1,3 +1,5 @@
+import { supabase } from "@/lib/supabase/client";
+
 declare global {
   interface Window {
     PaystackPop?: {
@@ -31,7 +33,8 @@ export function isPaystackConfigured() {
 }
 
 function loadPaystackScript(): Promise<void> {
-  if (typeof window === "undefined") return Promise.reject(new Error("Paystack requires a browser"));
+  if (typeof window === "undefined")
+    return Promise.reject(new Error("Paystack requires a browser"));
   if (window.PaystackPop) return Promise.resolve();
   if (loadPromise) return loadPromise;
 
@@ -65,13 +68,21 @@ export async function openPaystackTopup(options: {
   await loadPaystackScript();
   if (!window.PaystackPop) throw new Error("Paystack failed to initialize");
 
-  const ref = `myvila_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
   const amountKobo = Math.round(options.amountNaira * 100);
+  if (!Number.isSafeInteger(amountKobo) || amountKobo <= 0) throw new Error("Invalid amount");
+  const { data: intent, error } = await supabase.functions.invoke("verify-paystack-topup", {
+    body: { action: "initialize", amountKobo },
+  });
+  if (error) throw error;
+  if (!intent?.reference || !intent?.email || intent.amountKobo !== amountKobo) {
+    throw new Error(intent?.error ?? "Could not initialize payment");
+  }
+  const ref = intent.reference as string;
 
   return new Promise<void>((resolve, reject) => {
     const handler = window.PaystackPop!.setup({
       key,
-      email: options.email,
+      email: intent.email,
       amount: amountKobo,
       currency: "NGN",
       ref,

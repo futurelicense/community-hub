@@ -42,7 +42,9 @@ export function openStreetMapUrl(lat: number, lon: number): string {
   return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=18/${lat}/${lon}`;
 }
 
-export async function forwardGeocode(query: string): Promise<{ lat: number; lon: number; label: string } | null> {
+export async function forwardGeocode(
+  query: string,
+): Promise<{ lat: number; lon: number; label: string } | null> {
   const q = query.trim();
   if (!q) return null;
   if (!LOCATIONIQ_KEY) return null;

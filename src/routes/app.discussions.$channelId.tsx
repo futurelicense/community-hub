@@ -89,7 +89,11 @@ function DiscussionRoom() {
               placeholder="Write a message…"
               className="flex-1 !text-base"
             />
-            <Button type="submit" disabled={!body.trim() || sendMessage.isPending} className="!px-4">
+            <Button
+              type="submit"
+              disabled={!body.trim() || sendMessage.isPending}
+              className="!px-4"
+            >
               <Send className="h-5 w-5" />
             </Button>
           </form>

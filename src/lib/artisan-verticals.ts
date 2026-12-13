@@ -24,7 +24,8 @@ export const ARTISAN_VERTICALS: Record<ArtisanVerticalId, ArtisanVerticalConfig>
     id: "med",
     title: "Oya Med",
     tagline: "Pharmacy & medications",
-    description: "Browse verified pharmacies, order OTC and prescription medications with delivery or pickup.",
+    description:
+      "Browse verified pharmacies, order OTC and prescription medications with delivery or pickup.",
     emoji: "💊",
     icon: Stethoscope,
     gradient: "from-emerald-500/20 via-emerald-500/5 to-background",
@@ -52,7 +53,8 @@ export const ARTISAN_VERTICALS: Record<ArtisanVerticalId, ArtisanVerticalConfig>
     id: "wash",
     title: "Oya Wash",
     tagline: "Laundry & cleaning",
-    description: "Pick a laundry shop, add items, schedule pickup — we collect, clean and deliver back.",
+    description:
+      "Pick a laundry shop, add items, schedule pickup — we collect, clean and deliver back.",
     emoji: "🧺",
     icon: Droplets,
     gradient: "from-sky-500/20 via-sky-500/5 to-background",

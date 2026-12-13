@@ -64,12 +64,15 @@ export function useResidentLocationBeacon(active = false) {
     if (!active || !membership?.id) return;
     if (typeof navigator === "undefined" || !navigator.geolocation) return;
 
-    let timer: ReturnType<typeof setInterval> | undefined;
+    let cancelled = false;
+    let pending = false;
 
     const ping = async () => {
-      if (document.visibilityState !== "visible") return;
+      if (cancelled || pending || document.visibilityState !== "visible") return;
+      pending = true;
       try {
         const pos = await getCurrentPosition();
+        if (cancelled) return;
         await recordRef.current({
           latitude: pos.latitude,
           longitude: pos.longitude,
@@ -77,11 +80,13 @@ export function useResidentLocationBeacon(active = false) {
         });
       } catch {
         // Permission denied or transient GPS error — skip silently
+      } finally {
+        pending = false;
       }
     };
 
     void ping();
-    timer = setInterval(() => void ping(), 90_000);
+    const timer = setInterval(() => void ping(), 90_000);
 
     const onVisible = () => {
       if (document.visibilityState === "visible") void ping();
@@ -89,6 +94,7 @@ export function useResidentLocationBeacon(active = false) {
     document.addEventListener("visibilitychange", onVisible);
 
     return () => {
+      cancelled = true;
       if (timer) clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };

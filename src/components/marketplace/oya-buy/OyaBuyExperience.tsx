@@ -25,12 +25,7 @@ import { toast } from "sonner";
 import { AppShell, Button } from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   OYA_BUY_RATE_PER_KM,
@@ -76,7 +71,7 @@ function DeliveryAddressField({
   const [locating, setLocating] = useState(false);
   const [geocoding, setGeocoding] = useState(false);
 
-  const useMyLocation = async () => {
+  const handleUseMyLocation = async () => {
     setLocating(true);
     try {
       const pos = await getCurrentPosition();
@@ -126,9 +121,13 @@ function DeliveryAddressField({
           variant="outline"
           className="text-xs"
           disabled={disabled || locating}
-          onClick={() => void useMyLocation()}
+          onClick={() => void handleUseMyLocation()}
         >
-          {locating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LocateFixed className="h-3.5 w-3.5" />}
+          {locating ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <LocateFixed className="h-3.5 w-3.5" />
+          )}
           My location
         </Button>
         <Button
@@ -138,7 +137,11 @@ function DeliveryAddressField({
           disabled={disabled || geocoding || !value.trim()}
           onClick={() => void searchAddress()}
         >
-          {geocoding ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />}
+          {geocoding ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Search className="h-3.5 w-3.5" />
+          )}
           Find address
         </Button>
       </div>
@@ -151,7 +154,8 @@ export function OyaBuyExperience() {
   const syncUser = useSyncOyaDropUser();
   const { data: supermarkets, isLoading: loadingSupermarkets } = usePublicSupermarkets();
   const [selectedSupermarket, setSelectedSupermarket] = useState<number | null>(null);
-  const { data: products, isLoading: loadingProducts } = useSupermarketProducts(selectedSupermarket);
+  const { data: products, isLoading: loadingProducts } =
+    useSupermarketProducts(selectedSupermarket);
   const { data: cartItems = [], isLoading: loadingCart } = useSupermarketCart();
   const { data: cashOnDeliveryEnabled = false } = useCashOnDeliveryStatus();
   const { data: walletBalance = 0 } = useOyaDropWalletStats();
@@ -406,8 +410,8 @@ export function OyaBuyExperience() {
 
       {syncUser.isError && (
         <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-100">
-          Checkout setup is still connecting. You can browse now — we&apos;ll register you as a guest
-          shopper when you add to cart.
+          Checkout setup is still connecting. You can browse now — we&apos;ll register you as a
+          guest shopper when you add to cart.
           <button
             type="button"
             className="ml-2 font-semibold underline"
@@ -576,12 +580,18 @@ export function OyaBuyExperience() {
                   <div className="p-3">
                     <h3 className="line-clamp-1 text-sm font-semibold">{product.name}</h3>
                     {product.description && (
-                      <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{product.description}</p>
+                      <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                        {product.description}
+                      </p>
                     )}
                     <div className="mt-2 flex items-end justify-between">
                       <div>
-                        <p className="text-lg font-bold text-primary">{formatNaira(product.price)}</p>
-                        {product.unit && <p className="text-xs text-muted-foreground">{product.unit}</p>}
+                        <p className="text-lg font-bold text-primary">
+                          {formatNaira(product.price)}
+                        </p>
+                        {product.unit && (
+                          <p className="text-xs text-muted-foreground">{product.unit}</p>
+                        )}
                       </div>
                       {product.stock > 0 && (
                         <p className="text-xs text-muted-foreground">Stock: {product.stock}</p>
@@ -630,7 +640,9 @@ export function OyaBuyExperience() {
                     )}
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">{item.name}</p>
-                      <p className="text-sm font-bold text-primary">{formatNaira(item.price * item.quantity)}</p>
+                      <p className="text-sm font-bold text-primary">
+                        {formatNaira(item.price * item.quantity)}
+                      </p>
                     </div>
                     <div className="flex items-center gap-2">
                       <button
@@ -767,7 +779,9 @@ export function OyaBuyExperience() {
                   <Wallet className="h-5 w-5 text-primary" />
                   <div className="flex-1">
                     <p className="font-semibold">OyaDrop wallet</p>
-                    <p className="text-xs text-muted-foreground">Balance: {formatNaira(walletBalance)}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Balance: {formatNaira(walletBalance)}
+                    </p>
                   </div>
                   {paymentMethod === "wallet" && walletBalance < totalAmount && (
                     <span className="text-xs text-destructive">Insufficient</span>

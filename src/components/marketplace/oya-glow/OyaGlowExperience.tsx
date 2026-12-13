@@ -24,12 +24,7 @@ import { toast } from "sonner";
 import { AppShell, Button } from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   useAddToBeautyWishlist,
@@ -67,7 +62,7 @@ function ServiceAddressField({
   const [locating, setLocating] = useState(false);
   const [geocoding, setGeocoding] = useState(false);
 
-  const useMyLocation = async () => {
+  const handleUseMyLocation = async () => {
     setLocating(true);
     try {
       const pos = await getCurrentPosition();
@@ -117,9 +112,13 @@ function ServiceAddressField({
           variant="outline"
           className="text-xs"
           disabled={disabled || locating}
-          onClick={() => void useMyLocation()}
+          onClick={() => void handleUseMyLocation()}
         >
-          {locating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LocateFixed className="h-3.5 w-3.5" />}
+          {locating ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <LocateFixed className="h-3.5 w-3.5" />
+          )}
           My location
         </Button>
         <Button
@@ -129,7 +128,11 @@ function ServiceAddressField({
           disabled={disabled || geocoding || !value.trim()}
           onClick={() => void searchAddress()}
         >
-          {geocoding ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />}
+          {geocoding ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Search className="h-3.5 w-3.5" />
+          )}
           Find address
         </Button>
       </div>
@@ -174,7 +177,8 @@ export function OyaGlowExperience() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const { data: businesses = [], isLoading: loadingBusinesses } = useBeautyBusinesses(debouncedSearch);
+  const { data: businesses = [], isLoading: loadingBusinesses } =
+    useBeautyBusinesses(debouncedSearch);
   const { data: wishlist = [] } = useBeautyWishlist();
   const { data: cashOnDeliveryEnabled = false } = useBeautyCashOnDelivery();
   const { data: walletBalance = 0 } = useOyaDropWalletStats();
@@ -347,7 +351,9 @@ export function OyaGlowExperience() {
     return (
       <AppShell title="Oya Glow" subtitle="Beauty & wellness at home">
         <div className="rounded-2xl hairline bg-card p-8 text-center">
-          <p className="text-muted-foreground">Sign in to browse beauty providers and book appointments.</p>
+          <p className="text-muted-foreground">
+            Sign in to browse beauty providers and book appointments.
+          </p>
           <Link to="/login" className="mt-4 inline-block">
             <Button>Sign in</Button>
           </Link>
@@ -376,7 +382,11 @@ export function OyaGlowExperience() {
       {syncUser.isError && (
         <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-100">
           Checkout setup is still connecting.
-          <button type="button" className="ml-2 font-semibold underline" onClick={() => syncUser.refetch()}>
+          <button
+            type="button"
+            className="ml-2 font-semibold underline"
+            onClick={() => syncUser.refetch()}
+          >
             Retry
           </button>
         </div>
@@ -398,7 +408,9 @@ export function OyaGlowExperience() {
 
       <section className="space-y-3 pb-24">
         {loadingBusinesses ? (
-          Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-28 w-full rounded-2xl" />)
+          Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-28 w-full rounded-2xl" />
+          ))
         ) : filteredBusinesses.length === 0 ? (
           <div className="py-16 text-center">
             <Award className="mx-auto mb-4 h-12 w-12 text-muted-foreground opacity-40" />
@@ -518,18 +530,24 @@ export function OyaGlowExperience() {
               <SheetHeader>
                 <div className="flex items-center gap-3">
                   {selectedProvider.logo ? (
-                    <img src={selectedProvider.logo} alt="" className="h-14 w-14 rounded-xl object-cover" />
+                    <img
+                      src={selectedProvider.logo}
+                      alt=""
+                      className="h-14 w-14 rounded-xl object-cover"
+                    />
                   ) : (
                     <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-muted">
                       <Sparkles className="h-7 w-7 text-fuchsia-400" />
                     </div>
                   )}
                   <div>
-                    <SheetTitle>{selectedProvider.businessName || selectedProvider.name}</SheetTitle>
+                    <SheetTitle>
+                      {selectedProvider.businessName || selectedProvider.name}
+                    </SheetTitle>
                     <div className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
                       <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                      {parseFloat(String(selectedProvider.rating)).toFixed(1)} ({selectedProvider.reviewCount}{" "}
-                      reviews)
+                      {parseFloat(String(selectedProvider.rating)).toFixed(1)} (
+                      {selectedProvider.reviewCount} reviews)
                     </div>
                   </div>
                 </div>
@@ -554,11 +572,17 @@ export function OyaGlowExperience() {
                             onClick={() => toggleService(service)}
                             className={
                               "flex w-full items-start gap-3 rounded-xl p-3 text-left transition-colors hairline " +
-                              (isSelected ? "border-fuchsia-500/50 bg-fuchsia-500/10" : "bg-card hover:bg-muted/40")
+                              (isSelected
+                                ? "border-fuchsia-500/50 bg-fuchsia-500/10"
+                                : "bg-card hover:bg-muted/40")
                             }
                           >
                             {service.icon ? (
-                              <img src={service.icon} alt="" className="h-10 w-10 rounded-lg object-cover" />
+                              <img
+                                src={service.icon}
+                                alt=""
+                                className="h-10 w-10 rounded-lg object-cover"
+                              />
                             ) : (
                               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-lg">
                                 ✨
@@ -577,11 +601,14 @@ export function OyaGlowExperience() {
                                   Walk-in: {formatNaira(getServiceAmountByType(service, "walk-in"))}
                                 </span>
                                 <span className="font-bold text-primary">
-                                  Home: {formatNaira(getServiceAmountByType(service, "home-service"))}
+                                  Home:{" "}
+                                  {formatNaira(getServiceAmountByType(service, "home-service"))}
                                 </span>
                               </div>
                             </div>
-                            {isSelected && <CheckCircle className="h-5 w-5 shrink-0 text-fuchsia-500" />}
+                            {isSelected && (
+                              <CheckCircle className="h-5 w-5 shrink-0 text-fuchsia-500" />
+                            )}
                           </button>
                         </li>
                       );
@@ -594,10 +621,12 @@ export function OyaGlowExperience() {
                 <div className="mt-4 space-y-3 border-t border-border pt-4">
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">
-                      {selectedServices.length} service{selectedServices.length > 1 ? "s" : ""} • ~{totalDuration}{" "}
-                      hrs
+                      {selectedServices.length} service{selectedServices.length > 1 ? "s" : ""} • ~
+                      {totalDuration} hrs
                     </span>
-                    <span className="text-lg font-bold text-primary">{formatNaira(totalPrice)}</span>
+                    <span className="text-lg font-bold text-primary">
+                      {formatNaira(totalPrice)}
+                    </span>
                   </div>
                   <Button className="w-full" onClick={() => setBookingOpen(true)}>
                     Continue to booking
@@ -620,10 +649,14 @@ export function OyaGlowExperience() {
             <div>
               <p className="mb-3 text-sm font-semibold">Service type</p>
               <div className="grid grid-cols-2 gap-3">
-                {([
+                {[
                   { value: "walk-in" as const, label: "Walk in", desc: "Visit the salon" },
-                  { value: "home-service" as const, label: "Home service", desc: "Pro comes to you" },
-                ]).map((opt) => (
+                  {
+                    value: "home-service" as const,
+                    label: "Home service",
+                    desc: "Pro comes to you",
+                  },
+                ].map((opt) => (
                   <button
                     key={opt.value}
                     type="button"
@@ -671,7 +704,9 @@ export function OyaGlowExperience() {
                     onClick={() => setSelectedDate(d.value)}
                     className={
                       "rounded-xl p-3 text-center text-sm font-semibold hairline " +
-                      (selectedDate === d.value ? "border-fuchsia-500/50 bg-fuchsia-500/10" : "bg-card")
+                      (selectedDate === d.value
+                        ? "border-fuchsia-500/50 bg-fuchsia-500/10"
+                        : "bg-card")
                     }
                   >
                     <Calendar className="mx-auto mb-1 h-4 w-4" />
@@ -695,7 +730,9 @@ export function OyaGlowExperience() {
                     onClick={() => setSelectedTime(t.value)}
                     className={
                       "rounded-xl p-3 text-center text-sm font-semibold hairline " +
-                      (selectedTime === t.value ? "border-fuchsia-500/50 bg-fuchsia-500/10" : "bg-card")
+                      (selectedTime === t.value
+                        ? "border-fuchsia-500/50 bg-fuchsia-500/10"
+                        : "bg-card")
                     }
                   >
                     <Clock className="mx-auto mb-1 h-4 w-4" />
@@ -745,7 +782,9 @@ export function OyaGlowExperience() {
                   <Wallet className="h-5 w-5 text-primary" />
                   <div className="flex-1">
                     <p className="font-semibold">OyaDrop wallet</p>
-                    <p className="text-xs text-muted-foreground">Balance: {formatNaira(walletBalance)}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Balance: {formatNaira(walletBalance)}
+                    </p>
                   </div>
                   {paymentMethod === "wallet" && walletBalance < totalPrice && (
                     <span className="text-xs text-destructive">Insufficient</span>
@@ -785,7 +824,9 @@ export function OyaGlowExperience() {
             </div>
 
             <div className="rounded-xl border border-fuchsia-500/20 bg-fuchsia-500/5 p-4">
-              <p className="mb-2 text-sm font-bold text-fuchsia-600 dark:text-fuchsia-300">Booking summary</p>
+              <p className="mb-2 text-sm font-bold text-fuchsia-600 dark:text-fuchsia-300">
+                Booking summary
+              </p>
               <ul className="space-y-1 text-sm">
                 {selectedServices.map((s) => (
                   <li key={s.id} className="flex justify-between">
@@ -844,7 +885,9 @@ export function OyaGlowExperience() {
             </div>
             <h2 className="font-display text-2xl">Booking confirmed!</h2>
             {bookedAppointment && (
-              <p className="mt-1 text-sm text-muted-foreground">ID: {bookedAppointment.appointmentId}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                ID: {bookedAppointment.appointmentId}
+              </p>
             )}
           </div>
 
@@ -860,7 +903,9 @@ export function OyaGlowExperience() {
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Total</span>
-                <span className="font-bold text-primary">{formatNaira(bookedAppointment.totalPrice)}</span>
+                <span className="font-bold text-primary">
+                  {formatNaira(bookedAppointment.totalPrice)}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Payment</span>

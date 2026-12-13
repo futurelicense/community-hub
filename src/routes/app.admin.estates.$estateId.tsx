@@ -24,7 +24,18 @@ import { parseEstateModules } from "@/lib/estate-modules";
 import { formatNaira } from "@/lib/format";
 import { Badge, Button, Input, Label } from "@/components/AppShell";
 import { usePlatformSetVehicleStickerPolicy } from "@/hooks/useVehicleStickers";
-import { Car, Crown, MessageCircle, Palette, ShoppingBag, Trash2, Upload, UserPlus, Wallet, Wrench } from "lucide-react";
+import {
+  Car,
+  Crown,
+  MessageCircle,
+  Palette,
+  ShoppingBag,
+  Trash2,
+  Upload,
+  UserPlus,
+  Wallet,
+  Wrench,
+} from "lucide-react";
 
 export const Route = createFileRoute("/app/admin/estates/$estateId")({
   beforeLoad: () => requirePlatformAdmin(),
@@ -112,11 +123,16 @@ function PlatformEstateDetail() {
   const modules = parseEstateModules(estate?.modules);
   const updateModules = usePlatformUpdateEstateModules(estateId);
   const setStickerPolicy = usePlatformSetVehicleStickerPolicy();
-  const stickerEnabled = Boolean((estate as { vehicle_stickers_enabled?: boolean } | undefined)?.vehicle_stickers_enabled);
-  const stickerQuota = Number((estate as { vehicle_sticker_resident_quota?: number } | undefined)?.vehicle_sticker_resident_quota ?? 0);
+  const stickerEnabled = Boolean(
+    (estate as { vehicle_stickers_enabled?: boolean } | undefined)?.vehicle_stickers_enabled,
+  );
+  const stickerQuota = Number(
+    (estate as { vehicle_sticker_resident_quota?: number } | undefined)
+      ?.vehicle_sticker_resident_quota ?? 0,
+  );
   const [stickerQuotaInput, setStickerQuotaInput] = useState("0");
   useEffect(() => {
-    if (estate) setStickerQuotaInput(String(stickerQuota));
+    setStickerQuotaInput(String(stickerQuota));
   }, [estate?.id, stickerQuota]);
   const { data: members = [], isLoading, error } = usePlatformMembers(estateId);
   const { data: invites = [] } = usePlatformInvites(estateId);
@@ -208,7 +224,9 @@ function PlatformEstateDetail() {
             onClick={() => setTab(t.id)}
             className={
               "rounded-full px-4 py-2 text-sm font-medium transition hairline " +
-              (tab === t.id ? "bg-gold-gradient text-primary-foreground" : "bg-card text-muted-foreground hover:text-foreground")
+              (tab === t.id
+                ? "bg-gold-gradient text-primary-foreground"
+                : "bg-card text-muted-foreground hover:text-foreground")
             }
           >
             {t.label}
@@ -230,10 +248,18 @@ function PlatformEstateDetail() {
                 <h2 className="font-display text-xl">Appoint manager</h2>
               </div>
               <div className="mt-4 flex gap-2">
-                <Input value={managerEmail} onChange={(e) => setManagerEmail(e.target.value)} placeholder="email" className="flex-1" />
+                <Input
+                  value={managerEmail}
+                  onChange={(e) => setManagerEmail(e.target.value)}
+                  placeholder="email"
+                  className="flex-1"
+                />
                 <Button
                   onClick={() =>
-                    appointManager.mutateAsync({ email: managerEmail }).then(() => flash("Manager appointed.")).catch((e) => flash((e as Error).message))
+                    appointManager
+                      .mutateAsync({ email: managerEmail })
+                      .then(() => flash("Manager appointed."))
+                      .catch((e) => flash((e as Error).message))
                   }
                 >
                   Appoint
@@ -246,7 +272,12 @@ function PlatformEstateDetail() {
                 <h2 className="font-display text-xl">Add member</h2>
               </div>
               <div className="mt-4 grid gap-2 sm:grid-cols-3">
-                <Input value={addEmail} onChange={(e) => setAddEmail(e.target.value)} placeholder="email" className="sm:col-span-2" />
+                <Input
+                  value={addEmail}
+                  onChange={(e) => setAddEmail(e.target.value)}
+                  placeholder="email"
+                  className="sm:col-span-2"
+                />
                 <select
                   className="rounded-xl border border-border bg-background/60 px-3 py-2 text-sm"
                   value={addRole}
@@ -258,7 +289,10 @@ function PlatformEstateDetail() {
                 <Button
                   className="sm:col-span-3"
                   onClick={() =>
-                    addMember.mutateAsync({ email: addEmail, role: addRole }).then(() => flash("Added.")).catch((e) => flash((e as Error).message))
+                    addMember
+                      .mutateAsync({ email: addEmail, role: addRole })
+                      .then(() => flash("Added."))
+                      .catch((e) => flash((e as Error).message))
                   }
                 >
                   Add
@@ -284,7 +318,10 @@ function PlatformEstateDetail() {
                     flash("CSV needs header: email,role,unit");
                     return;
                   }
-                  bulkAdd.mutateAsync(rows).then((r) => flash(`Added ${r.added}, skipped ${r.skipped}.`)).catch((err) => flash((err as Error).message));
+                  bulkAdd
+                    .mutateAsync(rows)
+                    .then((r) => flash(`Added ${r.added}, skipped ${r.skipped}.`))
+                    .catch((err) => flash((err as Error).message));
                   e.target.value = "";
                 }}
               />
@@ -294,7 +331,8 @@ function PlatformEstateDetail() {
               </Button>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              Format: <code className="text-gold">email,role,unit</code> — users must already have accounts.
+              Format: <code className="text-gold">email,role,unit</code> — users must already have
+              accounts.
             </p>
           </AdminCard>
 
@@ -328,7 +366,12 @@ function PlatformEstateDetail() {
                     <td className="px-4 py-3">
                       <select
                         value={m.role}
-                        onChange={(e) => updateMember.mutate({ memberId: m.member_id, role: e.target.value as MemberRole })}
+                        onChange={(e) =>
+                          updateMember.mutate({
+                            memberId: m.member_id,
+                            role: e.target.value as MemberRole,
+                          })
+                        }
                         className="rounded-lg border border-border bg-background/60 px-2 py-1 text-xs capitalize"
                       >
                         {ROLES.map((r) => (
@@ -356,7 +399,11 @@ function PlatformEstateDetail() {
                           {m.status === "active" ? "Suspend" : "Activate"}
                         </Button>
                         {m.user_id && (
-                          <Link to="/app/admin/users/$userId" params={{ userId: m.user_id }} className="text-xs text-gold hover:underline self-center px-2">
+                          <Link
+                            to="/app/admin/users/$userId"
+                            params={{ userId: m.user_id }}
+                            className="text-xs text-gold hover:underline self-center px-2"
+                          >
                             Profile
                           </Link>
                         )}
@@ -374,13 +421,20 @@ function PlatformEstateDetail() {
         <AdminCard>
           <h2 className="font-display text-xl">Invite codes</h2>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Input value={inviteCode} onChange={(e) => setInviteCode(e.target.value.toUpperCase())} placeholder="VH-9421" className="max-w-xs" />
+            <Input
+              value={inviteCode}
+              onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
+              placeholder="VH-9421"
+              className="max-w-xs"
+            />
             <Button
               onClick={() =>
-                createInvite.mutateAsync({ estateId, code: inviteCode, role: "resident" }).then(() => {
-                  setInviteCode("");
-                  flash("Invite created.");
-                })
+                createInvite
+                  .mutateAsync({ estateId, code: inviteCode, role: "resident" })
+                  .then(() => {
+                    setInviteCode("");
+                    flash("Invite created.");
+                  })
               }
             >
               Create resident invite
@@ -388,9 +442,13 @@ function PlatformEstateDetail() {
             <Button
               variant="outline"
               onClick={() =>
-                createInvite.mutateAsync({ estateId, code: inviteCode || `G-${Date.now().toString(36).slice(-4).toUpperCase()}`, role: "guard" }).then(() =>
-                  flash("Guard invite created."),
-                )
+                createInvite
+                  .mutateAsync({
+                    estateId,
+                    code: inviteCode || `G-${Date.now().toString(36).slice(-4).toUpperCase()}`,
+                    role: "guard",
+                  })
+                  .then(() => flash("Guard invite created."))
               }
             >
               Create guard invite
@@ -398,13 +456,20 @@ function PlatformEstateDetail() {
           </div>
           <ul className="mt-6 space-y-2">
             {invites.map((inv) => (
-              <li key={inv.id} className="flex items-center gap-3 rounded-xl bg-background/50 px-4 py-3 hairline">
+              <li
+                key={inv.id}
+                className="flex items-center gap-3 rounded-xl bg-background/50 px-4 py-3 hairline"
+              >
                 <span className="font-mono text-gold">{inv.code}</span>
                 <Badge tone="muted">{inv.role}</Badge>
                 <span className="text-sm text-muted-foreground">
                   {inv.uses_count}/{inv.max_uses} uses
                 </span>
-                <Button variant="ghost" className="!ml-auto !px-2 !py-1 !text-xs" onClick={() => revokeInvite.mutateAsync(inv.id).then(() => flash("Revoked."))}>
+                <Button
+                  variant="ghost"
+                  className="!ml-auto !px-2 !py-1 !text-xs"
+                  onClick={() => revokeInvite.mutateAsync(inv.id).then(() => flash("Revoked."))}
+                >
                   <Trash2 className="h-3 w-3" />
                 </Button>
               </li>
@@ -419,7 +484,9 @@ function PlatformEstateDetail() {
             <Palette className="h-5 w-5 text-gold" />
             <h2 className="font-display text-xl">Whitelabel branding</h2>
           </div>
-          <p className="mt-2 text-sm text-muted-foreground">Theme applies to residents, guards, and managers in this estate.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Theme applies to residents, guards, and managers in this estate.
+          </p>
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
             {(
               [
@@ -437,7 +504,9 @@ function PlatformEstateDetail() {
                 <Label>{label}</Label>
                 <Input
                   defaultValue={defaultVal ?? ""}
-                  onChange={(e) => setBrandForm((f) => ({ ...f, [key]: e.target.value || undefined }))}
+                  onChange={(e) =>
+                    setBrandForm((f) => ({ ...f, [key]: e.target.value || undefined }))
+                  }
                   placeholder={key.includes("color") ? "#C9A227" : ""}
                 />
               </div>
@@ -461,7 +530,8 @@ function PlatformEstateDetail() {
         <AdminCard className="max-w-xl">
           <h2 className="font-display text-xl">Feature modules</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Turn features on or off for this estate. When disabled, residents and managers no longer see those sections; access is blocked server-side.
+            Turn features on or off for this estate. When disabled, residents and managers no longer
+            see those sections; access is blocked server-side.
           </p>
           <div className="mt-6 space-y-4">
             <ModuleToggle
@@ -496,8 +566,8 @@ function PlatformEstateDetail() {
               <h3 className="font-display text-lg">Vehicle stickers</h3>
             </div>
             <p className="mt-2 text-sm text-muted-foreground">
-              Allow the estate manager to generate printable vehicle stickers (QR + plate) for residents. Set how many
-              residents can receive stickers.
+              Allow the estate manager to generate printable vehicle stickers (QR + plate) for
+              residents. Set how many residents can receive stickers.
             </p>
             <ModuleToggle
               icon={Car}
@@ -551,7 +621,8 @@ function PlatformEstateDetail() {
         <AdminCard className="max-w-lg">
           <h2 className="font-display text-xl">Estate lifecycle</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Active estates accept gate traffic. Suspended blocks new activity. Archived is read-only retention.
+            Active estates accept gate traffic. Suspended blocks new activity. Archived is read-only
+            retention.
           </p>
           <div className="mt-4 grid gap-4">
             <div>
@@ -560,7 +631,8 @@ function PlatformEstateDetail() {
                 defaultValue={estate?.name}
                 onBlur={(e) => {
                   const v = e.target.value.trim();
-                  if (v && v !== estate?.name) updateEstate.mutateAsync({ estateId, name: v }).then(() => flash("Updated."));
+                  if (v && v !== estate?.name)
+                    updateEstate.mutateAsync({ estateId, name: v }).then(() => flash("Updated."));
                 }}
               />
             </div>
@@ -568,7 +640,11 @@ function PlatformEstateDetail() {
               <Label>City</Label>
               <Input
                 defaultValue={estate?.city ?? ""}
-                onBlur={(e) => updateEstate.mutateAsync({ estateId, city: e.target.value }).then(() => flash("Updated."))}
+                onBlur={(e) =>
+                  updateEstate
+                    .mutateAsync({ estateId, city: e.target.value })
+                    .then(() => flash("Updated."))
+                }
               />
             </div>
             <div className="flex flex-wrap gap-2 pt-2">
@@ -578,7 +654,10 @@ function PlatformEstateDetail() {
               <Button variant="outline" onClick={() => setStatus("suspended")}>
                 Suspend
               </Button>
-              <Button variant="danger" onClick={() => confirm("Archive this estate?") && setStatus("archived")}>
+              <Button
+                variant="danger"
+                onClick={() => confirm("Archive this estate?") && setStatus("archived")}
+              >
                 Archive
               </Button>
             </div>
@@ -593,8 +672,19 @@ function PlatformEstateDetail() {
             <h2 className="font-display text-xl">Levies & compliance</h2>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Input value={levyName} onChange={(e) => setLevyName(e.target.value)} placeholder="Levy name" className="max-w-xs" />
-            <Input value={levyAmount} onChange={(e) => setLevyAmount(e.target.value)} placeholder="Amount (NGN)" type="number" className="max-w-[140px]" />
+            <Input
+              value={levyName}
+              onChange={(e) => setLevyName(e.target.value)}
+              placeholder="Levy name"
+              className="max-w-xs"
+            />
+            <Input
+              value={levyAmount}
+              onChange={(e) => setLevyAmount(e.target.value)}
+              placeholder="Amount (NGN)"
+              type="number"
+              className="max-w-[140px]"
+            />
             <Button
               onClick={() => {
                 const amount = Number(levyAmount);
@@ -627,7 +717,11 @@ function PlatformEstateDetail() {
                   <td className="px-4 py-3">{formatNaira(l.collected)}</td>
                   <td className="px-4 py-3">{l.payment_count}</td>
                   <td className="px-4 py-3">
-                    <Button variant="ghost" className="!px-2" onClick={() => deleteLevy.mutateAsync(l.id).then(() => flash("Deleted."))}>
+                    <Button
+                      variant="ghost"
+                      className="!px-2"
+                      onClick={() => deleteLevy.mutateAsync(l.id).then(() => flash("Deleted."))}
+                    >
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </td>

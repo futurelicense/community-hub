@@ -44,7 +44,12 @@ export function useIncidents() {
       .channel(`incidents:${estateId}`)
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "security_incidents", filter: `estate_id=eq.${estateId}` },
+        {
+          event: "*",
+          schema: "public",
+          table: "security_incidents",
+          filter: `estate_id=eq.${estateId}`,
+        },
         () => qc.invalidateQueries({ queryKey: ["incidents", estateId] }),
       )
       .subscribe();
@@ -71,7 +76,8 @@ export function useReportIncident() {
     }) => {
       const { data, error } = await supabase.rpc("report_security_incident", {
         p_incident_type: input.incidentType,
-        p_title: input.title ?? (input.incidentType === "panic" ? "PANIC ALERT" : "Security incident"),
+        p_title:
+          input.title ?? (input.incidentType === "panic" ? "PANIC ALERT" : "Security incident"),
         p_description: input.description ?? null,
         p_location: input.location ?? null,
         p_latitude: input.latitude ?? null,

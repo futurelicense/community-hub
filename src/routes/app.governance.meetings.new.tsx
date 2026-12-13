@@ -2,7 +2,11 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { AppShell, Card, Button, Input, Label } from "@/components/AppShell";
 import { requireGovernanceModule } from "@/lib/guards";
-import { useCanManageGovernance, useCreateMeeting, useGovernanceRoles } from "@/hooks/useGovernance";
+import {
+  useCanManageGovernance,
+  useCreateMeeting,
+  useGovernanceRoles,
+} from "@/hooks/useGovernance";
 import type { MeetingCadence } from "@/lib/governance";
 
 export const Route = createFileRoute("/app/governance/meetings/new")({
@@ -63,7 +67,11 @@ function NewMeetingPage() {
         <div className="grid gap-4">
           <div>
             <Label>Title</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Monthly residents meeting" />
+            <Input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Monthly residents meeting"
+            />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -91,7 +99,11 @@ function NewMeetingPage() {
           </div>
           <div>
             <Label>Date & time</Label>
-            <Input type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} />
+            <Input
+              type="datetime-local"
+              value={scheduledAt}
+              onChange={(e) => setScheduledAt(e.target.value)}
+            />
           </div>
           <div>
             <Label>Committee (optional)</Label>
@@ -110,7 +122,11 @@ function NewMeetingPage() {
           </div>
           <div>
             <Label>Location</Label>
-            <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Clubhouse / Block A" />
+            <Input
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              placeholder="Clubhouse / Block A"
+            />
           </div>
           <div>
             <Label>Zoom / Meet link</Label>
@@ -133,20 +149,32 @@ function NewMeetingPage() {
           <div className="rounded-xl bg-background/50 p-4 hairline">
             <div className="text-sm font-medium">In-app reminders</div>
             <p className="mt-1 text-xs text-muted-foreground">
-              Residents get notified in the bell icon — schedule a cron job for 24h/1h reminders (see SUPABASE.md).
+              Residents get notified in the bell icon — schedule a cron job for 24h/1h reminders
+              (see SUPABASE.md).
             </p>
             <label className="mt-3 flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={remind24h} onChange={(e) => setRemind24h(e.target.checked)} />
+              <input
+                type="checkbox"
+                checked={remind24h}
+                onChange={(e) => setRemind24h(e.target.checked)}
+              />
               Remind 24 hours before
             </label>
             <label className="mt-2 flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={remind1h} onChange={(e) => setRemind1h(e.target.checked)} />
+              <input
+                type="checkbox"
+                checked={remind1h}
+                onChange={(e) => setRemind1h(e.target.checked)}
+              />
               Remind 1 hour before
             </label>
           </div>
         </div>
         <div className="mt-6 flex justify-end">
-          <Button onClick={submit} disabled={!title.trim() || !scheduledAt || createMeeting.isPending}>
+          <Button
+            onClick={submit}
+            disabled={!title.trim() || !scheduledAt || createMeeting.isPending}
+          >
             Create meeting
           </Button>
         </div>

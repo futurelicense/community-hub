@@ -27,9 +27,13 @@ function CommitteeChatIndex() {
           <MessageSquare className="mx-auto h-10 w-10 text-gold" />
           <h2 className="mt-4 font-display text-2xl">No channels yet</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Seed governance roles to create committee channels, or ask your estate manager to assign you a leadership role.
+            Seed governance roles to create committee channels, or ask your estate manager to assign
+            you a leadership role.
           </p>
-          <Link to="/app/governance" className="mt-4 inline-block text-sm text-gold hover:underline">
+          <Link
+            to="/app/governance"
+            className="mt-4 inline-block text-sm text-gold hover:underline"
+          >
             Back to governance
           </Link>
         </Card>
@@ -47,7 +51,9 @@ function CommitteeChatIndex() {
               </div>
               <div className="min-w-0 flex-1">
                 <div className="font-medium">{c.name}</div>
-                {c.description && <div className="truncate text-xs text-muted-foreground">{c.description}</div>}
+                {c.description && (
+                  <div className="truncate text-xs text-muted-foreground">{c.description}</div>
+                )}
               </div>
               <ArrowRight className="h-4 w-4 text-muted-foreground" />
             </Link>
