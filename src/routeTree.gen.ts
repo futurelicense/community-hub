@@ -9,63 +9,63 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as LoginRouteImport } from './routes/login'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/app.index'
-import { Route as OnboardingResidentRouteImport } from './routes/onboarding.resident'
-import { Route as OnboardingEstateRouteImport } from './routes/onboarding.estate'
-import { Route as AppSettingsRouteImport } from './routes/app.settings'
-import { Route as AppServiceSuspendedRouteImport } from './routes/app.service-suspended'
-import { Route as AppResidentRouteImport } from './routes/app.resident'
 import { Route as AppGuardRouteImport } from './routes/app.guard'
-import { Route as AppWalletIndexRouteImport } from './routes/app.wallet.index'
-import { Route as AppVisitorsIndexRouteImport } from './routes/app.visitors.index'
-import { Route as AppSecurityIndexRouteImport } from './routes/app.security.index'
-import { Route as AppOrdersIndexRouteImport } from './routes/app.orders.index'
-import { Route as AppMarketplaceIndexRouteImport } from './routes/app.marketplace.index'
-import { Route as AppManagerIndexRouteImport } from './routes/app.manager.index'
-import { Route as AppGovernanceIndexRouteImport } from './routes/app.governance.index'
-import { Route as AppDiscussionsIndexRouteImport } from './routes/app.discussions.index'
-import { Route as AppComplaintsIndexRouteImport } from './routes/app.complaints.index'
-import { Route as AppArtisansIndexRouteImport } from './routes/app.artisans.index'
+import { Route as AppResidentRouteImport } from './routes/app.resident'
+import { Route as AppServiceSuspendedRouteImport } from './routes/app.service-suspended'
+import { Route as AppSettingsRouteImport } from './routes/app.settings'
+import { Route as OnboardingEstateRouteImport } from './routes/onboarding.estate'
+import { Route as OnboardingResidentRouteImport } from './routes/onboarding.resident'
 import { Route as AppAdminIndexRouteImport } from './routes/app.admin.index'
-import { Route as AppVisitorsNewRouteImport } from './routes/app.visitors.new'
-import { Route as AppResidentMoreRouteImport } from './routes/app.resident.more'
-import { Route as AppMarketplaceEatRouteImport } from './routes/app.marketplace.eat'
-import { Route as AppMarketplaceBuyRouteImport } from './routes/app.marketplace.buy'
-import { Route as AppManagerVehicleStickersRouteImport } from './routes/app.manager.vehicle-stickers'
-import { Route as AppManagerReconciliationRouteImport } from './routes/app.manager.reconciliation'
-import { Route as AppManagerOperationsRouteImport } from './routes/app.manager.operations'
-import { Route as AppManagerMapRouteImport } from './routes/app.manager.map'
-import { Route as AppGovernanceRolesRouteImport } from './routes/app.governance.roles'
-import { Route as AppDiscussionsChannelIdRouteImport } from './routes/app.discussions.$channelId'
-import { Route as AppArtisansWashRouteImport } from './routes/app.artisans.wash'
-import { Route as AppArtisansMedRouteImport } from './routes/app.artisans.med'
-import { Route as AppArtisansGlowRouteImport } from './routes/app.artisans.glow'
 import { Route as AppAdminMapRouteImport } from './routes/app.admin.map'
-import { Route as AppGovernanceChatIndexRouteImport } from './routes/app.governance.chat.index'
-import { Route as AppAdminUsersIndexRouteImport } from './routes/app.admin.users.index'
-import { Route as AppAdminTeamIndexRouteImport } from './routes/app.admin.team.index'
-import { Route as AppAdminSecurityIndexRouteImport } from './routes/app.admin.security.index'
-import { Route as AppAdminOperationsIndexRouteImport } from './routes/app.admin.operations.index'
-import { Route as AppAdminInvitesIndexRouteImport } from './routes/app.admin.invites.index'
-import { Route as AppAdminFinanceIndexRouteImport } from './routes/app.admin.finance.index'
-import { Route as AppAdminEstatesIndexRouteImport } from './routes/app.admin.estates.index'
+import { Route as AppArtisansIndexRouteImport } from './routes/app.artisans.index'
+import { Route as AppArtisansGlowRouteImport } from './routes/app.artisans.glow'
+import { Route as AppArtisansMedRouteImport } from './routes/app.artisans.med'
+import { Route as AppArtisansWashRouteImport } from './routes/app.artisans.wash'
+import { Route as AppComplaintsIndexRouteImport } from './routes/app.complaints.index'
+import { Route as AppDiscussionsIndexRouteImport } from './routes/app.discussions.index'
+import { Route as AppDiscussionsChannelIdRouteImport } from './routes/app.discussions.$channelId'
+import { Route as AppGovernanceIndexRouteImport } from './routes/app.governance.index'
+import { Route as AppGovernanceRolesRouteImport } from './routes/app.governance.roles'
+import { Route as AppManagerIndexRouteImport } from './routes/app.manager.index'
+import { Route as AppManagerMapRouteImport } from './routes/app.manager.map'
+import { Route as AppManagerOperationsRouteImport } from './routes/app.manager.operations'
+import { Route as AppManagerReconciliationRouteImport } from './routes/app.manager.reconciliation'
+import { Route as AppManagerVehicleStickersRouteImport } from './routes/app.manager.vehicle-stickers'
+import { Route as AppMarketplaceIndexRouteImport } from './routes/app.marketplace.index'
+import { Route as AppMarketplaceBuyRouteImport } from './routes/app.marketplace.buy'
+import { Route as AppMarketplaceEatRouteImport } from './routes/app.marketplace.eat'
+import { Route as AppOrdersIndexRouteImport } from './routes/app.orders.index'
+import { Route as AppResidentMoreRouteImport } from './routes/app.resident.more'
+import { Route as AppSecurityIndexRouteImport } from './routes/app.security.index'
+import { Route as AppVisitorsIndexRouteImport } from './routes/app.visitors.index'
+import { Route as AppVisitorsNewRouteImport } from './routes/app.visitors.new'
+import { Route as AppWalletIndexRouteImport } from './routes/app.wallet.index'
 import { Route as AppAdminAuditIndexRouteImport } from './routes/app.admin.audit.index'
-import { Route as AppGovernanceMeetingsNewRouteImport } from './routes/app.governance.meetings.new'
-import { Route as AppGovernanceMeetingsMeetingIdRouteImport } from './routes/app.governance.meetings.$meetingId'
-import { Route as AppGovernanceChatChannelIdRouteImport } from './routes/app.governance.chat.$channelId'
-import { Route as AppAdminUsersUserIdRouteImport } from './routes/app.admin.users.$userId'
+import { Route as AppAdminEstatesIndexRouteImport } from './routes/app.admin.estates.index'
 import { Route as AppAdminEstatesEstateIdRouteImport } from './routes/app.admin.estates.$estateId'
+import { Route as AppAdminFinanceIndexRouteImport } from './routes/app.admin.finance.index'
+import { Route as AppAdminInvitesIndexRouteImport } from './routes/app.admin.invites.index'
+import { Route as AppAdminOperationsIndexRouteImport } from './routes/app.admin.operations.index'
+import { Route as AppAdminSecurityIndexRouteImport } from './routes/app.admin.security.index'
+import { Route as AppAdminTeamIndexRouteImport } from './routes/app.admin.team.index'
+import { Route as AppAdminUsersIndexRouteImport } from './routes/app.admin.users.index'
+import { Route as AppAdminUsersUserIdRouteImport } from './routes/app.admin.users.$userId'
+import { Route as AppGovernanceChatIndexRouteImport } from './routes/app.governance.chat.index'
+import { Route as AppGovernanceChatChannelIdRouteImport } from './routes/app.governance.chat.$channelId'
+import { Route as AppGovernanceMeetingsMeetingIdRouteImport } from './routes/app.governance.meetings.$meetingId'
+import { Route as AppGovernanceMeetingsNewRouteImport } from './routes/app.governance.meetings.new'
 
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -73,24 +73,9 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/app/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OnboardingResidentRoute = OnboardingResidentRouteImport.update({
-  id: '/onboarding/resident',
-  path: '/onboarding/resident',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OnboardingEstateRoute = OnboardingEstateRouteImport.update({
-  id: '/onboarding/estate',
-  path: '/onboarding/estate',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppSettingsRoute = AppSettingsRouteImport.update({
-  id: '/app/settings',
-  path: '/app/settings',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppServiceSuspendedRoute = AppServiceSuspendedRouteImport.update({
-  id: '/app/service-suspended',
-  path: '/app/service-suspended',
+const AppGuardRoute = AppGuardRouteImport.update({
+  id: '/app/guard',
+  path: '/app/guard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppResidentRoute = AppResidentRouteImport.update({
@@ -98,59 +83,24 @@ const AppResidentRoute = AppResidentRouteImport.update({
   path: '/app/resident',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppGuardRoute = AppGuardRouteImport.update({
-  id: '/app/guard',
-  path: '/app/guard',
+const AppServiceSuspendedRoute = AppServiceSuspendedRouteImport.update({
+  id: '/app/service-suspended',
+  path: '/app/service-suspended',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppWalletIndexRoute = AppWalletIndexRouteImport.update({
-  id: '/app/wallet/',
-  path: '/app/wallet/',
+const AppSettingsRoute = AppSettingsRouteImport.update({
+  id: '/app/settings',
+  path: '/app/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppVisitorsIndexRoute = AppVisitorsIndexRouteImport.update({
-  id: '/app/visitors/',
-  path: '/app/visitors/',
+const OnboardingEstateRoute = OnboardingEstateRouteImport.update({
+  id: '/onboarding/estate',
+  path: '/onboarding/estate',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppSecurityIndexRoute = AppSecurityIndexRouteImport.update({
-  id: '/app/security/',
-  path: '/app/security/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppOrdersIndexRoute = AppOrdersIndexRouteImport.update({
-  id: '/app/orders/',
-  path: '/app/orders/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppMarketplaceIndexRoute = AppMarketplaceIndexRouteImport.update({
-  id: '/app/marketplace/',
-  path: '/app/marketplace/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppManagerIndexRoute = AppManagerIndexRouteImport.update({
-  id: '/app/manager/',
-  path: '/app/manager/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppGovernanceIndexRoute = AppGovernanceIndexRouteImport.update({
-  id: '/app/governance/',
-  path: '/app/governance/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppDiscussionsIndexRoute = AppDiscussionsIndexRouteImport.update({
-  id: '/app/discussions/',
-  path: '/app/discussions/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppComplaintsIndexRoute = AppComplaintsIndexRouteImport.update({
-  id: '/app/complaints/',
-  path: '/app/complaints/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppArtisansIndexRoute = AppArtisansIndexRouteImport.update({
-  id: '/app/artisans/',
-  path: '/app/artisans/',
+const OnboardingResidentRoute = OnboardingResidentRouteImport.update({
+  id: '/onboarding/resident',
+  path: '/onboarding/resident',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
@@ -158,66 +108,14 @@ const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
   path: '/app/admin/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppVisitorsNewRoute = AppVisitorsNewRouteImport.update({
-  id: '/app/visitors/new',
-  path: '/app/visitors/new',
+const AppAdminMapRoute = AppAdminMapRouteImport.update({
+  id: '/app/admin/map',
+  path: '/app/admin/map',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppResidentMoreRoute = AppResidentMoreRouteImport.update({
-  id: '/more',
-  path: '/more',
-  getParentRoute: () => AppResidentRoute,
-} as any)
-const AppMarketplaceEatRoute = AppMarketplaceEatRouteImport.update({
-  id: '/app/marketplace/eat',
-  path: '/app/marketplace/eat',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppMarketplaceBuyRoute = AppMarketplaceBuyRouteImport.update({
-  id: '/app/marketplace/buy',
-  path: '/app/marketplace/buy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppManagerVehicleStickersRoute =
-  AppManagerVehicleStickersRouteImport.update({
-    id: '/app/manager/vehicle-stickers',
-    path: '/app/manager/vehicle-stickers',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const AppManagerReconciliationRoute =
-  AppManagerReconciliationRouteImport.update({
-    id: '/app/manager/reconciliation',
-    path: '/app/manager/reconciliation',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const AppManagerOperationsRoute = AppManagerOperationsRouteImport.update({
-  id: '/app/manager/operations',
-  path: '/app/manager/operations',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppManagerMapRoute = AppManagerMapRouteImport.update({
-  id: '/app/manager/map',
-  path: '/app/manager/map',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppGovernanceRolesRoute = AppGovernanceRolesRouteImport.update({
-  id: '/app/governance/roles',
-  path: '/app/governance/roles',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppDiscussionsChannelIdRoute = AppDiscussionsChannelIdRouteImport.update({
-  id: '/app/discussions/$channelId',
-  path: '/app/discussions/$channelId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppArtisansWashRoute = AppArtisansWashRouteImport.update({
-  id: '/app/artisans/wash',
-  path: '/app/artisans/wash',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppArtisansMedRoute = AppArtisansMedRouteImport.update({
-  id: '/app/artisans/med',
-  path: '/app/artisans/med',
+const AppArtisansIndexRoute = AppArtisansIndexRouteImport.update({
+  id: '/app/artisans/',
+  path: '/app/artisans/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppArtisansGlowRoute = AppArtisansGlowRouteImport.update({
@@ -225,49 +123,111 @@ const AppArtisansGlowRoute = AppArtisansGlowRouteImport.update({
   path: '/app/artisans/glow',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppAdminMapRoute = AppAdminMapRouteImport.update({
-  id: '/app/admin/map',
-  path: '/app/admin/map',
+const AppArtisansMedRoute = AppArtisansMedRouteImport.update({
+  id: '/app/artisans/med',
+  path: '/app/artisans/med',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppGovernanceChatIndexRoute = AppGovernanceChatIndexRouteImport.update({
-  id: '/app/governance/chat/',
-  path: '/app/governance/chat/',
+const AppArtisansWashRoute = AppArtisansWashRouteImport.update({
+  id: '/app/artisans/wash',
+  path: '/app/artisans/wash',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppAdminUsersIndexRoute = AppAdminUsersIndexRouteImport.update({
-  id: '/app/admin/users/',
-  path: '/app/admin/users/',
+const AppComplaintsIndexRoute = AppComplaintsIndexRouteImport.update({
+  id: '/app/complaints/',
+  path: '/app/complaints/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppAdminTeamIndexRoute = AppAdminTeamIndexRouteImport.update({
-  id: '/app/admin/team/',
-  path: '/app/admin/team/',
+const AppDiscussionsIndexRoute = AppDiscussionsIndexRouteImport.update({
+  id: '/app/discussions/',
+  path: '/app/discussions/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppAdminSecurityIndexRoute = AppAdminSecurityIndexRouteImport.update({
-  id: '/app/admin/security/',
-  path: '/app/admin/security/',
+const AppDiscussionsChannelIdRoute = AppDiscussionsChannelIdRouteImport.update({
+  id: '/app/discussions/$channelId',
+  path: '/app/discussions/$channelId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppAdminOperationsIndexRoute = AppAdminOperationsIndexRouteImport.update({
-  id: '/app/admin/operations/',
-  path: '/app/admin/operations/',
+const AppGovernanceIndexRoute = AppGovernanceIndexRouteImport.update({
+  id: '/app/governance/',
+  path: '/app/governance/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppAdminInvitesIndexRoute = AppAdminInvitesIndexRouteImport.update({
-  id: '/app/admin/invites/',
-  path: '/app/admin/invites/',
+const AppGovernanceRolesRoute = AppGovernanceRolesRouteImport.update({
+  id: '/app/governance/roles',
+  path: '/app/governance/roles',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppAdminFinanceIndexRoute = AppAdminFinanceIndexRouteImport.update({
-  id: '/app/admin/finance/',
-  path: '/app/admin/finance/',
+const AppManagerIndexRoute = AppManagerIndexRouteImport.update({
+  id: '/app/manager/',
+  path: '/app/manager/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppAdminEstatesIndexRoute = AppAdminEstatesIndexRouteImport.update({
-  id: '/app/admin/estates/',
-  path: '/app/admin/estates/',
+const AppManagerMapRoute = AppManagerMapRouteImport.update({
+  id: '/app/manager/map',
+  path: '/app/manager/map',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppManagerOperationsRoute = AppManagerOperationsRouteImport.update({
+  id: '/app/manager/operations',
+  path: '/app/manager/operations',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppManagerReconciliationRoute =
+  AppManagerReconciliationRouteImport.update({
+    id: '/app/manager/reconciliation',
+    path: '/app/manager/reconciliation',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AppManagerVehicleStickersRoute =
+  AppManagerVehicleStickersRouteImport.update({
+    id: '/app/manager/vehicle-stickers',
+    path: '/app/manager/vehicle-stickers',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AppMarketplaceIndexRoute = AppMarketplaceIndexRouteImport.update({
+  id: '/app/marketplace/',
+  path: '/app/marketplace/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppMarketplaceBuyRoute = AppMarketplaceBuyRouteImport.update({
+  id: '/app/marketplace/buy',
+  path: '/app/marketplace/buy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppMarketplaceEatRoute = AppMarketplaceEatRouteImport.update({
+  id: '/app/marketplace/eat',
+  path: '/app/marketplace/eat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppOrdersIndexRoute = AppOrdersIndexRouteImport.update({
+  id: '/app/orders/',
+  path: '/app/orders/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppResidentMoreRoute = AppResidentMoreRouteImport.update({
+  id: '/more',
+  path: '/more',
+  getParentRoute: () => AppResidentRoute,
+} as any)
+const AppSecurityIndexRoute = AppSecurityIndexRouteImport.update({
+  id: '/app/security/',
+  path: '/app/security/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppVisitorsIndexRoute = AppVisitorsIndexRouteImport.update({
+  id: '/app/visitors/',
+  path: '/app/visitors/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppVisitorsNewRoute = AppVisitorsNewRouteImport.update({
+  id: '/app/visitors/new',
+  path: '/app/visitors/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppWalletIndexRoute = AppWalletIndexRouteImport.update({
+  id: '/app/wallet/',
+  path: '/app/wallet/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppAdminAuditIndexRoute = AppAdminAuditIndexRouteImport.update({
@@ -275,10 +235,60 @@ const AppAdminAuditIndexRoute = AppAdminAuditIndexRouteImport.update({
   path: '/app/admin/audit/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppGovernanceMeetingsNewRoute =
-  AppGovernanceMeetingsNewRouteImport.update({
-    id: '/app/governance/meetings/new',
-    path: '/app/governance/meetings/new',
+const AppAdminEstatesIndexRoute = AppAdminEstatesIndexRouteImport.update({
+  id: '/app/admin/estates/',
+  path: '/app/admin/estates/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppAdminEstatesEstateIdRoute = AppAdminEstatesEstateIdRouteImport.update({
+  id: '/app/admin/estates/$estateId',
+  path: '/app/admin/estates/$estateId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppAdminFinanceIndexRoute = AppAdminFinanceIndexRouteImport.update({
+  id: '/app/admin/finance/',
+  path: '/app/admin/finance/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppAdminInvitesIndexRoute = AppAdminInvitesIndexRouteImport.update({
+  id: '/app/admin/invites/',
+  path: '/app/admin/invites/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppAdminOperationsIndexRoute = AppAdminOperationsIndexRouteImport.update({
+  id: '/app/admin/operations/',
+  path: '/app/admin/operations/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppAdminSecurityIndexRoute = AppAdminSecurityIndexRouteImport.update({
+  id: '/app/admin/security/',
+  path: '/app/admin/security/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppAdminTeamIndexRoute = AppAdminTeamIndexRouteImport.update({
+  id: '/app/admin/team/',
+  path: '/app/admin/team/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppAdminUsersIndexRoute = AppAdminUsersIndexRouteImport.update({
+  id: '/app/admin/users/',
+  path: '/app/admin/users/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppAdminUsersUserIdRoute = AppAdminUsersUserIdRouteImport.update({
+  id: '/app/admin/users/$userId',
+  path: '/app/admin/users/$userId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppGovernanceChatIndexRoute = AppGovernanceChatIndexRouteImport.update({
+  id: '/app/governance/chat/',
+  path: '/app/governance/chat/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppGovernanceChatChannelIdRoute =
+  AppGovernanceChatChannelIdRouteImport.update({
+    id: '/app/governance/chat/$channelId',
+    path: '/app/governance/chat/$channelId',
     getParentRoute: () => rootRouteImport,
   } as any)
 const AppGovernanceMeetingsMeetingIdRoute =
@@ -287,22 +297,12 @@ const AppGovernanceMeetingsMeetingIdRoute =
     path: '/app/governance/meetings/$meetingId',
     getParentRoute: () => rootRouteImport,
   } as any)
-const AppGovernanceChatChannelIdRoute =
-  AppGovernanceChatChannelIdRouteImport.update({
-    id: '/app/governance/chat/$channelId',
-    path: '/app/governance/chat/$channelId',
+const AppGovernanceMeetingsNewRoute =
+  AppGovernanceMeetingsNewRouteImport.update({
+    id: '/app/governance/meetings/new',
+    path: '/app/governance/meetings/new',
     getParentRoute: () => rootRouteImport,
   } as any)
-const AppAdminUsersUserIdRoute = AppAdminUsersUserIdRouteImport.update({
-  id: '/app/admin/users/$userId',
-  path: '/app/admin/users/$userId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppAdminEstatesEstateIdRoute = AppAdminEstatesEstateIdRouteImport.update({
-  id: '/app/admin/estates/$estateId',
-  path: '/app/admin/estates/$estateId',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -660,18 +660,18 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/': {
       id: '/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/': {
@@ -681,32 +681,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/onboarding/resident': {
-      id: '/onboarding/resident'
-      path: '/onboarding/resident'
-      fullPath: '/onboarding/resident'
-      preLoaderRoute: typeof OnboardingResidentRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/onboarding/estate': {
-      id: '/onboarding/estate'
-      path: '/onboarding/estate'
-      fullPath: '/onboarding/estate'
-      preLoaderRoute: typeof OnboardingEstateRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app/settings': {
-      id: '/app/settings'
-      path: '/app/settings'
-      fullPath: '/app/settings'
-      preLoaderRoute: typeof AppSettingsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app/service-suspended': {
-      id: '/app/service-suspended'
-      path: '/app/service-suspended'
-      fullPath: '/app/service-suspended'
-      preLoaderRoute: typeof AppServiceSuspendedRouteImport
+    '/app/guard': {
+      id: '/app/guard'
+      path: '/app/guard'
+      fullPath: '/app/guard'
+      preLoaderRoute: typeof AppGuardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/resident': {
@@ -716,81 +695,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppResidentRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/guard': {
-      id: '/app/guard'
-      path: '/app/guard'
-      fullPath: '/app/guard'
-      preLoaderRoute: typeof AppGuardRouteImport
+    '/app/service-suspended': {
+      id: '/app/service-suspended'
+      path: '/app/service-suspended'
+      fullPath: '/app/service-suspended'
+      preLoaderRoute: typeof AppServiceSuspendedRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/wallet/': {
-      id: '/app/wallet/'
-      path: '/app/wallet'
-      fullPath: '/app/wallet/'
-      preLoaderRoute: typeof AppWalletIndexRouteImport
+    '/app/settings': {
+      id: '/app/settings'
+      path: '/app/settings'
+      fullPath: '/app/settings'
+      preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/visitors/': {
-      id: '/app/visitors/'
-      path: '/app/visitors'
-      fullPath: '/app/visitors/'
-      preLoaderRoute: typeof AppVisitorsIndexRouteImport
+    '/onboarding/estate': {
+      id: '/onboarding/estate'
+      path: '/onboarding/estate'
+      fullPath: '/onboarding/estate'
+      preLoaderRoute: typeof OnboardingEstateRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/security/': {
-      id: '/app/security/'
-      path: '/app/security'
-      fullPath: '/app/security/'
-      preLoaderRoute: typeof AppSecurityIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app/orders/': {
-      id: '/app/orders/'
-      path: '/app/orders'
-      fullPath: '/app/orders/'
-      preLoaderRoute: typeof AppOrdersIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app/marketplace/': {
-      id: '/app/marketplace/'
-      path: '/app/marketplace'
-      fullPath: '/app/marketplace/'
-      preLoaderRoute: typeof AppMarketplaceIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app/manager/': {
-      id: '/app/manager/'
-      path: '/app/manager'
-      fullPath: '/app/manager/'
-      preLoaderRoute: typeof AppManagerIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app/governance/': {
-      id: '/app/governance/'
-      path: '/app/governance'
-      fullPath: '/app/governance/'
-      preLoaderRoute: typeof AppGovernanceIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app/discussions/': {
-      id: '/app/discussions/'
-      path: '/app/discussions'
-      fullPath: '/app/discussions/'
-      preLoaderRoute: typeof AppDiscussionsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app/complaints/': {
-      id: '/app/complaints/'
-      path: '/app/complaints'
-      fullPath: '/app/complaints/'
-      preLoaderRoute: typeof AppComplaintsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app/artisans/': {
-      id: '/app/artisans/'
-      path: '/app/artisans'
-      fullPath: '/app/artisans/'
-      preLoaderRoute: typeof AppArtisansIndexRouteImport
+    '/onboarding/resident': {
+      id: '/onboarding/resident'
+      path: '/onboarding/resident'
+      fullPath: '/onboarding/resident'
+      preLoaderRoute: typeof OnboardingResidentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/admin/': {
@@ -800,88 +730,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/visitors/new': {
-      id: '/app/visitors/new'
-      path: '/app/visitors/new'
-      fullPath: '/app/visitors/new'
-      preLoaderRoute: typeof AppVisitorsNewRouteImport
+    '/app/admin/map': {
+      id: '/app/admin/map'
+      path: '/app/admin/map'
+      fullPath: '/app/admin/map'
+      preLoaderRoute: typeof AppAdminMapRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/resident/more': {
-      id: '/app/resident/more'
-      path: '/more'
-      fullPath: '/app/resident/more'
-      preLoaderRoute: typeof AppResidentMoreRouteImport
-      parentRoute: typeof AppResidentRoute
-    }
-    '/app/marketplace/eat': {
-      id: '/app/marketplace/eat'
-      path: '/app/marketplace/eat'
-      fullPath: '/app/marketplace/eat'
-      preLoaderRoute: typeof AppMarketplaceEatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app/marketplace/buy': {
-      id: '/app/marketplace/buy'
-      path: '/app/marketplace/buy'
-      fullPath: '/app/marketplace/buy'
-      preLoaderRoute: typeof AppMarketplaceBuyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app/manager/vehicle-stickers': {
-      id: '/app/manager/vehicle-stickers'
-      path: '/app/manager/vehicle-stickers'
-      fullPath: '/app/manager/vehicle-stickers'
-      preLoaderRoute: typeof AppManagerVehicleStickersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app/manager/reconciliation': {
-      id: '/app/manager/reconciliation'
-      path: '/app/manager/reconciliation'
-      fullPath: '/app/manager/reconciliation'
-      preLoaderRoute: typeof AppManagerReconciliationRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app/manager/operations': {
-      id: '/app/manager/operations'
-      path: '/app/manager/operations'
-      fullPath: '/app/manager/operations'
-      preLoaderRoute: typeof AppManagerOperationsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app/manager/map': {
-      id: '/app/manager/map'
-      path: '/app/manager/map'
-      fullPath: '/app/manager/map'
-      preLoaderRoute: typeof AppManagerMapRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app/governance/roles': {
-      id: '/app/governance/roles'
-      path: '/app/governance/roles'
-      fullPath: '/app/governance/roles'
-      preLoaderRoute: typeof AppGovernanceRolesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app/discussions/$channelId': {
-      id: '/app/discussions/$channelId'
-      path: '/app/discussions/$channelId'
-      fullPath: '/app/discussions/$channelId'
-      preLoaderRoute: typeof AppDiscussionsChannelIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app/artisans/wash': {
-      id: '/app/artisans/wash'
-      path: '/app/artisans/wash'
-      fullPath: '/app/artisans/wash'
-      preLoaderRoute: typeof AppArtisansWashRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app/artisans/med': {
-      id: '/app/artisans/med'
-      path: '/app/artisans/med'
-      fullPath: '/app/artisans/med'
-      preLoaderRoute: typeof AppArtisansMedRouteImport
+    '/app/artisans/': {
+      id: '/app/artisans/'
+      path: '/app/artisans'
+      fullPath: '/app/artisans/'
+      preLoaderRoute: typeof AppArtisansIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/artisans/glow': {
@@ -891,67 +751,151 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppArtisansGlowRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/admin/map': {
-      id: '/app/admin/map'
-      path: '/app/admin/map'
-      fullPath: '/app/admin/map'
-      preLoaderRoute: typeof AppAdminMapRouteImport
+    '/app/artisans/med': {
+      id: '/app/artisans/med'
+      path: '/app/artisans/med'
+      fullPath: '/app/artisans/med'
+      preLoaderRoute: typeof AppArtisansMedRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/governance/chat/': {
-      id: '/app/governance/chat/'
-      path: '/app/governance/chat'
-      fullPath: '/app/governance/chat/'
-      preLoaderRoute: typeof AppGovernanceChatIndexRouteImport
+    '/app/artisans/wash': {
+      id: '/app/artisans/wash'
+      path: '/app/artisans/wash'
+      fullPath: '/app/artisans/wash'
+      preLoaderRoute: typeof AppArtisansWashRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/admin/users/': {
-      id: '/app/admin/users/'
-      path: '/app/admin/users'
-      fullPath: '/app/admin/users/'
-      preLoaderRoute: typeof AppAdminUsersIndexRouteImport
+    '/app/complaints/': {
+      id: '/app/complaints/'
+      path: '/app/complaints'
+      fullPath: '/app/complaints/'
+      preLoaderRoute: typeof AppComplaintsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/admin/team/': {
-      id: '/app/admin/team/'
-      path: '/app/admin/team'
-      fullPath: '/app/admin/team/'
-      preLoaderRoute: typeof AppAdminTeamIndexRouteImport
+    '/app/discussions/': {
+      id: '/app/discussions/'
+      path: '/app/discussions'
+      fullPath: '/app/discussions/'
+      preLoaderRoute: typeof AppDiscussionsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/admin/security/': {
-      id: '/app/admin/security/'
-      path: '/app/admin/security'
-      fullPath: '/app/admin/security/'
-      preLoaderRoute: typeof AppAdminSecurityIndexRouteImport
+    '/app/discussions/$channelId': {
+      id: '/app/discussions/$channelId'
+      path: '/app/discussions/$channelId'
+      fullPath: '/app/discussions/$channelId'
+      preLoaderRoute: typeof AppDiscussionsChannelIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/admin/operations/': {
-      id: '/app/admin/operations/'
-      path: '/app/admin/operations'
-      fullPath: '/app/admin/operations/'
-      preLoaderRoute: typeof AppAdminOperationsIndexRouteImport
+    '/app/governance/': {
+      id: '/app/governance/'
+      path: '/app/governance'
+      fullPath: '/app/governance/'
+      preLoaderRoute: typeof AppGovernanceIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/admin/invites/': {
-      id: '/app/admin/invites/'
-      path: '/app/admin/invites'
-      fullPath: '/app/admin/invites/'
-      preLoaderRoute: typeof AppAdminInvitesIndexRouteImport
+    '/app/governance/roles': {
+      id: '/app/governance/roles'
+      path: '/app/governance/roles'
+      fullPath: '/app/governance/roles'
+      preLoaderRoute: typeof AppGovernanceRolesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/admin/finance/': {
-      id: '/app/admin/finance/'
-      path: '/app/admin/finance'
-      fullPath: '/app/admin/finance/'
-      preLoaderRoute: typeof AppAdminFinanceIndexRouteImport
+    '/app/manager/': {
+      id: '/app/manager/'
+      path: '/app/manager'
+      fullPath: '/app/manager/'
+      preLoaderRoute: typeof AppManagerIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/admin/estates/': {
-      id: '/app/admin/estates/'
-      path: '/app/admin/estates'
-      fullPath: '/app/admin/estates/'
-      preLoaderRoute: typeof AppAdminEstatesIndexRouteImport
+    '/app/manager/map': {
+      id: '/app/manager/map'
+      path: '/app/manager/map'
+      fullPath: '/app/manager/map'
+      preLoaderRoute: typeof AppManagerMapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/manager/operations': {
+      id: '/app/manager/operations'
+      path: '/app/manager/operations'
+      fullPath: '/app/manager/operations'
+      preLoaderRoute: typeof AppManagerOperationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/manager/reconciliation': {
+      id: '/app/manager/reconciliation'
+      path: '/app/manager/reconciliation'
+      fullPath: '/app/manager/reconciliation'
+      preLoaderRoute: typeof AppManagerReconciliationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/manager/vehicle-stickers': {
+      id: '/app/manager/vehicle-stickers'
+      path: '/app/manager/vehicle-stickers'
+      fullPath: '/app/manager/vehicle-stickers'
+      preLoaderRoute: typeof AppManagerVehicleStickersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/marketplace/': {
+      id: '/app/marketplace/'
+      path: '/app/marketplace'
+      fullPath: '/app/marketplace/'
+      preLoaderRoute: typeof AppMarketplaceIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/marketplace/buy': {
+      id: '/app/marketplace/buy'
+      path: '/app/marketplace/buy'
+      fullPath: '/app/marketplace/buy'
+      preLoaderRoute: typeof AppMarketplaceBuyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/marketplace/eat': {
+      id: '/app/marketplace/eat'
+      path: '/app/marketplace/eat'
+      fullPath: '/app/marketplace/eat'
+      preLoaderRoute: typeof AppMarketplaceEatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/orders/': {
+      id: '/app/orders/'
+      path: '/app/orders'
+      fullPath: '/app/orders/'
+      preLoaderRoute: typeof AppOrdersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/resident/more': {
+      id: '/app/resident/more'
+      path: '/more'
+      fullPath: '/app/resident/more'
+      preLoaderRoute: typeof AppResidentMoreRouteImport
+      parentRoute: typeof AppResidentRoute
+    }
+    '/app/security/': {
+      id: '/app/security/'
+      path: '/app/security'
+      fullPath: '/app/security/'
+      preLoaderRoute: typeof AppSecurityIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/visitors/': {
+      id: '/app/visitors/'
+      path: '/app/visitors'
+      fullPath: '/app/visitors/'
+      preLoaderRoute: typeof AppVisitorsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/visitors/new': {
+      id: '/app/visitors/new'
+      path: '/app/visitors/new'
+      fullPath: '/app/visitors/new'
+      preLoaderRoute: typeof AppVisitorsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/wallet/': {
+      id: '/app/wallet/'
+      path: '/app/wallet'
+      fullPath: '/app/wallet/'
+      preLoaderRoute: typeof AppWalletIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/admin/audit/': {
@@ -961,25 +905,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminAuditIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/governance/meetings/new': {
-      id: '/app/governance/meetings/new'
-      path: '/app/governance/meetings/new'
-      fullPath: '/app/governance/meetings/new'
-      preLoaderRoute: typeof AppGovernanceMeetingsNewRouteImport
+    '/app/admin/estates/': {
+      id: '/app/admin/estates/'
+      path: '/app/admin/estates'
+      fullPath: '/app/admin/estates/'
+      preLoaderRoute: typeof AppAdminEstatesIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/governance/meetings/$meetingId': {
-      id: '/app/governance/meetings/$meetingId'
-      path: '/app/governance/meetings/$meetingId'
-      fullPath: '/app/governance/meetings/$meetingId'
-      preLoaderRoute: typeof AppGovernanceMeetingsMeetingIdRouteImport
+    '/app/admin/estates/$estateId': {
+      id: '/app/admin/estates/$estateId'
+      path: '/app/admin/estates/$estateId'
+      fullPath: '/app/admin/estates/$estateId'
+      preLoaderRoute: typeof AppAdminEstatesEstateIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/governance/chat/$channelId': {
-      id: '/app/governance/chat/$channelId'
-      path: '/app/governance/chat/$channelId'
-      fullPath: '/app/governance/chat/$channelId'
-      preLoaderRoute: typeof AppGovernanceChatChannelIdRouteImport
+    '/app/admin/finance/': {
+      id: '/app/admin/finance/'
+      path: '/app/admin/finance'
+      fullPath: '/app/admin/finance/'
+      preLoaderRoute: typeof AppAdminFinanceIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/admin/invites/': {
+      id: '/app/admin/invites/'
+      path: '/app/admin/invites'
+      fullPath: '/app/admin/invites/'
+      preLoaderRoute: typeof AppAdminInvitesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/admin/operations/': {
+      id: '/app/admin/operations/'
+      path: '/app/admin/operations'
+      fullPath: '/app/admin/operations/'
+      preLoaderRoute: typeof AppAdminOperationsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/admin/security/': {
+      id: '/app/admin/security/'
+      path: '/app/admin/security'
+      fullPath: '/app/admin/security/'
+      preLoaderRoute: typeof AppAdminSecurityIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/admin/team/': {
+      id: '/app/admin/team/'
+      path: '/app/admin/team'
+      fullPath: '/app/admin/team/'
+      preLoaderRoute: typeof AppAdminTeamIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/admin/users/': {
+      id: '/app/admin/users/'
+      path: '/app/admin/users'
+      fullPath: '/app/admin/users/'
+      preLoaderRoute: typeof AppAdminUsersIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/admin/users/$userId': {
@@ -989,11 +968,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminUsersUserIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/admin/estates/$estateId': {
-      id: '/app/admin/estates/$estateId'
-      path: '/app/admin/estates/$estateId'
-      fullPath: '/app/admin/estates/$estateId'
-      preLoaderRoute: typeof AppAdminEstatesEstateIdRouteImport
+    '/app/governance/chat/': {
+      id: '/app/governance/chat/'
+      path: '/app/governance/chat'
+      fullPath: '/app/governance/chat/'
+      preLoaderRoute: typeof AppGovernanceChatIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/governance/chat/$channelId': {
+      id: '/app/governance/chat/$channelId'
+      path: '/app/governance/chat/$channelId'
+      fullPath: '/app/governance/chat/$channelId'
+      preLoaderRoute: typeof AppGovernanceChatChannelIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/governance/meetings/$meetingId': {
+      id: '/app/governance/meetings/$meetingId'
+      path: '/app/governance/meetings/$meetingId'
+      fullPath: '/app/governance/meetings/$meetingId'
+      preLoaderRoute: typeof AppGovernanceMeetingsMeetingIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/governance/meetings/new': {
+      id: '/app/governance/meetings/new'
+      path: '/app/governance/meetings/new'
+      fullPath: '/app/governance/meetings/new'
+      preLoaderRoute: typeof AppGovernanceMeetingsNewRouteImport
       parentRoute: typeof rootRouteImport
     }
   }

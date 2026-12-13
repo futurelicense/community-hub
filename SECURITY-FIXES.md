@@ -92,3 +92,9 @@ empty Supabase project. It records migration history so subsequent CLI migration
 can continue normally. Do not rerun it against an installed application. Regenerate
 it with `python3 scripts/build-sql-deployment.py` after changing migration files.
 The avatar migration timestamp is `20250609121000`, keeping all versions unique.
+
+TanStack Start security update
+
+The application pins `@tanstack/react-start` to `1.168.60`; the lockfile resolves
+`@tanstack/start-server-core` to `1.169.39`. These are patched versions for
+CVE-2026-102989. Advisory: https://github.com/TanStack/router/security/advisories/GHSA-qx66-fv34-fjm8.

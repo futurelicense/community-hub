@@ -37,11 +37,12 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   console.error("[MyVila] route error:", error);
   const router = useRouter();
+  const message = error instanceof Error ? error.message : String(error);
   const isAuthish =
-    /jwt|session|auth|not authenticated|login/i.test(error.message ?? "") ||
+    /jwt|session|auth|not authenticated|login/i.test(message) ||
     /jwt|session|auth/i.test(String(error));
 
   return (
