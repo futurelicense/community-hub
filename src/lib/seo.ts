@@ -74,11 +74,11 @@ export function buildPageHead(input: PageSeoInput) {
 
 export function homePageHead() {
   return buildPageHead({
-    title: "MyVila App — Intelligent Operating System for Residential Estates",
+    title: "MyVila | Better living. Smarter estates.",
     description:
-      "Unify gate security, digital levies, resident life, estate governance, and operations in one whitelabel platform. Built for GRCs, facility managers, and gated communities in Nigeria.",
+      "A unified platform for secure access, estate operations, community engagement, and property management.",
     path: "/",
-    ogTitle: "MyVila App — VilaNow Intelligence for Estates",
+    ogTitle: "MyVila | Better living. Smarter estates.",
     ogDescription:
       "QR visitor access, digital levies, Paystack wallet, governance meetings, and live gate intelligence — one platform for your entire estate.",
     keywords: [
@@ -110,39 +110,12 @@ export function loginPageHead() {
 
 export const LANDING_FAQ = [
   {
-    question: "What is MyVila App?",
-    answer:
-      "MyVila is an intelligent operating system for residential estates. It combines gate security, visitor QR access, digital levies, resident mobile app, optional marketplace, estate governance, and manager dashboards in one whitelabel platform.",
+    question: "Who is MyVila for?",
+    answer: "Residential communities, estate managers, residents and real estate professionals.",
   },
   {
-    question: "Who is MyVila built for?",
-    answer:
-      "MyVila is built for GRCs, estate managers, facility teams, security guards, and residents in gated communities and residential developments across Nigeria.",
-  },
-  {
-    question: "How does visitor access work?",
-    answer:
-      "Residents generate time-bound visitor codes or QR passes from the MyVila app. Guards verify entries at the gate with the security scanner. Every entry and exit is logged with a full audit trail.",
-  },
-  {
-    question: "Can we collect estate levies digitally?",
-    answer:
-      "Yes. MyVila includes estate wallets, levy configuration, Paystack top-ups, payment tracking, and finance visibility for managers and treasurers.",
-  },
-  {
-    question: "Does MyVila support estate governance and meetings?",
-    answer:
-      "Yes. Assign leadership roles (Chairman, Secretary, Treasurer, Block Head), schedule weekly or monthly meetings, publish minutes, route complaints to portfolio heads, and run committee chat channels.",
-  },
-  {
-    question: "Can our estate use our own branding?",
-    answer:
-      "Yes. MyVila supports whitelabel branding — your estate logo, colours, display name, and optional custom domain in the resident app.",
-  },
-  {
-    question: "How long does a pilot rollout take?",
-    answer:
-      "Most estates go live within a week: discovery call, estate setup, resident invites, guard training, and QR visitor flow on day one.",
+    question: "How do we onboard our estate?",
+    answer: "Book a demo to discuss your estate requirements and onboarding plan.",
   },
 ] as const;
 
