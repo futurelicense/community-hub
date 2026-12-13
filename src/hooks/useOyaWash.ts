@@ -19,13 +19,7 @@ export {
 } from "@/hooks/useOyaBuy";
 
 export type LaundryServiceType =
-  | "wash_only"
-  | "wash_fold"
-  | "wash_iron"
-  | "add_starch"
-  | "dry_cleaning"
-  | "express"
-  | string;
+  "wash_only" | "wash_fold" | "wash_iron" | "add_starch" | "dry_cleaning" | "express" | string;
 
 export type OyaLaundryProvider = {
   id: number;

@@ -1,3 +1,4 @@
+import { claimEstateInvitations } from "@/lib/claim-estate-invitations";
 import { mapEstate, mapMembership } from "@/lib/supabase/mappers";
 import { isRedirect, redirect } from "@tanstack/react-router";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
@@ -148,6 +149,7 @@ async function fetchActiveMembership(options?: {
   const supabase = await getSupabase();
   const profile = await fetchProfileForUser(session.user.id);
   if (profile?.is_platform_admin) return null;
+  await claimEstateInvitations(supabase);
 
   const { data, error } = await supabase
     .from("estate_members")
@@ -263,6 +265,7 @@ export async function redirectIfAuthenticated() {
     } = await supabase.auth.getUser();
     if (error || !user) return;
 
+    await claimEstateInvitations(supabase);
     const profile = await fetchProfileForUser(user.id);
     const { data } = await supabase
       .from("estate_members")

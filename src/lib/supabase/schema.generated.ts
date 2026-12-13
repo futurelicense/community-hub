@@ -587,6 +587,67 @@ export type Database = {
           },
         ];
       };
+      estate_member_invitations: {
+        Row: {
+          id: string;
+          estate_id: string;
+          email: string;
+          role: "resident" | "guard" | "manager";
+          unit_label: string;
+          status: string;
+          created_by: string | null;
+          accepted_by: string | null;
+          created_at: string;
+          accepted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          estate_id: string;
+          email: string;
+          role: "resident" | "guard" | "manager";
+          unit_label?: string;
+          status?: string;
+          created_by?: string | null;
+          accepted_by?: string | null;
+          created_at?: string;
+          accepted_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          estate_id?: string;
+          email?: string;
+          role?: "resident" | "guard" | "manager";
+          unit_label?: string;
+          status?: string;
+          created_by?: string | null;
+          accepted_by?: string | null;
+          created_at?: string;
+          accepted_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "estate_member_invitations_accepted_by_fkey";
+            columns: ["accepted_by"];
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+          {
+            foreignKeyName: "estate_member_invitations_created_by_fkey";
+            columns: ["created_by"];
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+          {
+            foreignKeyName: "estate_member_invitations_estate_id_fkey";
+            columns: ["estate_id"];
+            referencedRelation: "estates";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+        ];
+      };
       estate_members: {
         Row: {
           id: string;
@@ -1844,6 +1905,7 @@ export type Database = {
       can_post_discussion_channel: { Args: { p_channel_id: string | null }; Returns: boolean };
       can_read_discussion_channel: { Args: { p_channel_id: string | null }; Returns: boolean };
       checkout_cart: { Args: Record<string, never>; Returns: Json };
+      claim_estate_invitations: { Args: Record<string, never>; Returns: number };
       claim_meeting_transcription: {
         Args: { p_meeting_id: string | null; p_storage_path: string | null };
         Returns: string;
@@ -1992,6 +2054,10 @@ export type Database = {
         Args: { p_estate_id: string | null; p_rows: Json | null };
         Returns: Json;
       };
+      platform_cancel_member_invitation: {
+        Args: { p_invitation_id: string | null };
+        Returns: undefined;
+      };
       platform_create_estate: {
         Args: {
           p_name: string | null;
@@ -2020,6 +2086,7 @@ export type Database = {
       platform_get_user: { Args: { p_user_id: string | null }; Returns: Json };
       platform_list_admins: { Args: Record<string, never>; Returns: Json };
       platform_list_audit:
+        | { Args: { p_limit?: number | null }; Returns: Json }
         | {
             Args: {
               p_limit?: number | null;
@@ -2027,8 +2094,7 @@ export type Database = {
               p_action_prefix?: string | null;
             };
             Returns: Json;
-          }
-        | { Args: { p_limit?: number | null }; Returns: Json };
+          };
       platform_list_entry_logs: {
         Args: { p_query?: string | null; p_estate_id?: string | null; p_limit?: number | null };
         Returns: Json;
@@ -2084,6 +2150,7 @@ export type Database = {
               p_name?: string | null;
               p_city?: string | null;
               p_address?: string | null;
+              p_branding?: Json | null;
             };
             Returns: Json;
           }
@@ -2093,7 +2160,6 @@ export type Database = {
               p_name?: string | null;
               p_city?: string | null;
               p_address?: string | null;
-              p_branding?: Json | null;
             };
             Returns: Json;
           };
@@ -2112,6 +2178,8 @@ export type Database = {
               p_estate_id: string | null;
               p_marketplace?: boolean | null;
               p_artisans?: boolean | null;
+              p_governance?: boolean | null;
+              p_discussions?: boolean | null;
             };
             Returns: Json;
           }
@@ -2120,8 +2188,6 @@ export type Database = {
               p_estate_id: string | null;
               p_marketplace?: boolean | null;
               p_artisans?: boolean | null;
-              p_governance?: boolean | null;
-              p_discussions?: boolean | null;
             };
             Returns: Json;
           };
@@ -2192,8 +2258,6 @@ export type Database = {
               p_title: string | null;
               p_description?: string | null;
               p_location?: string | null;
-              p_latitude?: number | null;
-              p_longitude?: number | null;
             };
             Returns: string;
           }
@@ -2203,6 +2267,8 @@ export type Database = {
               p_title: string | null;
               p_description?: string | null;
               p_location?: string | null;
+              p_latitude?: number | null;
+              p_longitude?: number | null;
             };
             Returns: string;
           };

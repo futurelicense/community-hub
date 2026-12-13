@@ -124,6 +124,7 @@ export type PlatformMemberLedger = {
 
 export type BulkAddMembersResult = {
   added: number;
+  invited: number;
   skipped: number;
   errors: { email?: string; error: string }[];
 };

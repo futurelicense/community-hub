@@ -13,8 +13,7 @@ export type OyaDropProxyInput = {
 };
 
 export type OyaDropProxyResult =
-  | { ok: true; status: number; data: string }
-  | { ok: false; status: number; error: string };
+  { ok: true; status: number; data: string } | { ok: false; status: number; error: string };
 
 function oyadropUpstreamBase() {
   return (

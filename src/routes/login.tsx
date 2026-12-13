@@ -1,3 +1,4 @@
+import { claimEstateInvitations } from "@/lib/claim-estate-invitations";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button, Input, Label } from "@/components/AppShell";
@@ -9,6 +10,10 @@ import { MyVilaLogo } from "@/components/MyVilaBrand";
 
 export const Route = createFileRoute("/login")({
   ssr: true,
+  validateSearch: (search: Record<string, unknown>): { email?: string; mode?: "signup" } => ({
+    email: typeof search.email === "string" ? search.email.trim().slice(0, 254) : undefined,
+    mode: search.mode === "signup" ? "signup" : undefined,
+  }),
   beforeLoad: () => redirectIfAuthenticated(),
   head: () => loginPageHead(),
   component: LoginPage,
@@ -16,9 +21,10 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const navigate = useNavigate();
+  const initial = Route.useSearch();
   const { signIn, signUp, isConfigured } = useAuth();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
-  const [email, setEmail] = useState("");
+  const [mode, setMode] = useState<"signin" | "signup">(initial.mode ?? "signin");
+  const [email, setEmail] = useState(initial.email ?? "");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -44,6 +50,14 @@ function LoginPage() {
         data: { session },
       } = await supabase.auth.getSession();
       if (session?.user) {
+        try {
+          await claimEstateInvitations(supabase);
+        } catch (error) {
+          setError(
+            error instanceof Error ? error.message : "Could not load your estate invitation.",
+          );
+          return;
+        }
         const [{ data: profile }, { data: member }] = await Promise.all([
           supabase.from("profiles").select("*").eq("id", session.user.id).maybeSingle(),
           supabase

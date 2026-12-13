@@ -1,4 +1,4 @@
-Live database deployment: 2026-12-13 04:09 UTC. Project `bfybeukwfttfqgnjshgf` has all 24 migrations applied and 37 application tables with RLS enabled. Edge Functions and application hosting still require separate deployment.
+Live database deployment: 2026-12-13 12:13 UTC. Project `bfybeukwfttfqgnjshgf` has all 25 migrations applied and 38 application tables with RLS enabled. Edge Functions and application hosting still require separate deployment.
 
 Security and reliability fixes — December 12, 2026
 
@@ -87,7 +87,7 @@ Set PGHOST, PGPORT, PGDATABASE, PGUSER, and PGPASSWORD as appropriate, then run:
 
 Fresh project deployment
 
-`deployment/community-hub-fresh-install.sql` combines all 24 migrations for a new,
+`deployment/community-hub-fresh-install.sql` combines all 25 migrations for a new,
 empty Supabase project. It records migration history so subsequent CLI migrations
 can continue normally. Do not rerun it against an installed application. Regenerate
 it with `python3 scripts/build-sql-deployment.py` after changing migration files.
@@ -98,3 +98,14 @@ TanStack Start security update
 The application pins `@tanstack/react-start` to `1.168.60`; the lockfile resolves
 `@tanstack/start-server-core` to `1.169.39`. These are patched versions for
 CVE-2026-102989. Advisory: https://github.com/TanStack/router/security/advisories/GHSA-qx66-fv34-fjm8.
+
+Estate member invitations
+
+New resident and guard email addresses can be added before account creation. They
+remain pending until the person signs up and verifies that exact email. The admin
+can copy a prefilled sign-up link or cancel the invitation. No email is sent by this
+action. Existing accounts are added immediately. CSV imports follow the same flow,
+and all new member wallets start at zero. Authenticated membership reads and login
+claim matching invitations idempotently; invitation records are visible only to
+platform administrators. `review/member-invitations.sql` covers ownership, verification,
+roles, duplicates, existing users, CSV results, cancellation, and wallet balances.

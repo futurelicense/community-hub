@@ -1,3 +1,4 @@
+import { claimEstateInvitations } from "@/lib/claim-estate-invitations";
 import { mapMembership } from "@/lib/supabase/mappers";
 import {
   createContext,
@@ -37,6 +38,7 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 async function fetchMembership(userId: string): Promise<Membership | null> {
+  await claimEstateInvitations(supabase);
   const { data, error } = await supabase
     .from("estate_members")
     .select("*, estates(*)")

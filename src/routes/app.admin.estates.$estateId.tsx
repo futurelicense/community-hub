@@ -4,6 +4,8 @@ import { AdminCard, AdminShell, AdminTable } from "@/components/admin/AdminShell
 import { requirePlatformAdmin } from "@/lib/guards";
 import {
   usePlatformAddMember,
+  usePlatformMemberInvitations,
+  usePlatformCancelMemberInvitation,
   usePlatformAppointManager,
   usePlatformBulkAddMembers,
   usePlatformCreateInvite,
@@ -139,6 +141,9 @@ function PlatformEstateDetail() {
   const { data: levies = [] } = usePlatformLevies(estateId);
   const updateMember = usePlatformUpdateMember(estateId);
   const addMember = usePlatformAddMember(estateId);
+  const { data: memberInvitations = [], error: invitationError } =
+    usePlatformMemberInvitations(estateId);
+  const cancelMemberInvitation = usePlatformCancelMemberInvitation(estateId);
   const bulkAdd = usePlatformBulkAddMembers(estateId);
   const appointManager = usePlatformAppointManager(estateId);
   const updateEstate = usePlatformUpdateEstate();
@@ -149,6 +154,7 @@ function PlatformEstateDetail() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [addEmail, setAddEmail] = useState("");
+  const [addUnit, setAddUnit] = useState("");
   const [addRole, setAddRole] = useState<MemberRole>("resident");
   const [managerEmail, setManagerEmail] = useState("");
   const [inviteCode, setInviteCode] = useState("");
@@ -271,33 +277,62 @@ function PlatformEstateDetail() {
                 <UserPlus className="h-5 w-5 text-gold" />
                 <h2 className="font-display text-xl">Add member</h2>
               </div>
-              <div className="mt-4 grid gap-2 sm:grid-cols-3">
+              <p className="mt-2 text-sm text-muted-foreground">
+                Existing users are added immediately. New users receive a pending invitation; share
+                their sign-up link to get them started.
+              </p>
+              <form
+                aria-label="Add estate member"
+                className="mt-4 grid gap-2 sm:grid-cols-3"
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  try {
+                    const result = await addMember.mutateAsync({
+                      email: addEmail,
+                      role: addRole,
+                      unitLabel: addUnit,
+                    });
+                    flash(
+                      result.invited
+                        ? "Invitation saved. Copy the sign-up link below and share it with the resident."
+                        : "Member added.",
+                    );
+                    setAddEmail("");
+                    setAddUnit("");
+                  } catch (error) {
+                    flash((error as Error).message);
+                  }
+                }}
+              >
                 <Input
+                  aria-label="Member email"
+                  type="email"
+                  required
                   value={addEmail}
-                  onChange={(e) => setAddEmail(e.target.value)}
-                  placeholder="email"
+                  onChange={(event) => setAddEmail(event.target.value)}
+                  placeholder="Email address"
                   className="sm:col-span-2"
                 />
                 <select
+                  aria-label="Member role"
                   className="rounded-xl border border-border bg-background/60 px-3 py-2 text-sm"
                   value={addRole}
-                  onChange={(e) => setAddRole(e.target.value as MemberRole)}
+                  onChange={(event) => setAddRole(event.target.value as MemberRole)}
                 >
                   <option value="resident">Resident</option>
                   <option value="guard">Guard</option>
                 </select>
-                <Button
+                <Input
+                  aria-label="Member unit"
+                  value={addUnit}
+                  onChange={(event) => setAddUnit(event.target.value)}
+                  placeholder="Unit or house number (optional)"
                   className="sm:col-span-3"
-                  onClick={() =>
-                    addMember
-                      .mutateAsync({ email: addEmail, role: addRole })
-                      .then(() => flash("Added."))
-                      .catch((e) => flash((e as Error).message))
-                  }
-                >
-                  Add
+                />
+                <Button type="submit" className="sm:col-span-3" disabled={addMember.isPending}>
+                  {addMember.isPending ? "Saving…" : "Add member"}
                 </Button>
-              </div>
+              </form>
             </AdminCard>
           </div>
 
@@ -320,7 +355,11 @@ function PlatformEstateDetail() {
                   }
                   bulkAdd
                     .mutateAsync(rows)
-                    .then((r) => flash(`Added ${r.added}, skipped ${r.skipped}.`))
+                    .then((r) =>
+                      flash(
+                        `Added ${r.added}, pending invitations ${r.invited ?? 0}, skipped ${r.skipped}.`,
+                      ),
+                    )
                     .catch((err) => flash((err as Error).message));
                   e.target.value = "";
                 }}
@@ -331,9 +370,71 @@ function PlatformEstateDetail() {
               </Button>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              Format: <code className="text-gold">email,role,unit</code> — users must already have
-              accounts.
+              Format: <code className="text-gold">email,role,unit</code> — new email addresses
+              create pending invitations.
             </p>
+          </AdminCard>
+
+          <AdminCard>
+            <h2 className="font-display text-xl">
+              Pending member invitations ({memberInvitations.length})
+            </h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Share the sign-up link. The person must verify this exact email address to join the
+              estate automatically. No invitation email has been sent.
+            </p>
+            {invitationError && (
+              <p role="alert" className="mt-3 text-sm text-destructive">
+                Could not load member invitations.
+              </p>
+            )}
+            <div className="mt-4 space-y-3">
+              {memberInvitations.map((invitation) => (
+                <div
+                  key={invitation.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3"
+                >
+                  <div>
+                    <p className="font-medium">{invitation.email}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {invitation.role} · {invitation.unit_label}
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={async () => {
+                        const url = new URL("/login", window.location.origin);
+                        url.searchParams.set("mode", "signup");
+                        url.searchParams.set("email", invitation.email);
+                        try {
+                          await navigator.clipboard.writeText(url.toString());
+                          flash("Sign-up link copied. Share it with the resident.");
+                        } catch {
+                          flash(`Sign-up link: ${url.toString()}`);
+                        }
+                      }}
+                    >
+                      Copy sign-up link
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={cancelMemberInvitation.isPending}
+                      onClick={() =>
+                        cancelMemberInvitation
+                          .mutateAsync(invitation.id)
+                          .then(() => flash("Invitation cancelled."))
+                          .catch((error) => flash((error as Error).message))
+                      }
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
           </AdminCard>
 
           <AdminCard>

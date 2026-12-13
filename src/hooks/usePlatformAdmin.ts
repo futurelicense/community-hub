@@ -369,6 +369,7 @@ export function usePlatformBulkAddMembers(estateId: string) {
       return data as BulkAddMembersResult;
     },
     onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["platform", "member-invitations", estateId] });
       qc.invalidateQueries({ queryKey: platformKeys.members(estateId) });
       invalidateEstates(qc);
       qc.invalidateQueries({ queryKey: platformKeys.audit("", "") });
@@ -485,10 +486,16 @@ export function usePlatformAddMember(estateId: string) {
         p_unit_label: input.unitLabel ?? "—",
       });
       if (error) throw error;
-      return data;
+      return data as {
+        invited: boolean;
+        email?: string;
+        invitation_id?: string;
+        member_id?: string;
+      };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: platformKeys.members(estateId) });
+      qc.invalidateQueries({ queryKey: ["platform", "member-invitations", estateId] });
       invalidateEstates(qc);
     },
   });
@@ -590,5 +597,37 @@ export function usePlatformAcknowledgeIncident() {
       qc.invalidateQueries({ queryKey: ["platform", "incidents"] });
       qc.invalidateQueries({ queryKey: platformKeys.overview });
     },
+  });
+}
+
+export function usePlatformMemberInvitations(estateId: string) {
+  return useQuery({
+    queryKey: ["platform", "member-invitations", estateId],
+    enabled: Boolean(estateId),
+    refetchInterval: 30_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("estate_member_invitations")
+        .select("id, email, role, unit_label, created_at")
+        .eq("estate_id", estateId)
+        .eq("status", "pending")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+export function usePlatformCancelMemberInvitation(estateId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (invitationId: string) => {
+      const { error } = await supabase.rpc("platform_cancel_member_invitation", {
+        p_invitation_id: invitationId,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["platform", "member-invitations", estateId] }),
   });
 }
