@@ -16,11 +16,16 @@ export type GatePassPreviewProps = {
   draft?: boolean;
 };
 
-function PassQr({ payload, label }: { payload: string; label: string }) {
+function PassQr({ payload, label }: { payload: string | null; label: string }) {
   const [qrUrl, setQrUrl] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    // No real code yet: show a placeholder rather than a scannable fake QR.
+    if (!payload) {
+      setQrUrl(null);
+      return;
+    }
     void QRCode.toDataURL(payload, {
       width: 140,
       margin: 1,
@@ -40,7 +45,12 @@ function PassQr({ payload, label }: { payload: string; label: string }) {
         {qrUrl ? (
           <img src={qrUrl} alt={label} className="h-[116px] w-[116px]" />
         ) : (
-          <QrCode className="h-10 w-10 text-[#ccc]" />
+          <div className="flex flex-col items-center gap-1 px-2 text-center">
+            <QrCode className="h-10 w-10 text-[#ccc]" />
+            {!payload && (
+              <span className="text-xs leading-tight text-[#999]">After you generate</span>
+            )}
+          </div>
         )}
       </div>
       <p className="mt-2 text-center text-xs font-medium text-[#666]">{label}</p>
@@ -62,8 +72,8 @@ export function GatePassPreview({
 }: GatePassPreviewProps) {
   const displayEntry = entryCode ?? "------";
   const displayExit = exitCode ?? "------";
-  const entryQr = entryCode ?? "ENTRY-PREVIEW";
-  const exitQr = exitCode ?? "EXIT-PREVIEW";
+  const entryQr = entryCode;
+  const exitQr = exitCode;
 
   const name = guestName.trim() || "Guest name";
   const tags = ["Access Control", "Gate QR", "Levies", "Governance"];

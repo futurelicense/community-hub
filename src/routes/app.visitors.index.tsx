@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, Button, Badge } from "@/components/AppShell";
 import { MobileCard, SectionTitle } from "@/components/resident/MobileCard";
 import { timeAgo } from "@/lib/format";
-import { Plus, QrCode, Phone, Car } from "lucide-react";
+import { Plus, QrCode, Phone, Car, ScanLine } from "lucide-react";
 import { requireMembership } from "@/lib/guards";
 import { useVisitors } from "@/hooks/useVisitors";
 import { useAuth } from "@/contexts/AuthContext";
@@ -30,7 +30,7 @@ function VisitorsList() {
       subtitle={
         isResident
           ? "People you have invited to the gate"
-          : "Invite visitors and track gate activity"
+          : "Visitor passes and their arrival status"
       }
       actions={
         role === "resident" ? (
@@ -40,9 +40,10 @@ function VisitorsList() {
             </Button>
           </Link>
         ) : (
-          <Link to="/app/visitors/new">
-            <Button className="!h-10 !w-10 !rounded-xl !p-0">
-              <Plus className="h-5 w-5" />
+          // Only residents create passes; staff get a shortcut to the scanner instead.
+          <Link to="/app/security">
+            <Button>
+              <ScanLine className="h-4 w-4" /> Scanner
             </Button>
           </Link>
         )
@@ -69,16 +70,20 @@ function VisitorsList() {
       )}
       {isLoading ? (
         <MobileCard className="!py-14 text-center text-base text-muted-foreground">
-          Loading your guests…
+          {isResident ? "Loading your guests…" : "Loading visitor passes…"}
         </MobileCard>
       ) : visitors.length === 0 ? (
         <MobileCard className="!py-14 text-center">
           <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-primary/15 text-gold">
             <QrCode className="h-8 w-8" />
           </div>
-          <h2 className="mt-5 font-display text-2xl">No guests yet</h2>
+          <h2 className="mt-5 font-display text-2xl">
+            {isResident ? "No guests yet" : "No visitor passes yet"}
+          </h2>
           <p className="mx-auto mt-3 max-w-xs text-base leading-relaxed text-muted-foreground">
-            When you invite someone, their gate pass will appear here.
+            {isResident
+              ? "When you invite someone, their gate pass will appear here."
+              : "Passes residents create appear here, with their status as guests arrive and leave."}
           </p>
           {role === "resident" && (
             <Link to="/app/visitors/new">

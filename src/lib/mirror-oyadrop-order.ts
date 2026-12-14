@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase/client";
+import type { Json } from "@/lib/supabase/database.types";
 
 export type OyaDropOrderSource = "oya_buy" | "oya_eat" | "oya_med" | "oya_wash" | "oya_glow";
 
@@ -25,14 +26,6 @@ export function getOyaDropSourceLabel(source: string | null | undefined): string
   return SOURCE_LABELS[source as OyaDropOrderSource] ?? source;
 }
 
-function mapPlatformStatus(externalStatus?: string): string {
-  if (!externalStatus) return "placed";
-  const normalized = externalStatus.toLowerCase();
-  if (["completed", "delivered", "paid"].includes(normalized)) return "completed";
-  if (["cancelled", "canceled", "failed"].includes(normalized)) return "cancelled";
-  return "placed";
-}
-
 export async function mirrorOyaDropOrder(
   input: MirrorOyaDropOrderInput,
   ctx: { memberId: string; estateId: string },
@@ -42,47 +35,22 @@ export async function mirrorOyaDropOrder(
   if (!externalOrderId) return;
 
   const total = Number.isFinite(input.total) ? Math.max(0, input.total) : 0;
-  const row = {
-    estate_id: ctx.estateId,
-    member_id: ctx.memberId,
-    source: input.source,
-    external_order_id: externalOrderId,
-    label: input.label.trim() || `${getOyaDropSourceLabel(input.source)} · ${externalOrderId}`,
-    total,
-    status: mapPlatformStatus(input.status),
-    metadata: {
+  // The database maps the external status and upserts by (member, source, external id),
+  // so later status changes update the same order instead of failing silently.
+  const { error } = await supabase.rpc("record_external_order", {
+    p_source: input.source,
+    p_external_order_id: externalOrderId,
+    p_label: input.label.trim() || `${getOyaDropSourceLabel(input.source)} · ${externalOrderId}`,
+    p_total: total,
+    p_status: input.status ?? null,
+    p_metadata: {
       ...(input.metadata ?? {}),
       externalStatus: input.status ?? null,
       mirroredAt: new Date().toISOString(),
-    },
-  };
-
-  const { data: existing } = await supabase
-    .from("orders")
-    .select("id")
-    .eq("member_id", ctx.memberId)
-    .eq("source", input.source)
-    .eq("external_order_id", externalOrderId)
-    .maybeSingle();
-
-  if (existing?.id) {
-    const { error } = await supabase
-      .from("orders")
-      .update({
-        total: row.total,
-        status: row.status,
-        label: row.label,
-        metadata: row.metadata,
-      })
-      .eq("id", existing.id);
-    if (error) {
-      console.warn("[mirror-oyadrop-order] update failed", error.message);
-    }
-  } else {
-    const { error } = await supabase.from("orders").insert(row);
-    if (error) {
-      console.warn("[mirror-oyadrop-order] insert failed", error.message);
-    }
+    } as Json,
+  });
+  if (error) {
+    console.warn("[mirror-oyadrop-order] save failed", error.message);
   }
 
   options?.queryClient?.invalidateQueries({ queryKey: ["orders", ctx.memberId] });

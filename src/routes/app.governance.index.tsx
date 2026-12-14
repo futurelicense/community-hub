@@ -1,3 +1,4 @@
+import { LoadingRows } from "@/components/states";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, Card, Button, Badge } from "@/components/AppShell";
 import { requireGovernanceModule } from "@/lib/guards";
@@ -19,8 +20,8 @@ export const Route = createFileRoute("/app/governance/")({
 });
 
 function GovernanceHome() {
-  const { estate } = useAuth();
-  const { canManage } = useCanManageGovernance();
+  const { estate, role } = useAuth();
+  const { canManageMeetings, canManageRoles } = useCanManageGovernance();
   const { data: meetings = [], isLoading } = useMeetings();
   const { data: actionItems = [] } = useMeetingActionItems();
   const myRoles = useMyGovernanceRoles();
@@ -41,7 +42,7 @@ function GovernanceHome() {
       title="Governance"
       subtitle={`${estate?.name ?? "Estate"} · meetings & leadership`}
       actions={
-        canManage ? (
+        canManageMeetings ? (
           <Link to="/app/governance/meetings/new">
             <Button>
               <Plus className="h-4 w-4" /> Schedule meeting
@@ -91,12 +92,12 @@ function GovernanceHome() {
             <Calendar className="h-4 w-4 text-gold" />
           </div>
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Loading…</p>
+            <LoadingRows rows={2} />
           ) : upcoming.length === 0 ? (
             <div className="rounded-xl bg-background/50 p-8 text-center hairline">
               <Calendar className="mx-auto h-8 w-8 text-muted-foreground" />
               <p className="mt-3 text-sm text-muted-foreground">No upcoming meetings scheduled.</p>
-              {canManage && (
+              {canManageMeetings && (
                 <Link to="/app/governance/meetings/new" className="mt-4 inline-block">
                   <Button variant="outline">Schedule first meeting</Button>
                 </Link>
@@ -131,7 +132,7 @@ function GovernanceHome() {
         <Card>
           <h2 className="text-lg">Quick links</h2>
           <div className="mt-4 space-y-2">
-            {canManage && (
+            {canManageRoles && (
               <Link
                 to="/app/governance/roles"
                 className="flex items-center gap-3 rounded-xl hairline bg-background/60 p-3 text-sm hover:text-gold"
@@ -150,7 +151,8 @@ function GovernanceHome() {
               <ArrowRight className="ml-auto h-3 w-3" />
             </Link>
           </div>
-          {canManage && (
+          {/* Seeding the default committee is an estate-manager action in the database. */}
+          {role === "manager" && (
             <Button
               variant="outline"
               className="mt-4 w-full"

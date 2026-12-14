@@ -63,7 +63,7 @@ export function AdminShell({
           <MyVilaLogo className="h-8 w-8 object-contain" />
           <div>
             <MyVilaWordmark className="text-sm font-semibold" />
-            <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
+            <div className="text-xs uppercase tracking-wider text-muted-foreground">
               Platform admin
             </div>
           </div>

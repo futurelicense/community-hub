@@ -78,6 +78,7 @@ export function MarketplaceCartSheet({ open, onClose, onSuccess }: MarketplaceCa
                   </div>
                   <div className="flex items-center gap-1.5 rounded-full hairline px-2 py-1">
                     <button
+                      aria-label="Decrease quantity"
                       onClick={() => changeQty.mutate({ productId: i.id, delta: -1 })}
                       className="grid h-6 w-6 place-items-center rounded-full hover:bg-muted"
                     >
@@ -85,6 +86,7 @@ export function MarketplaceCartSheet({ open, onClose, onSuccess }: MarketplaceCa
                     </button>
                     <span className="min-w-6 text-center text-sm">{i.qty}</span>
                     <button
+                      aria-label="Increase quantity"
                       onClick={() => changeQty.mutate({ productId: i.id, delta: 1 })}
                       className="grid h-6 w-6 place-items-center rounded-full hover:bg-muted"
                     >
@@ -92,6 +94,7 @@ export function MarketplaceCartSheet({ open, onClose, onSuccess }: MarketplaceCa
                     </button>
                   </div>
                   <button
+                    aria-label="Remove"
                     onClick={() => removeItem.mutate(i.id)}
                     className="text-muted-foreground hover:text-destructive"
                   >

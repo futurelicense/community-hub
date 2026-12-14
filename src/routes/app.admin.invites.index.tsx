@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AdminCard, AdminShell, AdminTable } from "@/components/admin/AdminShell";
@@ -8,7 +9,7 @@ import {
   usePlatformInvites,
 } from "@/hooks/usePlatformAdmin";
 import type { MemberRole } from "@/lib/supabase/database.types";
-import { Badge, Button, Input, Label } from "@/components/AppShell";
+import { Badge, Button, Input, Label, Select } from "@/components/AppShell";
 
 export const Route = createFileRoute("/app/admin/invites/")({
   beforeLoad: () => requirePlatformAdmin(),
@@ -22,17 +23,15 @@ function AdminInvites() {
   const createInvite = usePlatformCreateInvite();
   const [code, setCode] = useState("");
   const [role, setRole] = useState<MemberRole>("resident");
-  const [msg, setMsg] = useState<string | null>(null);
 
   const submit = async () => {
     if (!estateId || !code) return;
     try {
       await createInvite.mutateAsync({ estateId, code, role, maxUses: 100 });
       setCode("");
-      setMsg("Invite created.");
-      setTimeout(() => setMsg(null), 3000);
+      toast.success("Invite created.");
     } catch (e) {
-      setMsg((e as Error).message);
+      toast.error((e as Error).message);
     }
   };
 
@@ -42,16 +41,14 @@ function AdminInvites() {
       subtitle="Onboarding codes for residents, guards, and managers"
       breadcrumbs={[{ label: "Admin", to: "/app/admin" }, { label: "Invites" }]}
     >
-      {msg && <div className="mb-4 rounded-xl bg-primary/10 p-3 text-sm hairline">{msg}</div>}
-
       <div className="grid gap-6 md:grid-cols-2">
         <AdminCard>
           <h2 className="font-display text-xl">Create invite</h2>
           <div className="mt-4 grid gap-3">
             <div>
               <Label>Estate</Label>
-              <select
-                className="mt-1 w-full rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm"
+              <Select
+                className="mt-1"
                 value={estateId}
                 onChange={(e) => setEstateId(e.target.value)}
               >
@@ -61,7 +58,7 @@ function AdminInvites() {
                     {e.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div>
               <Label>Code</Label>
@@ -73,15 +70,15 @@ function AdminInvites() {
             </div>
             <div>
               <Label>Role</Label>
-              <select
-                className="mt-1 w-full rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm capitalize"
+              <Select
+                className="mt-1"
                 value={role}
                 onChange={(e) => setRole(e.target.value as MemberRole)}
               >
                 <option value="resident">Resident</option>
                 <option value="guard">Guard</option>
                 <option value="manager">Manager</option>
-              </select>
+              </Select>
             </div>
             <Button onClick={submit} disabled={!estateId || !code || createInvite.isPending}>
               Create invite

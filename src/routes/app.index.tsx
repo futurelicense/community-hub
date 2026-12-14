@@ -1,7 +1,13 @@
+import { fetchUsableRole } from "@/lib/membership";
 import { createFileRoute, redirect, Link } from "@tanstack/react-router";
 import { AppShell, Card } from "@/components/AppShell";
 import { ArrowRight, Building2, Users } from "lucide-react";
-import { appRouteOptions, fetchProfileForUser, requireAuth } from "@/lib/guards";
+import {
+  appRouteOptions,
+  fetchProfileForUser,
+  getLockedMembershipReason,
+  requireAuth,
+} from "@/lib/guards";
 import { resolveAppHome } from "@/contexts/AuthContext";
 import type { MemberRole } from "@/lib/supabase/database.types";
 import { getSupabase } from "@/lib/supabase/isomorphic";
@@ -12,17 +18,13 @@ export const Route = createFileRoute("/app/")({
     const session = await requireAuth();
     const profile = await fetchProfileForUser(session.user.id);
     const supabase = await getSupabase();
-    const { data } = await supabase
-      .from("estate_members")
-      .select("role")
-      .eq("user_id", session.user.id)
-      .eq("status", "active")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    const role = await fetchUsableRole(supabase, session.user.id);
 
-    if (profile?.is_platform_admin || data?.role) {
-      throw redirect({ to: resolveAppHome(profile, (data?.role as MemberRole) ?? null) });
+    if (profile?.is_platform_admin || role) {
+      throw redirect({ to: resolveAppHome(profile, role) });
+    }
+    if (await getLockedMembershipReason(supabase, session.user.id)) {
+      throw redirect({ to: "/app/estate-unavailable" });
     }
   },
   component: RolePicker,
@@ -58,14 +60,16 @@ function RolePicker() {
               <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary/15 text-gold">
                 <Users className="h-4 w-4" />
               </div>
-              <div className="flex-1 text-left text-sm font-medium">Join as resident</div>
+              <div className="flex-1 text-left text-sm font-medium">Join with an invite code</div>
               <ArrowRight className="h-4 w-4 text-muted-foreground" />
             </Link>
           </div>
         </Card>
-        <p className="mt-6 text-xs text-muted-foreground">
-          Demo estate slug: <span className="font-mono text-gold">verdant-heights</span>
-        </p>
+        {import.meta.env.DEV && (
+          <p className="mt-6 text-xs text-muted-foreground">
+            Demo estate slug: <span className="font-mono text-gold">verdant-heights</span>
+          </p>
+        )}
       </div>
     </AppShell>
   );

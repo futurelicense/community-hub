@@ -46,7 +46,7 @@ Last updated after full Supabase wiring pass.
 |------|--------|
 | **Instant wallet top-up** | `wallet_topup` RPC — shown only when `VITE_ALLOW_DEMO_TOPUP=true` or `import.meta.env.DEV` |
 | **Paystack credit** | Client success callback credits wallet; production should add Paystack webhook + secret verify |
-| **Join as guard from onboarding** | Allowed for demo; use manager-created invites in production |
+| **Join as guard from onboarding** | Requires a guard invite code (manager or platform admin issues it) |
 | **Seed gate entries** | Demo rows in migration for `verdant-heights` |
 
 ---

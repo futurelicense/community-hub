@@ -9,7 +9,7 @@ import {
 } from "@/hooks/usePlatformAdmin";
 import { downloadCsv } from "@/lib/csv";
 import { formatNaira, timeAgo } from "@/lib/format";
-import { Button, Label } from "@/components/AppShell";
+import { Button, Label, Select } from "@/components/AppShell";
 import { Download } from "lucide-react";
 
 export const Route = createFileRoute("/app/admin/finance/")({
@@ -86,8 +86,8 @@ function AdminFinance() {
         <>
           <AdminCard className="mb-6">
             <Label>Filter by estate</Label>
-            <select
-              className="mt-2 w-full max-w-md rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm"
+            <Select
+              className="mt-2 max-w-md"
               value={estateFilter}
               onChange={(e) => setEstateFilter(e.target.value)}
             >
@@ -97,7 +97,7 @@ function AdminFinance() {
                   {e.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </AdminCard>
 
           <AdminCard>

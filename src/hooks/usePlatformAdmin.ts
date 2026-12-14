@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase/client";
 import type {
   BulkAddMembersResult,
   EstateBranding,
+  EstateStatus,
   MemberRole,
   PlatformAuditRow,
   PlatformEstateDetail,
@@ -298,7 +299,7 @@ export function usePlatformUpdateEstate() {
       city?: string;
       address?: string;
       branding?: EstateBranding;
-      status?: "active" | "suspended" | "archived";
+      status?: EstateStatus;
     }) => {
       if (input.status) {
         const { error } = await supabase.rpc("platform_set_estate_status", {
@@ -470,6 +471,7 @@ export function usePlatformUpdateMember(estateId: string) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: platformKeys.members(estateId) });
+      qc.invalidateQueries({ queryKey: ["platform", "member-invitations", estateId] });
       invalidateEstates(qc);
     },
   });
@@ -511,7 +513,7 @@ export function usePlatformAppointManager(estateId: string) {
         p_unit_label: input.unitLabel ?? "Management office",
       });
       if (error) throw error;
-      return data;
+      return data as { invited?: boolean; email?: string };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: platformKeys.members(estateId) });

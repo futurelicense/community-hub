@@ -560,7 +560,7 @@ export function OyaMedExperience() {
                       {rating.toFixed(1)} ({pharm.reviewCount ?? 0})
                     </span>
                     {pharm.isVerified && (
-                      <span className="rounded-lg bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600">
+                      <span className="rounded-lg bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-600">
                         Verified
                       </span>
                     )}
@@ -744,6 +744,7 @@ export function OyaMedExperience() {
                     </div>
                     <div className="flex items-center gap-2">
                       <button
+                        aria-label="Decrease quantity"
                         type="button"
                         className="rounded-lg bg-background p-1.5 hairline"
                         onClick={() => handleUpdateQty(item.id, item.medicationId, -1)}
@@ -752,6 +753,7 @@ export function OyaMedExperience() {
                       </button>
                       <span className="w-6 text-center text-sm font-bold">{item.quantity}</span>
                       <button
+                        aria-label="Increase quantity"
                         type="button"
                         className="rounded-lg bg-background p-1.5 hairline"
                         onClick={() => handleUpdateQty(item.id, item.medicationId, 1)}
@@ -857,17 +859,17 @@ export function OyaMedExperience() {
                     <div className="mt-3 grid grid-cols-3 gap-2">
                       <div className="rounded-lg border border-primary/20 bg-primary/5 p-2 text-center">
                         <MapPin className="mx-auto h-4 w-4 text-primary" />
-                        <p className="text-[10px] text-muted-foreground">Distance</p>
+                        <p className="text-xs text-muted-foreground">Distance</p>
                         <p className="text-sm font-semibold">{distanceKm.toFixed(1)} km</p>
                       </div>
                       <div className="rounded-lg border border-primary/20 bg-primary/5 p-2 text-center">
                         <Clock className="mx-auto h-4 w-4 text-primary" />
-                        <p className="text-[10px] text-muted-foreground">Est. time</p>
+                        <p className="text-xs text-muted-foreground">Est. time</p>
                         <p className="text-sm font-semibold">{Math.ceil(distanceKm * 2)} min</p>
                       </div>
                       <div className="rounded-lg border border-primary/20 bg-primary/5 p-2 text-center">
                         <Receipt className="mx-auto h-4 w-4 text-primary" />
-                        <p className="text-[10px] text-muted-foreground">Delivery</p>
+                        <p className="text-xs text-muted-foreground">Delivery</p>
                         <p className="text-sm font-bold text-primary">{formatNaira(deliveryFee)}</p>
                       </div>
                     </div>

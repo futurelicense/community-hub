@@ -1,8 +1,14 @@
+import { toast } from "sonner";
+import { Modal } from "@/components/Modal";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { AdminCard, AdminShell, AdminTable } from "@/components/admin/AdminShell";
 import { requirePlatformAdmin } from "@/lib/guards";
-import { usePlatformCreateEstate, usePlatformEstates } from "@/hooks/usePlatformAdmin";
+import {
+  usePlatformCreateEstate,
+  usePlatformEstates,
+  usePlatformUpdateEstate,
+} from "@/hooks/usePlatformAdmin";
 import { slugify } from "@/lib/format";
 import { Badge, Button, Input, Label } from "@/components/AppShell";
 import { Building2, Plus } from "lucide-react";
@@ -15,11 +21,11 @@ export const Route = createFileRoute("/app/admin/estates/")({
 function AdminEstates() {
   const { data: estates = [], isLoading, error } = usePlatformEstates();
   const createEstate = usePlatformCreateEstate();
+  const approveEstate = usePlatformUpdateEstate();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [city, setCity] = useState("Lagos");
-  const [msg, setMsg] = useState<string | null>(null);
 
   const submit = async () => {
     try {
@@ -28,10 +34,9 @@ function AdminEstates() {
       setOpen(false);
       setName("");
       setSlug("");
-      setMsg("Estate created.");
-      setTimeout(() => setMsg(null), 3000);
+      toast.success("Estate created.");
     } catch (e) {
-      setMsg((e as Error).message);
+      toast.error((e as Error).message);
     }
   };
 
@@ -46,7 +51,6 @@ function AdminEstates() {
         </Button>
       }
     >
-      {msg && <div className="mb-4 rounded-xl bg-primary/10 p-3 text-sm hairline">{msg}</div>}
       {error && (
         <AdminCard className="mb-4 text-sm text-destructive">{(error as Error).message}</AdminCard>
       )}
@@ -88,9 +92,31 @@ function AdminEstates() {
                   </div>
                 </td>
                 <td className="px-4 py-3">
-                  <Badge tone={e.status === "active" || !e.status ? "success" : "danger"}>
-                    {e.status ?? "active"}
+                  <Badge
+                    tone={
+                      e.status === "active" || !e.status
+                        ? "success"
+                        : e.status === "pending"
+                          ? "gold"
+                          : "danger"
+                    }
+                  >
+                    {e.status === "pending" ? "awaiting approval" : (e.status ?? "active")}
                   </Badge>
+                  {e.status === "pending" && (
+                    <Button
+                      className="ml-2 !px-3 !py-1 !text-xs"
+                      disabled={approveEstate.isPending}
+                      onClick={() =>
+                        approveEstate
+                          .mutateAsync({ estateId: e.id, status: "active" })
+                          .then(() => toast.success(`${e.name} approved. Residents can now join.`))
+                          .catch((err: Error) => toast.error(err.message))
+                      }
+                    >
+                      Approve
+                    </Button>
+                  )}
                 </td>
                 <td className="px-4 py-3 text-sm text-muted-foreground">
                   {e.member_count} · {e.manager_count} mgr · {e.resident_count} res
@@ -111,46 +137,44 @@ function AdminEstates() {
       </AdminCard>
 
       {open && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-background/70 p-4 backdrop-blur-sm"
-          onClick={() => setOpen(false)}
+        <Modal
+          open
+          onOpenChange={(next) => {
+            if (!next) setOpen(false);
+          }}
+          title="Create estate"
         >
-          <AdminCard className="w-full max-w-md">
-            <div onClick={(e) => e.stopPropagation()}>
-              <h3 className="font-display text-2xl">Create estate</h3>
-              <div className="mt-4 grid gap-4">
-                <div>
-                  <Label>Name</Label>
-                  <Input
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Verdant Heights"
-                  />
-                </div>
-                <div>
-                  <Label hint="auto from name">Slug</Label>
-                  <Input
-                    value={slug}
-                    onChange={(e) => setSlug(e.target.value)}
-                    placeholder={slugify(name) || "verdant-heights"}
-                  />
-                </div>
-                <div>
-                  <Label>City</Label>
-                  <Input value={city} onChange={(e) => setCity(e.target.value)} />
-                </div>
-              </div>
-              <div className="mt-5 flex justify-end gap-2">
-                <Button variant="ghost" onClick={() => setOpen(false)}>
-                  Cancel
-                </Button>
-                <Button onClick={submit} disabled={!name.trim() || createEstate.isPending}>
-                  Create
-                </Button>
-              </div>
+          <div className="mt-4 grid gap-4">
+            <div>
+              <Label>Name</Label>
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Verdant Heights"
+              />
             </div>
-          </AdminCard>
-        </div>
+            <div>
+              <Label hint="auto from name">Slug</Label>
+              <Input
+                value={slug}
+                onChange={(e) => setSlug(e.target.value)}
+                placeholder={slugify(name) || "verdant-heights"}
+              />
+            </div>
+            <div>
+              <Label>City</Label>
+              <Input value={city} onChange={(e) => setCity(e.target.value)} />
+            </div>
+          </div>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={submit} disabled={!name.trim() || createEstate.isPending}>
+              Create
+            </Button>
+          </div>
+        </Modal>
       )}
     </AdminShell>
   );

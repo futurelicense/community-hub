@@ -39,13 +39,19 @@ function CodeDigits({
   onChange,
   onSubmit,
   disabled,
+  focusSignal,
 }: {
   value: string;
   onChange: (v: string) => void;
   onSubmit: () => void;
   disabled?: boolean;
+  /** Changing this number moves focus back to the first box (ready for the next visitor). */
+  focusSignal?: number;
 }) {
   const refs = useRef<(HTMLInputElement | null)[]>([]);
+  useEffect(() => {
+    if (focusSignal) refs.current[0]?.focus();
+  }, [focusSignal]);
   const chars = value.padEnd(6, " ").slice(0, 6).split("");
 
   const setChar = (index: number, char: string) => {
@@ -90,6 +96,7 @@ function CodeDigits({
           inputMode="text"
           autoComplete="off"
           maxLength={1}
+          aria-label={`Code character ${i + 1} of 6`}
           disabled={disabled}
           value={ch.trim()}
           onChange={(e) => setChar(i, e.target.value)}
@@ -120,18 +127,38 @@ export function GateScannerPanel({
   const [cameraOn, setCameraOn] = useState(true);
   const [scanCooldown, setScanCooldown] = useState(false);
   const [manualCode, setManualCode] = useState("");
+  const [focusSignal, setFocusSignal] = useState(0);
+  const lastSubmitted = useRef<string | null>(null);
 
   useEffect(() => {
     if (result) {
+      // Feel the result without looking: one short buzz for granted, a double buzz for denied.
+      if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+        navigator.vibrate?.(result.status === "ok" ? 80 : [200, 100, 200]);
+      }
+      // Clear the boxes so the guard can type the next visitor's code straight away.
+      setManualCode("");
+      lastSubmitted.current = null;
+      setFocusSignal((n) => n + 1);
       setScanCooldown(true);
       const t = window.setTimeout(() => setScanCooldown(false), 2800);
       return () => clearTimeout(t);
     }
   }, [result]);
 
+  // Check the code as soon as the sixth character is typed.
+  useEffect(() => {
+    const code = manualCode.replace(/\s/g, "").toUpperCase();
+    if (mode !== "manual" || verifying || code.length !== 6 || lastSubmitted.current === code)
+      return;
+    lastSubmitted.current = code;
+    onVerifyManual(code);
+  }, [manualCode, mode, verifying, onVerifyManual]);
+
   const submitManual = useCallback(() => {
     const code = manualCode.replace(/\s/g, "").toUpperCase();
-    if (code.length < 6) return;
+    if (code.length < 6 || lastSubmitted.current === code) return;
+    lastSubmitted.current = code;
     onVerifyManual(code);
   }, [manualCode, onVerifyManual]);
 
@@ -162,10 +189,8 @@ export function GateScannerPanel({
             </div>
           </div>
           {estate && (
-            <div className="rounded-xl bg-background/60 px-3 py-2 text-right hairline">
-              <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                Estate
-              </div>
+            <div className="hidden rounded-xl bg-background/60 px-3 py-2 text-right hairline sm:block">
+              <div className="text-xs uppercase tracking-wider text-muted-foreground">Estate</div>
               <div className="text-sm font-medium">{estate.name}</div>
               <div className="font-mono text-xs text-gold">{estate.slug}</div>
             </div>
@@ -314,6 +339,7 @@ export function GateScannerPanel({
               onChange={setManualCode}
               onSubmit={submitManual}
               disabled={verifying}
+              focusSignal={focusSignal}
             />
             <div className="flex justify-center">
               <Button
@@ -358,7 +384,7 @@ export function GateScannerPanel({
                   onClick={() => fillCode(v.code)}
                   className="shrink-0 rounded-xl bg-background/60 px-4 py-3 text-left transition hover:bg-background hairline"
                 >
-                  <div className="text-[10px] font-semibold uppercase text-muted-foreground">
+                  <div className="text-xs font-semibold uppercase text-muted-foreground">
                     {v.kind === "exit" ? "Exit" : "Entry"}
                   </div>
                   <div className="font-mono text-sm font-semibold tracking-[0.25em] text-gold">

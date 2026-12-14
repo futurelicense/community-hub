@@ -265,9 +265,7 @@ function ResidentPipelineRow({ resident }: { resident: GeomapResidentRow }) {
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <Badge tone="danger">{formatDistanceMeters(resident.distance_m)} off-site</Badge>
-            <span className="text-[10px] text-muted-foreground">
-              {timeAgo(resident.recorded_at)}
-            </span>
+            <span className="text-xs text-muted-foreground">{timeAgo(resident.recorded_at)}</span>
           </div>
         </div>
       </div>

@@ -72,7 +72,7 @@ export function FastFoodCard({
           </div>
         )}
         {!item.isOutOfStock && (
-          <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-lg bg-primary/90 px-2 py-0.5 text-[10px] font-bold text-primary-foreground">
+          <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-lg bg-primary/90 px-2 py-0.5 text-xs font-bold text-primary-foreground">
             <Zap className="h-3 w-3" />+{item.xpReward} XP
           </span>
         )}
@@ -123,7 +123,7 @@ export function FastFoodCard({
               </span>
             </div>
             {(parsedExtras.length > 0 || discountAmount > 0) && (
-              <div className="mt-1 space-y-0.5 text-[11px] text-muted-foreground">
+              <div className="mt-1 space-y-0.5 text-xs text-muted-foreground">
                 <div>Base: {formatOyaEatAmount(item.price)}</div>
                 {parsedExtras.length > 0 && <div>+ Extras: {formatOyaEatAmount(extrasTotal)}</div>}
                 {discountAmount > 0 && <div>- Discount: {formatOyaEatAmount(discountAmount)}</div>}

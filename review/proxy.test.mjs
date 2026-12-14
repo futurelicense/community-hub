@@ -24,7 +24,7 @@ const source = stripTypeScriptTypes(
     'await import("./supabase/server.server")',
     "({ createSupabaseServerClient: mockCreateSupabaseServerClient })",
   );
-function makeProxy(user) {
+function makeProxy(user, serviceOk = true) {
   const calls = [];
   const chain = { inputValidator: () => chain, handler: (fn) => fn };
   const handler = new Function(
@@ -44,7 +44,13 @@ function makeProxy(user) {
       return { status: 200, body: "{}" };
     },
     JSON.parse,
-    () => ({ auth: { getUser: async () => ({ data: { user } }) } }),
+    () => ({
+      auth: { getUser: async () => ({ data: { user } }) },
+      rpc: async (name) => {
+        assert.equal(name, "member_service_ok");
+        return { data: serviceOk, error: null };
+      },
+    }),
   );
   return { handler, calls };
 }
@@ -103,4 +109,11 @@ test("public catalog remains available without authentication", async () => {
   const { handler, calls } = makeProxy(null);
   assert.equal((await handler({ data: { path: "/api/external/supermarket/public" } })).ok, true);
   assert.equal(calls.length, 1);
+});
+test("levy-suspended residents cannot use the marketplace", async () => {
+  const { handler, calls } = makeProxy({ id: "real-user", email: "real@example.com" }, false);
+  const result = await handler({ data: { path: "/api/external/supermarket/cart" } });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 403);
+  assert.equal(calls.length, 0);
 });

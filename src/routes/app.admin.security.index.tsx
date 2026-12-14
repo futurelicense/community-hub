@@ -9,7 +9,7 @@ import {
   usePlatformIncidents,
 } from "@/hooks/usePlatformAdmin";
 import { timeAgo } from "@/lib/format";
-import { Badge, Button, Input, Label } from "@/components/AppShell";
+import { Badge, Button, Input, Label, Select } from "@/components/AppShell";
 
 export const Route = createFileRoute("/app/admin/security/")({
   beforeLoad: () => requirePlatformAdmin(),
@@ -114,8 +114,8 @@ function AdminSecurity() {
             </div>
             <div className="min-w-[180px]">
               <Label>Estate</Label>
-              <select
-                className="mt-1 w-full rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm"
+              <Select
+                className="mt-1"
                 value={estateFilter}
                 onChange={(e) => setEstateFilter(e.target.value)}
               >
@@ -125,7 +125,7 @@ function AdminSecurity() {
                     {e.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
           <AdminTable>

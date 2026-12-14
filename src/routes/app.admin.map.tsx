@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AdminCard, AdminShell } from "@/components/admin/AdminShell";
@@ -6,7 +7,7 @@ import { requirePlatformAdmin } from "@/lib/guards";
 import { usePlatformGeomap, useUpdateEstateGeofence } from "@/hooks/useMemberLocation";
 import { usePlatformEstates } from "@/hooks/usePlatformAdmin";
 import { forwardGeocode } from "@/lib/location";
-import { Button, Input, Label } from "@/components/AppShell";
+import { Button, Input, Label, Select } from "@/components/AppShell";
 import { MapPin, RefreshCw } from "lucide-react";
 
 export const Route = createFileRoute("/app/admin/map")({
@@ -21,7 +22,6 @@ function AdminGodEyeMap() {
   const [geocodeEstateId, setGeocodeEstateId] = useState("");
   const [geocodeQuery, setGeocodeQuery] = useState("");
   const [radiusM, setRadiusM] = useState("800");
-  const [msg, setMsg] = useState<string | null>(null);
 
   const { data, isLoading, refetch, isFetching } = usePlatformGeomap(activeMinutes);
   const { data: estates = [] } = usePlatformEstates();
@@ -29,10 +29,9 @@ function AdminGodEyeMap() {
 
   const geocodeEstate = async () => {
     if (!geocodeEstateId || !geocodeQuery.trim()) return;
-    setMsg(null);
     const hit = await forwardGeocode(geocodeQuery);
     if (!hit) {
-      setMsg("Could not geocode that address. Check VITE_LOCATIONIQ_KEY.");
+      toast.success("Could not geocode that address. Check VITE_LOCATIONIQ_KEY.");
       return;
     }
     await updateGeofence.mutateAsync({
@@ -41,7 +40,7 @@ function AdminGodEyeMap() {
       longitude: hit.lon,
       radiusM: Number(radiusM) || 500,
     });
-    setMsg(`Pinned ${hit.label}`);
+    toast.success(`Pinned ${hit.label}`);
     void refetch();
   };
 
@@ -56,8 +55,6 @@ function AdminGodEyeMap() {
         </Button>
       }
     >
-      {msg && <AdminCard className="mb-4 text-sm">{msg}</AdminCard>}
-
       <AdminCard className="mb-4">
         <h2 className="text-sm font-medium">Pin estate on map</h2>
         <p className="mt-1 text-xs text-muted-foreground">
@@ -67,14 +64,13 @@ function AdminGodEyeMap() {
         <div className="mt-4 grid gap-3 sm:grid-cols-2 md:grid-cols-4">
           <div>
             <Label>Estate</Label>
-            <select
+            <Select
               value={geocodeEstateId}
               onChange={(e) => {
                 setGeocodeEstateId(e.target.value);
                 const est = estates.find((x) => x.id === e.target.value);
                 if (est) setGeocodeQuery([est.name, est.city].filter(Boolean).join(", "));
               }}
-              className="mt-1 w-full rounded-xl border border-border bg-background/60 px-3 py-2 text-sm"
             >
               <option value="">Select…</option>
               {estates.map((e) => (
@@ -82,7 +78,7 @@ function AdminGodEyeMap() {
                   {e.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div className="sm:col-span-2">
             <Label>Address search</Label>

@@ -1,3 +1,4 @@
+import { LoadingRows } from "@/components/states";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/app/governance/meetings/$meetingId")({
 function MeetingDetailPage() {
   const { meetingId } = Route.useParams();
   const qc = useQueryClient();
-  const { canManage } = useCanManageGovernance();
+  const { canManageMeetings: canManage } = useCanManageGovernance();
   const { data: meeting, isLoading } = useMeeting(meetingId);
   const { data: agenda = [] } = useMeetingAgenda(meetingId);
   const { data: minutes } = useMeetingMinutes(meetingId);
@@ -84,7 +85,7 @@ function MeetingDetailPage() {
   if (isLoading) {
     return (
       <AppShell title="Meeting" subtitle="Loading…">
-        <Card className="!p-8 text-center text-sm text-muted-foreground">Loading…</Card>
+        <LoadingRows rows={4} />
       </AppShell>
     );
   }

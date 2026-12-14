@@ -61,7 +61,7 @@ function CommitteeChatRoom() {
                     {m.member?.full_name ?? "Member"}
                     {m.member?.unit_label ? ` · ${m.member.unit_label}` : ""}
                   </span>
-                  <span className="text-[10px] text-muted-foreground">{timeAgo(m.created_at)}</span>
+                  <span className="text-xs text-muted-foreground">{timeAgo(m.created_at)}</span>
                 </div>
                 <p className="mt-1 whitespace-pre-wrap text-sm">{m.body}</p>
               </div>
@@ -77,7 +77,11 @@ function CommitteeChatRoom() {
             placeholder="Write a message…"
             className="flex-1"
           />
-          <Button type="submit" disabled={!body.trim() || sendMessage.isPending}>
+          <Button
+            aria-label="Send message"
+            type="submit"
+            disabled={!body.trim() || sendMessage.isPending}
+          >
             <Send className="h-4 w-4" />
           </Button>
         </form>

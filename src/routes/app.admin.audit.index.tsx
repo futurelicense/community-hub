@@ -5,7 +5,7 @@ import { requirePlatformAdmin } from "@/lib/guards";
 import { usePlatformAudit, usePlatformEstates } from "@/hooks/usePlatformAdmin";
 import { downloadCsv } from "@/lib/csv";
 import { timeAgo } from "@/lib/format";
-import { Button, Label } from "@/components/AppShell";
+import { Button, Label, Select } from "@/components/AppShell";
 import { Download } from "lucide-react";
 
 export const Route = createFileRoute("/app/admin/audit/")({
@@ -52,18 +52,14 @@ function AdminAudit() {
       <AdminCard className="mb-6 grid gap-4 sm:grid-cols-2">
         <div>
           <Label>Estate filter</Label>
-          <select
-            className="mt-2 w-full rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm"
-            value={estateId}
-            onChange={(e) => setEstateId(e.target.value)}
-          >
+          <Select className="mt-2" value={estateId} onChange={(e) => setEstateId(e.target.value)}>
             <option value="">All estates</option>
             {estates.map((e) => (
               <option key={e.id} value={e.id}>
                 {e.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div>
           <Label>Action prefix</Label>

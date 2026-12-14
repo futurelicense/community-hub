@@ -6058,3 +6058,1580 @@ grant execute on function public.platform_bulk_add_members(uuid,jsonb) to authen
 
 insert into supabase_migrations.schema_migrations(version,name) values ('20261213120000','estate_member_email_invitations');
 COMMIT;
+
+
+-- 20261213130000_onboarding_hardening.sql
+
+
+BEGIN;
+
+-- Onboarding hardening: closed estates, estate lifecycle enforcement, invite codes, audit log.
+
+-- 1. The audit log is written only by privileged RPCs, never directly by clients.
+revoke execute on function public.platform_write_audit(text, text, uuid, uuid, jsonb)
+  from public, anon, authenticated;
+
+-- 2. Estates are created only through create_estate_with_manager / platform_create_estate.
+drop policy if exists "estates_insert_authenticated" on public.estates;
+revoke insert on public.estates from public, anon, authenticated;
+
+-- 3. Invite codes are not an oracle, and only managers (or platform admins) can read them.
+revoke execute on function public.validate_estate_invite(uuid, text, public.member_role)
+  from public, anon, authenticated;
+drop policy if exists "invites_select_estate" on public.estate_invites;
+
+-- 4. Suspended and archived estates are locked for their members. Every estate-scoped
+--    RLS policy and RPC resolves the caller's estate through these helpers.
+create or replace function public.current_member_id()
+returns uuid language sql stable security definer set search_path = public as $$
+  select em.id
+  from public.estate_members em
+  join public.estates e on e.id = em.estate_id
+  where em.user_id = auth.uid() and em.status = 'active' and e.status = 'active'
+  order by em.created_at desc nulls last
+  limit 1;
+$$;
+
+create or replace function public.current_estate_id()
+returns uuid language sql stable security definer set search_path = public as $$
+  select em.estate_id
+  from public.estate_members em
+  join public.estates e on e.id = em.estate_id
+  where em.user_id = auth.uid() and em.status = 'active' and e.status = 'active'
+  order by em.created_at desc nulls last
+  limit 1;
+$$;
+
+create or replace function public.current_member_role()
+returns member_role language sql stable security definer set search_path = public as $$
+  select em.role
+  from public.estate_members em
+  join public.estates e on e.id = em.estate_id
+  where em.user_id = auth.uid() and em.status = 'active' and e.status = 'active'
+  order by em.created_at desc nulls last
+  limit 1;
+$$;
+
+-- 5. Joining always needs a valid invite code for the requested role, and an active estate.
+create or replace function public.join_estate(
+  p_slug text,
+  p_unit_label text,
+  p_household jsonb default '{}',
+  p_role member_role default 'resident',
+  p_invite_code text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_estate public.estates%rowtype;
+  v_invite public.estate_invites%rowtype;
+  v_member_id uuid;
+  v_code text := upper(trim(coalesce(p_invite_code, '')));
+  v_unit text := nullif(trim(coalesce(p_unit_label, '')), '');
+begin
+  if auth.uid() is null then raise exception 'Not authenticated'; end if;
+  if p_role is null or p_role not in ('resident', 'guard') then
+    raise exception 'Managers must complete estate setup instead';
+  end if;
+
+  select * into v_estate from public.estates where slug = lower(trim(p_slug));
+  if not found then raise exception 'Estate not found'; end if;
+  if v_estate.status <> 'active' then
+    raise exception 'This estate is not accepting new members right now';
+  end if;
+
+  if exists (select 1 from public.estate_members where estate_id = v_estate.id and user_id = auth.uid()) then
+    raise exception 'Already a member of this estate';
+  end if;
+
+  if v_code = '' then raise exception 'Invite code is required for this estate'; end if;
+
+  select * into v_invite from public.estate_invites
+  where estate_id = v_estate.id and upper(code) = v_code
+  for update;
+
+  if not found
+     or v_invite.role <> p_role
+     or (v_invite.expires_at is not null and v_invite.expires_at <= now())
+     or v_invite.uses_count >= v_invite.max_uses then
+    raise exception 'Invalid or expired invite code for this estate';
+  end if;
+
+  if p_role = 'resident' and v_unit is null then
+    raise exception 'Enter your unit or house number';
+  end if;
+
+  update public.estate_invites set uses_count = uses_count + 1 where id = v_invite.id;
+
+  insert into public.estate_members (estate_id, user_id, role, unit_label, household)
+  values (v_estate.id, auth.uid(), p_role, coalesce(v_unit, 'Security'), coalesce(p_household, '{}'))
+  returning id into v_member_id;
+
+  insert into public.wallet_accounts (estate_id, member_id, balance)
+  values (v_estate.id, v_member_id, 0);
+
+  return v_member_id;
+end;
+$$;
+
+-- 6. Self-serve estate setup: validated slug, clear duplicate error, levies created atomically.
+create or replace function public.create_estate_with_manager(
+  p_name text,
+  p_slug text,
+  p_city text default 'Lagos',
+  p_address text default null,
+  p_layout jsonb default '{}',
+  p_security_rules jsonb default '{}',
+  p_levy_config jsonb default '{}'
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_estate_id uuid;
+  v_member_id uuid;
+  v_name text := trim(coalesce(p_name, ''));
+  v_slug text := lower(trim(coalesce(p_slug, '')));
+  v_levy jsonb;
+  v_amount numeric;
+begin
+  if auth.uid() is null then raise exception 'Not authenticated'; end if;
+  if v_name = '' then raise exception 'Estate name is required'; end if;
+  if v_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$' or length(v_slug) > 60 then
+    raise exception 'Estate link may only use letters, numbers and dashes';
+  end if;
+  if exists (select 1 from public.estates where slug = v_slug) then
+    raise exception 'An estate with the link "%" already exists. Add your area or street to the name.', v_slug;
+  end if;
+
+  insert into public.estates (name, slug, city, address, layout, security_rules, levy_config, status)
+  values (v_name, v_slug, coalesce(nullif(trim(p_city), ''), 'Lagos'), nullif(trim(p_address), ''),
+          coalesce(p_layout, '{}'), coalesce(p_security_rules, '{}'), coalesce(p_levy_config, '{}'), 'active')
+  returning id into v_estate_id;
+
+  insert into public.estate_members (estate_id, user_id, role, unit_label)
+  values (v_estate_id, auth.uid(), 'manager', 'Estate office')
+  returning id into v_member_id;
+
+  insert into public.wallet_accounts (estate_id, member_id, balance)
+  values (v_estate_id, v_member_id, 0);
+
+  for v_levy in select * from jsonb_array_elements(coalesce(p_levy_config -> 'levies', '[]'))
+  loop
+    continue when nullif(trim(coalesce(v_levy ->> 'name', '')), '') is null;
+    begin
+      v_amount := (v_levy ->> 'amount')::numeric;
+    exception when others then
+      raise exception 'Levy "%" needs a numeric amount', v_levy ->> 'name';
+    end;
+    if v_amount is null or v_amount <= 0 then
+      raise exception 'Levy "%" needs an amount above zero', v_levy ->> 'name';
+    end if;
+    insert into public.levies (estate_id, name, amount, period)
+    values (v_estate_id, trim(v_levy ->> 'name'), v_amount, nullif(trim(coalesce(v_levy ->> 'frequency', '')), ''));
+  end loop;
+
+  return v_estate_id;
+end;
+$$;
+
+-- 7. Invite codes: minimum strength, no silent role changes on reuse.
+create or replace function public.create_estate_invite(
+  p_code text,
+  p_role member_role default 'resident',
+  p_max_uses int default 50,
+  p_expires_days int default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_id uuid;
+  v_estate_id uuid := public.current_estate_id();
+  v_code text := upper(trim(coalesce(p_code, '')));
+begin
+  if v_estate_id is null or public.current_member_role() <> 'manager' then
+    raise exception 'Only estate managers can create invite codes';
+  end if;
+  if p_role is null or p_role not in ('resident', 'guard') then
+    raise exception 'Invite codes are for residents or guards';
+  end if;
+  if v_code !~ '^[A-Z0-9-]{6,32}$' then
+    raise exception 'Invite code must be 6-32 letters, numbers or dashes';
+  end if;
+  if exists (select 1 from public.estate_invites where estate_id = v_estate_id and upper(code) = v_code) then
+    raise exception 'Invite code % already exists for this estate', v_code;
+  end if;
+
+  insert into public.estate_invites (estate_id, code, role, max_uses, expires_at)
+  values (v_estate_id, v_code, p_role, greatest(1, coalesce(p_max_uses, 50)),
+          case when p_expires_days is null then null else now() + make_interval(days => greatest(1, p_expires_days)) end)
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+create or replace function public.platform_create_invite(
+  p_estate_id uuid,
+  p_code text,
+  p_role member_role default 'resident',
+  p_max_uses int default 50,
+  p_expires_days int default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_id uuid;
+  v_code text := upper(trim(coalesce(p_code, '')));
+  v_existing public.estate_invites%rowtype;
+  v_expires timestamptz;
+begin
+  if not public.is_platform_admin() then raise exception 'Platform admin access required'; end if;
+  if not exists (select 1 from public.estates where id = p_estate_id) then raise exception 'Estate not found'; end if;
+  if p_role is null or p_role not in ('resident', 'guard') then
+    raise exception 'Invite codes are for residents or guards';
+  end if;
+  if v_code !~ '^[A-Z0-9-]{6,32}$' then
+    raise exception 'Invite code must be 6-32 letters, numbers or dashes';
+  end if;
+
+  if p_expires_days is not null then
+    v_expires := now() + make_interval(days => greatest(1, p_expires_days));
+  end if;
+
+  select * into v_existing from public.estate_invites
+  where estate_id = p_estate_id and upper(code) = v_code for update;
+
+  if found then
+    if v_existing.role <> p_role then
+      raise exception 'Invite code % already exists as a % code', v_code, v_existing.role;
+    end if;
+    update public.estate_invites
+    set max_uses = greatest(1, coalesce(p_max_uses, 50)), expires_at = v_expires
+    where id = v_existing.id
+    returning id into v_id;
+  else
+    insert into public.estate_invites (estate_id, code, role, max_uses, expires_at)
+    values (p_estate_id, v_code, p_role, greatest(1, coalesce(p_max_uses, 50)), v_expires)
+    returning id into v_id;
+  end if;
+
+  perform public.platform_write_audit(
+    'invite.create', 'estate_invite', v_id, p_estate_id,
+    jsonb_build_object('code', v_code, 'role', p_role)
+  );
+  return jsonb_build_object('id', v_id);
+end;
+$$;
+
+
+insert into supabase_migrations.schema_migrations(version,name) values ('20261213130000','onboarding_hardening');
+COMMIT;
+
+
+-- 20261213140000_manager_people.sql
+
+
+BEGIN;
+
+-- Estate managers: resident & guard roster, email invitations, suspend/reactivate, unit edits.
+
+-- Shared add-member logic for platform admins and estate managers. Callers authorize.
+create or replace function public.estate_add_member_internal(
+  p_estate_id uuid, p_email text, p_role public.member_role, p_unit_label text
+)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_email text := lower(trim(coalesce(p_email, '')));
+  v_unit text := coalesce(nullif(trim(p_unit_label), ''), '—');
+  v_user_id uuid;
+  v_member_id uuid;
+  v_invite_id uuid;
+begin
+  if p_role is null or p_role not in ('resident', 'guard') then raise exception 'Use appoint manager for managers'; end if;
+  if length(v_email) > 254 or v_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' then
+    raise exception 'Enter a valid email address';
+  end if;
+  if not exists (select 1 from public.estates where id = p_estate_id) then raise exception 'Estate not found'; end if;
+  if length(v_unit) > 80 then raise exception 'Unit label is too long'; end if;
+
+  select id into v_user_id from auth.users where lower(email) = v_email;
+  if v_user_id is null then
+    insert into public.estate_member_invitations(estate_id, email, role, unit_label, created_by)
+    values (p_estate_id, v_email, p_role, v_unit, auth.uid())
+    on conflict (estate_id, email) do update
+      set role = excluded.role, unit_label = excluded.unit_label, status = 'pending',
+          created_by = excluded.created_by, accepted_by = null, accepted_at = null
+    returning id into v_invite_id;
+    return jsonb_build_object('invited', true, 'invitation_id', v_invite_id, 'email', v_email, 'role', p_role);
+  end if;
+
+  if exists (select 1 from public.estate_members where estate_id = p_estate_id and user_id = v_user_id) then
+    raise exception 'User is already a member of this estate';
+  end if;
+  insert into public.estate_members(estate_id, user_id, role, unit_label, household, status)
+  values (p_estate_id, v_user_id, p_role, v_unit, '{}', 'active') returning id into v_member_id;
+  insert into public.wallet_accounts(estate_id, member_id, balance) values (p_estate_id, v_member_id, 0);
+  update public.estate_member_invitations set status = 'accepted', accepted_by = v_user_id, accepted_at = now()
+  where estate_id = p_estate_id and email = v_email and status = 'pending';
+  return jsonb_build_object('invited', false, 'member_id', v_member_id, 'user_id', v_user_id, 'role', p_role);
+end;
+$$;
+revoke all on function public.estate_add_member_internal(uuid, text, public.member_role, text) from public, anon, authenticated;
+
+create or replace function public.platform_add_member(p_estate_id uuid, p_email text, p_role public.member_role, p_unit_label text default '—')
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if not coalesce(public.is_platform_admin(), false) then raise exception 'Platform admin access required'; end if;
+  return public.estate_add_member_internal(p_estate_id, p_email, p_role, p_unit_label);
+end;
+$$;
+
+-- Manager guard: the caller's active estate, where they are an active manager.
+create or replace function public.manager_estate_id_or_raise()
+returns uuid language plpgsql stable security definer set search_path = public as $$
+declare v_estate uuid := public.current_estate_id();
+begin
+  if v_estate is null or public.current_member_role() is distinct from 'manager' then
+    raise exception 'Manager access required';
+  end if;
+  return v_estate;
+end;
+$$;
+revoke all on function public.manager_estate_id_or_raise() from public, anon, authenticated;
+
+create or replace function public.manager_list_people()
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare v_estate uuid := public.manager_estate_id_or_raise();
+begin
+  return jsonb_build_object(
+    'members', coalesce((
+      select jsonb_agg(row_to_json(t) order by t.role, t.unit_label nulls last, t.full_name)
+      from (
+        select em.id as member_id, em.user_id, em.role::text as role, em.unit_label, em.status,
+               em.created_at, p.full_name, p.phone, u.email::text as email,
+               (em.user_id = auth.uid()) as is_self,
+               (em.role = 'resident' and public.is_member_service_suspended(em.id)) as service_overdue
+        from public.estate_members em
+        left join public.profiles p on p.id = em.user_id
+        left join auth.users u on u.id = em.user_id
+        where em.estate_id = v_estate
+      ) t), '[]'::jsonb),
+    'invitations', coalesce((
+      select jsonb_agg(row_to_json(i) order by i.created_at desc)
+      from (
+        select id, email, role::text as role, unit_label, created_at
+        from public.estate_member_invitations
+        where estate_id = v_estate and status = 'pending'
+      ) i), '[]'::jsonb)
+  );
+end;
+$$;
+
+create or replace function public.manager_add_member(p_email text, p_role public.member_role, p_unit_label text default '—')
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_estate uuid := public.manager_estate_id_or_raise();
+  v_result jsonb;
+begin
+  v_result := public.estate_add_member_internal(v_estate, p_email, p_role, p_unit_label);
+  perform public.platform_write_audit('manager.member_add', 'estate_member',
+    nullif(coalesce(v_result->>'member_id', v_result->>'invitation_id'), '')::uuid, v_estate,
+    jsonb_build_object('role', p_role, 'invited', v_result->'invited'));
+  return v_result;
+end;
+$$;
+
+create or replace function public.manager_bulk_add_members(p_rows jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_estate uuid := public.manager_estate_id_or_raise();
+  v_row jsonb;
+  v_result jsonb;
+  v_added int := 0;
+  v_invited int := 0;
+  v_skipped int := 0;
+  v_errors jsonb := '[]';
+begin
+  if jsonb_typeof(coalesce(p_rows, '[]')) <> 'array' or jsonb_array_length(coalesce(p_rows, '[]')) > 500 then
+    raise exception 'Upload at most 500 rows at a time';
+  end if;
+  for v_row in select * from jsonb_array_elements(coalesce(p_rows, '[]'))
+  loop
+    begin
+      v_result := public.estate_add_member_internal(v_estate, v_row->>'email',
+        coalesce(nullif(v_row->>'role', ''), 'resident')::public.member_role, v_row->>'unit_label');
+      if (v_result->>'invited')::boolean then v_invited := v_invited + 1; else v_added := v_added + 1; end if;
+    exception when others then
+      v_skipped := v_skipped + 1;
+      v_errors := v_errors || jsonb_build_array(jsonb_build_object('email', v_row->>'email', 'error', sqlerrm));
+    end;
+  end loop;
+  perform public.platform_write_audit('manager.members_bulk_add', 'estate', v_estate, v_estate,
+    jsonb_build_object('added', v_added, 'invited', v_invited, 'skipped', v_skipped));
+  return jsonb_build_object('added', v_added, 'invited', v_invited, 'skipped', v_skipped, 'errors', v_errors);
+end;
+$$;
+
+-- Suspend/reactivate access or change unit for residents and guards (never managers or self).
+create or replace function public.manager_update_member(
+  p_member_id uuid, p_status text default null, p_unit_label text default null
+)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_estate uuid := public.manager_estate_id_or_raise();
+  v_row public.estate_members%rowtype;
+  v_unit text := nullif(trim(coalesce(p_unit_label, '')), '');
+begin
+  select * into v_row from public.estate_members where id = p_member_id and estate_id = v_estate for update;
+  if not found then raise exception 'Member not found in your estate'; end if;
+  if v_row.user_id = auth.uid() then raise exception 'You cannot change your own membership'; end if;
+  if v_row.role not in ('resident', 'guard') then
+    raise exception 'Managers are changed by the platform admin';
+  end if;
+  if p_status is not null and p_status not in ('active', 'suspended') then
+    raise exception 'Status must be active or suspended';
+  end if;
+  if v_unit is not null and length(v_unit) > 80 then raise exception 'Unit label is too long'; end if;
+  if p_status is null and v_unit is null then raise exception 'Nothing to update'; end if;
+
+  update public.estate_members
+  set status = coalesce(p_status, status), unit_label = coalesce(v_unit, unit_label)
+  where id = p_member_id;
+
+  perform public.platform_write_audit('manager.member_update', 'estate_member', p_member_id, v_estate,
+    jsonb_build_object('status', p_status, 'unit_label', v_unit));
+  return jsonb_build_object('member_id', p_member_id);
+end;
+$$;
+
+create or replace function public.manager_cancel_member_invitation(p_invitation_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_estate uuid := public.manager_estate_id_or_raise();
+begin
+  update public.estate_member_invitations set status = 'cancelled'
+  where id = p_invitation_id and estate_id = v_estate and status = 'pending';
+  if not found then raise exception 'Pending invitation not found'; end if;
+  perform public.platform_write_audit('manager.invitation_cancel', 'estate_member_invitation', p_invitation_id, v_estate, '{}'::jsonb);
+end;
+$$;
+
+revoke all on function public.manager_list_people() from public, anon;
+revoke all on function public.manager_add_member(text, public.member_role, text) from public, anon;
+revoke all on function public.manager_bulk_add_members(jsonb) from public, anon;
+revoke all on function public.manager_update_member(uuid, text, text) from public, anon;
+revoke all on function public.manager_cancel_member_invitation(uuid) from public, anon;
+grant execute on function public.manager_list_people() to authenticated;
+grant execute on function public.manager_add_member(text, public.member_role, text) to authenticated;
+grant execute on function public.manager_bulk_add_members(jsonb) to authenticated;
+grant execute on function public.manager_update_member(uuid, text, text) to authenticated;
+grant execute on function public.manager_cancel_member_invitation(uuid) to authenticated;
+
+
+insert into supabase_migrations.schema_migrations(version,name) values ('20261213140000','manager_people');
+COMMIT;
+
+
+-- 20261213150000_platform_hardening.sql
+
+alter type public.notification_kind add value if not exists 'security_alert';
+alter type public.txn_kind add value if not exists 'adjustment';
+
+BEGIN;
+
+-- Platform hardening from the December 2026 end-to-end review.
+-- Numbers refer to review findings: privacy (1, 4, 7, 8), notifications (2, 3), service
+-- suspension (5), gate (6, 16), orders (10), visitor passes (11), governance (12), minor items.
+
+
+
+
+-- ---------------------------------------------------------------------------
+-- Shared helpers
+-- ---------------------------------------------------------------------------
+
+-- Random gate code from an unambiguous 31-character alphabet (no 0/O, 1/I/L).
+create or replace function public.random_gate_code(p_length int default 6)
+returns text language plpgsql volatile set search_path = public as $$
+declare
+  v_alphabet constant text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  v_bytes bytea := uuid_send(gen_random_uuid()) || uuid_send(gen_random_uuid());
+  v_code text := '';
+  i int;
+begin
+  -- Skip version/variant bytes (6 and 8 of each UUID); the modulo bias over 31 symbols is negligible.
+  for i in 0..31 loop
+    continue when i % 16 in (6, 8);
+    v_code := v_code || substr(v_alphabet, (get_byte(v_bytes, i) % length(v_alphabet)) + 1, 1);
+    exit when length(v_code) >= p_length;
+  end loop;
+  return v_code;
+end;
+$$;
+revoke all on function public.random_gate_code(int) from public, anon, authenticated;
+
+-- (5) True unless the caller is a resident whose levy service is suspended.
+create or replace function public.member_service_ok()
+returns boolean language sql stable security definer set search_path = public as $$
+  select public.current_member_id() is not null
+    and not public.is_member_service_suspended(public.current_member_id());
+$$;
+
+create or replace function public.governance_enabled()
+returns boolean language sql stable security definer set search_path = public as $$
+  select public.current_estate_id() is not null
+    and public.current_estate_module_enabled('governance');
+$$;
+
+-- (12) Separate meeting management from role management.
+create or replace function public.can_manage_meetings()
+returns boolean language sql stable security definer set search_path = public as $$
+  select public.governance_enabled() and (
+    public.current_member_role() = 'manager'
+    or exists (
+      select 1 from public.governance_assignments ga
+      join public.governance_roles gr on gr.id = ga.governance_role_id
+      where ga.member_id = public.current_member_id() and ga.active
+        and gr.estate_id = public.current_estate_id() and gr.can_manage_meetings
+    ));
+$$;
+
+create or replace function public.can_manage_roles()
+returns boolean language sql stable security definer set search_path = public as $$
+  select public.governance_enabled() and (
+    public.current_member_role() = 'manager'
+    or exists (
+      select 1 from public.governance_assignments ga
+      join public.governance_roles gr on gr.id = ga.governance_role_id
+      where ga.member_id = public.current_member_id() and ga.active
+        and gr.estate_id = public.current_estate_id() and gr.can_manage_roles
+    ));
+$$;
+
+create or replace function public.can_manage_governance()
+returns boolean language sql stable security definer set search_path = public as $$
+  select public.can_manage_meetings() or public.can_manage_roles();
+$$;
+
+create or replace function public.can_access_committee_channel(p_channel_id uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select public.governance_enabled() and exists (
+    select 1 from public.committee_channels cc
+    where cc.id = p_channel_id
+      and cc.estate_id = public.current_estate_id()
+      and (
+        public.current_member_role() = 'manager'
+        or cc.governance_role_id is null
+        or exists (
+          select 1 from public.governance_assignments ga
+          where ga.governance_role_id = cc.governance_role_id
+            and ga.member_id = public.current_member_id() and ga.active
+        )
+      )
+  );
+$$;
+
+-- ---------------------------------------------------------------------------
+-- (2) Internal notification functions are not client-callable
+-- ---------------------------------------------------------------------------
+revoke execute on function public.notify_estate_member(uuid, uuid, public.notification_kind, text, text, text, jsonb) from public, anon, authenticated;
+revoke execute on function public.notify_meeting_scheduled(uuid) from public, anon, authenticated;
+revoke execute on function public.process_meeting_reminders() from public, anon, authenticated;
+revoke execute on function public.ensure_discussion_channels_for_estate(uuid) from public, anon, authenticated;
+revoke execute on function public.resolve_complaint_route(uuid, text, text) from public, anon, authenticated;
+
+-- Members may only mark their notifications read.
+drop policy if exists "notifications_update_own" on public.estate_notifications;
+revoke insert, update, delete on public.estate_notifications from public, anon, authenticated;
+grant update (read_at) on public.estate_notifications to authenticated;
+create policy "notifications_update_own" on public.estate_notifications for update
+  using (member_id = public.current_member_id())
+  with check (member_id = public.current_member_id());
+
+-- ---------------------------------------------------------------------------
+-- (1, 11) Visitor passes: host or staff only; created server-side
+-- ---------------------------------------------------------------------------
+drop policy if exists "visitors_select_estate" on public.visitors;
+drop policy if exists "visitors_insert_resident" on public.visitors;
+drop policy if exists "visitors_update_staff" on public.visitors;
+revoke insert, update, delete on public.visitors from public, anon, authenticated;
+create policy "visitors_select_host_or_staff" on public.visitors for select
+  using (
+    estate_id = public.current_estate_id()
+    and (host_member_id = public.current_member_id() or public.is_estate_staff())
+  );
+
+create or replace function public.create_visitor_pass(
+  p_name text, p_phone text, p_vehicle text, p_valid_from timestamptz, p_valid_to timestamptz
+)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_member_id uuid := public.current_member_id();
+  v_estate_id uuid := public.current_estate_id();
+  v_name text := trim(coalesce(p_name, ''));
+  v_phone text := trim(coalesce(p_phone, ''));
+  v_vehicle text := nullif(trim(coalesce(p_vehicle, '')), '');
+  v_code text;
+  v_exit text;
+  v_row public.visitors%rowtype;
+  v_attempt int;
+begin
+  if v_member_id is null or public.current_member_role() is distinct from 'resident' then
+    raise exception 'Only residents can create visitor passes';
+  end if;
+  if not public.member_service_ok() then
+    raise exception 'Your estate service is suspended. Pay outstanding levies to create visitor passes.';
+  end if;
+  if v_name = '' or length(v_name) > 120 then raise exception 'Enter the visitor''s name'; end if;
+  if v_phone = '' or length(v_phone) > 32 then raise exception 'Enter the visitor''s phone number'; end if;
+  if v_vehicle is not null and length(v_vehicle) > 40 then raise exception 'Vehicle details are too long'; end if;
+  if p_valid_from is null or p_valid_to is null or p_valid_to <= p_valid_from then
+    raise exception 'The pass must end after it starts';
+  end if;
+  if p_valid_from < now() - interval '1 hour' then raise exception 'The pass cannot start in the past'; end if;
+  if p_valid_from > now() + interval '90 days' then raise exception 'The pass can start at most 90 days ahead'; end if;
+  if p_valid_to - p_valid_from > interval '7 days' then raise exception 'A visitor pass can last at most 7 days'; end if;
+
+  for v_attempt in 1..10 loop
+    v_code := public.random_gate_code(6);
+    v_exit := public.random_gate_code(6);
+    continue when v_code = v_exit
+      or exists (select 1 from public.visitors where estate_id = v_estate_id
+                 and (code in (v_code, v_exit) or exit_code in (v_code, v_exit)))
+      or exists (select 1 from public.vehicle_stickers where estate_id = v_estate_id
+                 and upper(sticker_code) in (v_code, v_exit));
+    begin
+      insert into public.visitors (estate_id, host_member_id, name, phone, vehicle, code, exit_code,
+                                   valid_from, valid_to, status)
+      values (v_estate_id, v_member_id, v_name, v_phone, v_vehicle, v_code, v_exit,
+              p_valid_from, p_valid_to, 'pending')
+      returning * into v_row;
+      return to_jsonb(v_row);
+    exception when unique_violation then
+      null;
+    end;
+  end loop;
+  raise exception 'Could not generate unique visitor codes, please try again';
+end;
+$$;
+revoke all on function public.create_visitor_pass(text, text, text, timestamptz, timestamptz) from public, anon;
+grant execute on function public.create_visitor_pass(text, text, text, timestamptz, timestamptz) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- (3, 4) Incidents: reporter or staff only; panic alerts notify all guards and managers
+-- ---------------------------------------------------------------------------
+drop policy if exists "incidents_select_estate" on public.security_incidents;
+drop policy if exists "incidents_insert_member" on public.security_incidents;
+drop policy if exists "incidents_update_staff" on public.security_incidents;
+revoke insert, update, delete on public.security_incidents from public, anon, authenticated;
+create policy "incidents_select_reporter_or_staff" on public.security_incidents for select
+  using (
+    estate_id = public.current_estate_id()
+    and (reported_by = public.current_member_id() or public.is_estate_staff())
+  );
+
+create or replace function public.notify_security_staff(p_incident_id uuid)
+returns int language plpgsql security definer set search_path = public as $$
+declare
+  v_incident public.security_incidents%rowtype;
+  v_reporter text;
+  v_title text;
+  v_body text;
+  v_staff record;
+  v_count int := 0;
+begin
+  select * into v_incident from public.security_incidents where id = p_incident_id;
+  if not found then return 0; end if;
+
+  select coalesce(nullif(p.full_name, ''), 'A resident') || coalesce(' · ' || nullif(em.unit_label, '—'), '')
+  into v_reporter
+  from public.estate_members em left join public.profiles p on p.id = em.user_id
+  where em.id = v_incident.reported_by;
+
+  v_title := case when v_incident.incident_type = 'panic'
+    then 'PANIC ALERT: ' || coalesce(v_reporter, 'resident')
+    else 'Security incident: ' || v_incident.title end;
+  v_body := concat_ws(' · ',
+    case when v_incident.incident_type = 'panic' then nullif(v_incident.description, '') else coalesce(v_reporter, 'Member') end,
+    nullif(v_incident.location, ''),
+    case when v_incident.latitude is not null then 'GPS shared' end);
+
+  for v_staff in
+    select em.id, em.role from public.estate_members em
+    where em.estate_id = v_incident.estate_id and em.status = 'active'
+      and em.role in ('guard', 'manager') and em.id <> v_incident.reported_by
+  loop
+    perform public.notify_estate_member(
+      v_staff.id, v_incident.estate_id, 'security_alert', v_title, coalesce(nullif(v_body, ''), v_incident.title),
+      case when v_staff.role = 'manager' then '/app/manager/operations' else '/app/security' end,
+      jsonb_build_object('incident_id', v_incident.id, 'incident_type', v_incident.incident_type,
+                         'severity', v_incident.severity));
+    v_count := v_count + 1;
+  end loop;
+  return v_count;
+end;
+$$;
+revoke all on function public.notify_security_staff(uuid) from public, anon, authenticated;
+
+create or replace function public.report_security_incident(
+  p_incident_type incident_type, p_title text, p_description text default null, p_location text default null,
+  p_latitude double precision default null, p_longitude double precision default null
+)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare
+  v_member_id uuid := public.current_member_id();
+  v_estate_id uuid := public.current_estate_id();
+  v_id uuid;
+begin
+  -- Panic alerts are never blocked by levy suspension.
+  if v_member_id is null then raise exception 'Not authenticated or no estate membership'; end if;
+  if p_latitude is not null and (p_latitude < -90 or p_latitude > 90) then raise exception 'Invalid latitude'; end if;
+  if p_longitude is not null and (p_longitude < -180 or p_longitude > 180) then raise exception 'Invalid longitude'; end if;
+
+  insert into public.security_incidents (
+    estate_id, reported_by, incident_type, severity, title, description, location, latitude, longitude
+  ) values (
+    v_estate_id, v_member_id, p_incident_type,
+    case when p_incident_type = 'panic' then 'critical' else 'normal' end,
+    left(coalesce(nullif(trim(p_title), ''), case when p_incident_type = 'panic' then 'PANIC ALERT' else 'Security incident' end), 200),
+    left(p_description, 2000), left(p_location, 300), p_latitude, p_longitude
+  ) returning id into v_id;
+
+  perform public.notify_security_staff(v_id);
+  return v_id;
+end;
+$$;
+
+-- The 4-argument overload made shorter calls ambiguous; the 6-argument version covers it.
+drop function if exists public.report_security_incident(incident_type, text, text, text);
+
+-- ---------------------------------------------------------------------------
+-- (5) Levy service suspension enforced in the database (wallet and panic stay available)
+-- ---------------------------------------------------------------------------
+drop policy if exists "bookings_insert" on public.artisan_bookings;
+create policy "bookings_insert" on public.artisan_bookings for insert
+  with check (
+    member_id = public.current_member_id() and estate_id = public.current_estate_id()
+    and public.current_estate_module_enabled('artisans') and public.member_service_ok()
+  );
+
+drop policy if exists "cart_all_own" on public.cart_items;
+create policy "cart_select_own" on public.cart_items for select
+  using (member_id = public.current_member_id());
+create policy "cart_delete_own" on public.cart_items for delete
+  using (member_id = public.current_member_id());
+create policy "cart_insert_own" on public.cart_items for insert
+  with check (member_id = public.current_member_id()
+    and public.current_estate_module_enabled('marketplace') and public.member_service_ok());
+create policy "cart_update_own" on public.cart_items for update
+  using (member_id = public.current_member_id())
+  with check (member_id = public.current_member_id()
+    and public.current_estate_module_enabled('marketplace') and public.member_service_ok());
+
+create or replace function public.can_post_discussion_channel(p_channel_id uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select public.member_service_ok() and exists (
+    select 1 from public.discussion_channels c
+    where c.id = p_channel_id
+      and c.estate_id = public.current_estate_id()
+      and public.is_discussions_enabled()
+      and (
+        (c.post_policy = 'all_members' and public.current_member_role() in ('resident', 'manager', 'guard'))
+        or (c.post_policy = 'managers_only' and public.current_member_role() = 'manager')
+      )
+  );
+$$;
+
+drop policy if exists "messages_insert_channel" on public.committee_messages;
+create policy "messages_insert_channel" on public.committee_messages for insert
+  with check (member_id = public.current_member_id()
+    and public.can_access_committee_channel(channel_id) and public.member_service_ok());
+
+-- checkout_cart: marketplace purchases need active service.
+do $$
+declare v_src text;
+begin
+  select pg_get_functiondef('public.checkout_cart()'::regprocedure) into v_src;
+  if position('member_service_ok' in v_src) = 0 then
+    v_src := replace(v_src,
+      'if not public.current_estate_module_enabled(''marketplace'') then',
+      'if not public.member_service_ok() then raise exception ''Your estate service is suspended. Pay outstanding levies to use the marketplace.''; end if;
+  if not public.current_estate_module_enabled(''marketplace'') then');
+    if position('member_service_ok' in v_src) = 0 then raise exception 'checkout_cart patch did not apply'; end if;
+    execute v_src;
+  end if;
+end $$;
+
+-- Governance module switch enforced for reads, not just in the app.
+drop policy if exists "committee_channels_select_estate" on public.committee_channels;
+drop policy if exists "channels_select_estate" on public.committee_channels;
+create policy "channels_select_estate" on public.committee_channels for select
+  using (estate_id = public.current_estate_id() and public.governance_enabled());
+drop policy if exists "channels_manage" on public.committee_channels;
+create policy "channels_manage" on public.committee_channels for all
+  using (estate_id = public.current_estate_id() and public.can_manage_roles())
+  with check (estate_id = public.current_estate_id() and public.can_manage_roles());
+
+drop policy if exists "meetings_select_estate" on public.estate_meetings;
+create policy "meetings_select_estate" on public.estate_meetings for select
+  using (estate_id = public.current_estate_id() and public.governance_enabled());
+drop policy if exists "meetings_manage" on public.estate_meetings;
+create policy "meetings_manage" on public.estate_meetings for all
+  using (estate_id = public.current_estate_id() and public.can_manage_meetings())
+  with check (estate_id = public.current_estate_id() and public.can_manage_meetings());
+
+drop policy if exists "governance_roles_select_estate" on public.governance_roles;
+create policy "governance_roles_select_estate" on public.governance_roles for select
+  using (estate_id = public.current_estate_id() and public.governance_enabled());
+drop policy if exists "governance_roles_manage" on public.governance_roles;
+create policy "governance_roles_manage" on public.governance_roles for all
+  using (estate_id = public.current_estate_id() and public.can_manage_roles())
+  with check (estate_id = public.current_estate_id() and public.can_manage_roles());
+
+drop policy if exists "governance_assignments_select_estate" on public.governance_assignments;
+create policy "governance_assignments_select_estate" on public.governance_assignments for select
+  using (public.governance_enabled() and exists (
+    select 1 from public.governance_roles gr
+    where gr.id = governance_assignments.governance_role_id and gr.estate_id = public.current_estate_id()));
+drop policy if exists "governance_assignments_manage" on public.governance_assignments;
+create policy "governance_assignments_manage" on public.governance_assignments for all
+  using (public.can_manage_roles() and exists (
+    select 1 from public.governance_roles gr
+    where gr.id = governance_assignments.governance_role_id and gr.estate_id = public.current_estate_id()))
+  with check (public.can_manage_roles() and exists (
+    select 1 from public.governance_roles gr
+    where gr.id = governance_assignments.governance_role_id and gr.estate_id = public.current_estate_id()));
+
+drop policy if exists "action_items_select_estate" on public.meeting_action_items;
+create policy "action_items_select_estate" on public.meeting_action_items for select
+  using (estate_id = public.current_estate_id() and public.governance_enabled());
+drop policy if exists "action_items_insert_manage" on public.meeting_action_items;
+create policy "action_items_insert_manage" on public.meeting_action_items for insert
+  with check (estate_id = public.current_estate_id() and public.can_manage_meetings());
+drop policy if exists "action_items_delete_manage" on public.meeting_action_items;
+create policy "action_items_delete_manage" on public.meeting_action_items for delete
+  using (estate_id = public.current_estate_id() and public.can_manage_meetings());
+drop policy if exists "action_items_update" on public.meeting_action_items;
+create policy "action_items_update" on public.meeting_action_items for update
+  using (estate_id = public.current_estate_id() and public.governance_enabled()
+    and (public.can_manage_meetings() or assignee_member_id = public.current_member_id()))
+  with check (estate_id = public.current_estate_id());
+
+drop policy if exists "agenda_select" on public.meeting_agenda_items;
+create policy "agenda_select" on public.meeting_agenda_items for select
+  using (public.governance_enabled() and exists (
+    select 1 from public.estate_meetings m
+    where m.id = meeting_agenda_items.meeting_id and m.estate_id = public.current_estate_id()));
+drop policy if exists "agenda_manage" on public.meeting_agenda_items;
+create policy "agenda_manage" on public.meeting_agenda_items for all
+  using (public.can_manage_meetings() and exists (
+    select 1 from public.estate_meetings m
+    where m.id = meeting_agenda_items.meeting_id and m.estate_id = public.current_estate_id()))
+  with check (public.can_manage_meetings() and exists (
+    select 1 from public.estate_meetings m
+    where m.id = meeting_agenda_items.meeting_id and m.estate_id = public.current_estate_id()));
+
+drop policy if exists "minutes_select" on public.meeting_minutes;
+create policy "minutes_select" on public.meeting_minutes for select
+  using (public.governance_enabled() and exists (
+    select 1 from public.estate_meetings m
+    where m.id = meeting_minutes.meeting_id and m.estate_id = public.current_estate_id()));
+drop policy if exists "minutes_manage" on public.meeting_minutes;
+create policy "minutes_manage" on public.meeting_minutes for all
+  using (public.can_manage_meetings() and exists (
+    select 1 from public.estate_meetings m
+    where m.id = meeting_minutes.meeting_id and m.estate_id = public.current_estate_id()))
+  with check (public.can_manage_meetings() and exists (
+    select 1 from public.estate_meetings m
+    where m.id = meeting_minutes.meeting_id and m.estate_id = public.current_estate_id()));
+
+-- ---------------------------------------------------------------------------
+-- (6, 16, minor) Gate verification
+-- ---------------------------------------------------------------------------
+create or replace function public.verify_visitor_code(p_code text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_visitor public.visitors%rowtype;
+  v_sticker public.vehicle_stickers%rowtype;
+  v_host public.estate_members%rowtype;
+  v_member_id uuid;
+  v_estate_id uuid;
+  v_direction entry_direction;
+  v_last_direction entry_direction;
+  v_next_status visitor_status;
+  v_normalized text := upper(trim(coalesce(p_code, '')));
+  v_resident_name text;
+  v_code_kind text;
+  v_scanned_code text;
+begin
+  if length(v_normalized) < 4 then
+    return jsonb_build_object('status', 'denied', 'message', 'Enter a valid 6-character gate code.');
+  end if;
+
+  v_member_id := public.current_member_id();
+  if v_member_id is null then
+    return jsonb_build_object('status', 'denied', 'message', 'Not authenticated.');
+  end if;
+  if public.current_member_role() not in ('guard', 'manager') then
+    return jsonb_build_object('status', 'denied', 'message', 'Only security staff can verify codes.');
+  end if;
+  v_estate_id := public.current_estate_id();
+
+  select * into v_visitor from public.visitors v
+  where v.estate_id = v_estate_id and upper(v.code) = v_normalized;
+  if found then
+    v_code_kind := 'entry'; v_scanned_code := v_visitor.code;
+  else
+    select * into v_visitor from public.visitors v
+    where v.estate_id = v_estate_id and upper(v.exit_code) = v_normalized;
+    if found then v_code_kind := 'exit'; v_scanned_code := v_visitor.exit_code; end if;
+  end if;
+
+  if v_code_kind is null then
+    select * into v_sticker from public.vehicle_stickers vs
+    where vs.estate_id = v_estate_id and upper(vs.sticker_code) = v_normalized and vs.status = 'active';
+    if not found then
+      -- (16) Never reveal whether a code exists in another estate.
+      return jsonb_build_object('status', 'denied', 'message', 'Invalid or unknown code.');
+    end if;
+
+    select * into v_host from public.estate_members where id = v_sticker.member_id;
+    if not found or v_host.status <> 'active' or v_host.estate_id <> v_estate_id then
+      return jsonb_build_object('status', 'denied',
+        'message', 'This sticker''s resident is suspended. Contact the estate office.');
+    end if;
+    select p.full_name into v_resident_name from public.profiles p where p.id = v_host.user_id;
+
+    -- Alternate in/out for the same sticker within 24 hours; default to in.
+    select el.direction into v_last_direction from public.entry_logs el
+    where el.estate_id = v_estate_id and el.code = v_sticker.sticker_code and el.at > now() - interval '24 hours'
+    order by el.at desc limit 1;
+    v_direction := case when v_last_direction = 'in' then 'out'::entry_direction else 'in'::entry_direction end;
+
+    insert into public.entry_logs (estate_id, visitor_id, who, entry_type, unit_label, direction, code, verified_by)
+    values (v_estate_id, null, coalesce(v_resident_name, 'Resident') || ' · ' || v_sticker.vehicle_plate,
+            'resident', v_host.unit_label, v_direction, v_sticker.sticker_code, v_member_id);
+    return jsonb_build_object(
+      'status', 'ok',
+      'message', case when v_direction = 'in' then 'Vehicle sticker verified: entry.' else 'Vehicle sticker verified: exit.' end,
+      'visitor', jsonb_build_object(
+        'name', coalesce(v_resident_name, 'Resident'), 'code', v_sticker.sticker_code,
+        'status', case when v_direction = 'in' then 'arrived' else 'exited' end,
+        'host_unit', v_host.unit_label, 'vehicle', v_sticker.vehicle_plate,
+        'kind', 'vehicle_sticker', 'direction', v_direction));
+  end if;
+
+  -- (6) For entry, the host must still be an active member with current service.
+  -- Exits are never blocked, so a guest already inside can always leave.
+  select * into v_host from public.estate_members where id = v_visitor.host_member_id;
+  if v_code_kind = 'entry' and (not found or v_host.status <> 'active') then
+    return jsonb_build_object('status', 'denied', 'message', 'The host''s access is suspended. Contact the estate office.');
+  end if;
+  if v_code_kind = 'entry' and public.is_member_service_suspended(v_host.id) then
+    return jsonb_build_object('status', 'denied', 'message', 'The host''s estate service is suspended for unpaid levies.');
+  end if;
+
+  if now() < v_visitor.valid_from then
+    return jsonb_build_object('status', 'denied', 'message', 'Invite not yet valid.');
+  end if;
+  -- Exits are always allowed so a guest is never trapped inside after the pass ends.
+  if v_code_kind = 'entry' and now() > v_visitor.valid_to then
+    return jsonb_build_object('status', 'denied', 'message', 'Invite expired.');
+  end if;
+
+  if v_code_kind = 'entry' then
+    if v_visitor.status = 'exited' then
+      return jsonb_build_object('status', 'denied', 'message', 'Entry code already used. Pass is complete.');
+    end if;
+    if v_visitor.status = 'arrived' then
+      return jsonb_build_object('status', 'denied', 'message', 'Guest is inside. Scan the exit code on their pass to let them leave.');
+    end if;
+    v_direction := 'in'; v_next_status := 'arrived';
+  else
+    if v_visitor.status = 'exited' then
+      return jsonb_build_object('status', 'denied', 'message', 'Exit code already used. Pass is complete.');
+    end if;
+    if v_visitor.status = 'pending' then
+      return jsonb_build_object('status', 'denied', 'message', 'Guest must check in with the entry code first.');
+    end if;
+    v_direction := 'out'; v_next_status := 'exited';
+  end if;
+
+  update public.visitors set status = v_next_status where id = v_visitor.id;
+  insert into public.entry_logs (estate_id, visitor_id, who, entry_type, unit_label, direction, code, verified_by)
+  values (v_visitor.estate_id, v_visitor.id, v_visitor.name, 'visitor', v_host.unit_label, v_direction, v_scanned_code, v_member_id);
+
+  return jsonb_build_object(
+    'status', 'ok',
+    'message', case when v_direction = 'in' then 'Entry approved.' else 'Exit logged. Pass is now complete.' end,
+    'visitor', jsonb_build_object(
+      'id', v_visitor.id, 'name', v_visitor.name, 'code', v_scanned_code, 'status', v_next_status,
+      'host_unit', v_host.unit_label, 'vehicle', v_visitor.vehicle, 'kind', 'visitor', 'direction', v_direction));
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- (7) Household details and phone numbers are not readable by other members
+-- ---------------------------------------------------------------------------
+revoke select on public.estate_members from anon, authenticated;
+grant select (id, estate_id, user_id, role, unit_label, status, created_at, service_active_until)
+  on public.estate_members to authenticated;
+
+revoke select on public.profiles from anon, authenticated;
+grant select (id, full_name, avatar_url, created_at, is_platform_admin) on public.profiles to authenticated;
+
+create or replace function public.get_my_profile()
+returns jsonb language sql stable security definer set search_path = public as $$
+  select to_jsonb(p) from public.profiles p where p.id = auth.uid();
+$$;
+revoke all on function public.get_my_profile() from public, anon;
+grant execute on function public.get_my_profile() to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- (8, minor) Live locations: managers and platform admins only; written via RPC only
+-- ---------------------------------------------------------------------------
+drop policy if exists "member_location_select_staff" on public.member_location_latest;
+drop policy if exists "member_location_upsert_own" on public.member_location_latest;
+revoke insert, update, delete on public.member_location_latest from public, anon, authenticated;
+create policy "member_location_select_manager" on public.member_location_latest for select
+  using (
+    public.is_platform_admin()
+    or (estate_id = public.current_estate_id() and public.current_member_role() = 'manager')
+  );
+
+-- ---------------------------------------------------------------------------
+-- (10) Orders are written only by checkout and the external-order mirror
+-- ---------------------------------------------------------------------------
+drop policy if exists "orders_insert_own" on public.orders;
+revoke insert, update, delete on public.orders from public, anon, authenticated;
+
+create or replace function public.record_external_order(
+  p_source text, p_external_order_id text, p_label text, p_total numeric,
+  p_status text default null, p_metadata jsonb default '{}'
+)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare
+  v_member_id uuid := public.current_member_id();
+  v_estate_id uuid := public.current_estate_id();
+  v_external text := trim(coalesce(p_external_order_id, ''));
+  v_status text := case
+    when lower(coalesce(p_status, '')) in ('completed', 'delivered', 'paid') then 'completed'
+    when lower(coalesce(p_status, '')) in ('cancelled', 'canceled', 'failed') then 'cancelled'
+    else 'placed' end;
+  v_id uuid;
+begin
+  if v_member_id is null then raise exception 'No active estate membership'; end if;
+  if p_source not in ('oya_buy', 'oya_eat', 'oya_med', 'oya_wash', 'oya_glow') then
+    raise exception 'Unknown order source';
+  end if;
+  if v_external = '' or length(v_external) > 100 then raise exception 'Invalid external order id'; end if;
+  if p_total is null or p_total < 0 or p_total > 100000000 then raise exception 'Invalid order total'; end if;
+  if pg_column_size(coalesce(p_metadata, '{}')) > 16384 then raise exception 'Order details are too large'; end if;
+
+  insert into public.orders (estate_id, member_id, source, external_order_id, label, total, status, metadata)
+  values (v_estate_id, v_member_id, p_source, v_external, left(coalesce(nullif(trim(p_label), ''), p_source), 200),
+          round(p_total, 2), v_status, coalesce(p_metadata, '{}'))
+  on conflict (member_id, source, external_order_id) where external_order_id is not null
+  do update set label = excluded.label, total = excluded.total, status = excluded.status,
+                metadata = excluded.metadata
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+revoke all on function public.record_external_order(text, text, text, numeric, text, jsonb) from public, anon;
+grant execute on function public.record_external_order(text, text, text, numeric, text, jsonb) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Minor: complaints private to reporter and handlers; changed only via RPCs
+-- ---------------------------------------------------------------------------
+drop policy if exists "complaints_select_estate" on public.complaints;
+drop policy if exists "complaints_update_handler" on public.complaints;
+drop policy if exists "complaints_update_manager" on public.complaints;
+drop policy if exists "complaints_insert_member" on public.complaints;
+drop policy if exists "complaints_insert_own" on public.complaints;
+revoke insert, update, delete on public.complaints from public, anon, authenticated;
+create policy "complaints_select_own_or_handler" on public.complaints for select
+  using (
+    estate_id = public.current_estate_id()
+    and (member_id = public.current_member_id() or public.can_handle_complaint(id))
+  );
+
+-- Minor: admin wallet adjustments are labelled as adjustments in the ledger.
+do $$
+declare v_src text;
+begin
+  select pg_get_functiondef('public.platform_wallet_adjust(uuid,numeric,text)'::regprocedure) into v_src;
+  v_src := replace(v_src, '''Platform adjustment''), p_amount, ''topup'')', '''Platform adjustment''), p_amount, ''adjustment'')');
+  if position('''adjustment'')' in v_src) = 0 then raise exception 'platform_wallet_adjust patch did not apply'; end if;
+  execute v_src;
+end $$;
+
+
+insert into supabase_migrations.schema_migrations(version,name) values ('20261213150000','platform_hardening');
+COMMIT;
+
+
+-- 20261213160000_estate_setup.sql
+
+alter type public.estate_status add value if not exists 'pending';
+
+BEGIN;
+
+-- Estate setup: unit registry, approval of self-started estates, manager invitations by
+-- email, and household details members can edit and managers can see.
+
+
+
+-- ---------------------------------------------------------------------------
+-- Pending estates: their managers can set up; nobody else is active there yet.
+-- (Enum values added in this transaction are compared as text inside SQL functions.)
+-- ---------------------------------------------------------------------------
+create or replace function public.current_member_id()
+returns uuid language sql stable security definer set search_path = public as $$
+  select em.id
+  from public.estate_members em
+  join public.estates e on e.id = em.estate_id
+  where em.user_id = auth.uid() and em.status = 'active'
+    and (e.status::text = 'active' or (e.status::text = 'pending' and em.role = 'manager'))
+  order by em.created_at desc nulls last
+  limit 1;
+$$;
+
+create or replace function public.current_estate_id()
+returns uuid language sql stable security definer set search_path = public as $$
+  select em.estate_id
+  from public.estate_members em
+  join public.estates e on e.id = em.estate_id
+  where em.user_id = auth.uid() and em.status = 'active'
+    and (e.status::text = 'active' or (e.status::text = 'pending' and em.role = 'manager'))
+  order by em.created_at desc nulls last
+  limit 1;
+$$;
+
+create or replace function public.current_member_role()
+returns member_role language sql stable security definer set search_path = public as $$
+  select em.role
+  from public.estate_members em
+  join public.estates e on e.id = em.estate_id
+  where em.user_id = auth.uid() and em.status = 'active'
+    and (e.status::text = 'active' or (e.status::text = 'pending' and em.role = 'manager'))
+  order by em.created_at desc nulls last
+  limit 1;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Unit registry
+-- ---------------------------------------------------------------------------
+create table public.estate_units (
+  id uuid primary key default gen_random_uuid(),
+  estate_id uuid not null references public.estates(id) on delete cascade,
+  block text check (block is null or length(block) <= 60),
+  label text not null check (length(trim(label)) between 1 and 80),
+  created_at timestamptz not null default now()
+);
+create unique index estate_units_estate_label_uidx
+  on public.estate_units (estate_id, lower(regexp_replace(trim(label), '\s+', ' ', 'g')));
+create index estate_units_estate_idx on public.estate_units (estate_id, block, label);
+alter table public.estate_units enable row level security;
+revoke all on public.estate_units from public, anon, authenticated;
+grant select on public.estate_units to authenticated;
+grant all on public.estate_units to service_role;
+create policy "estate_units_select" on public.estate_units for select
+  using (estate_id = public.current_estate_id() or public.is_platform_admin());
+
+create or replace function public.normalize_unit_label(p_label text)
+returns text language sql immutable set search_path = public as $$
+  select lower(regexp_replace(trim(coalesce(p_label, '')), '\s+', ' ', 'g'));
+$$;
+
+-- The registry's spelling of a unit, or the trimmed input when the estate has no registry.
+-- Raises when the estate has a registry and the unit is not on it.
+create or replace function public.resolve_unit_label(p_estate_id uuid, p_label text)
+returns text language plpgsql stable security definer set search_path = public as $$
+declare
+  v_label text;
+  v_input text := nullif(trim(coalesce(p_label, '')), '');
+begin
+  if v_input is null or v_input = '—' then return v_input; end if;
+  if not exists (select 1 from public.estate_units where estate_id = p_estate_id) then
+    return v_input;
+  end if;
+  select label into v_label from public.estate_units
+  where estate_id = p_estate_id
+    and public.normalize_unit_label(label) = public.normalize_unit_label(v_input);
+  if v_label is null then
+    raise exception 'Unit "%" is not on this estate''s unit list. Check the unit with your estate office.', v_input;
+  end if;
+  return v_label;
+end;
+$$;
+revoke all on function public.resolve_unit_label(uuid, text) from public, anon, authenticated;
+
+create or replace function public.manager_add_units(p_labels text[], p_block text default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_estate uuid := public.manager_estate_id_or_raise();
+  v_block text := nullif(trim(coalesce(p_block, '')), '');
+  v_label text;
+  v_added int := 0;
+  v_skipped int := 0;
+begin
+  if p_labels is null or array_length(p_labels, 1) is null then raise exception 'Add at least one unit'; end if;
+  if array_length(p_labels, 1) > 2000 then raise exception 'Add at most 2,000 units at a time'; end if;
+  if (select count(*) from public.estate_units where estate_id = v_estate) + array_length(p_labels, 1) > 10000 then
+    raise exception 'An estate can have at most 10,000 units';
+  end if;
+  foreach v_label in array p_labels loop
+    v_label := regexp_replace(trim(coalesce(v_label, '')), '\s+', ' ', 'g');
+    if v_label = '' or length(v_label) > 80 then v_skipped := v_skipped + 1; continue; end if;
+    insert into public.estate_units (estate_id, block, label) values (v_estate, v_block, v_label)
+    on conflict do nothing;
+    if found then v_added := v_added + 1; else v_skipped := v_skipped + 1; end if;
+  end loop;
+  perform public.platform_write_audit('manager.units_add', 'estate', v_estate, v_estate,
+    jsonb_build_object('added', v_added, 'skipped', v_skipped, 'block', v_block));
+  return jsonb_build_object('added', v_added, 'skipped', v_skipped);
+end;
+$$;
+
+create or replace function public.manager_delete_unit(p_unit_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  v_estate uuid := public.manager_estate_id_or_raise();
+  v_unit public.estate_units%rowtype;
+begin
+  select * into v_unit from public.estate_units where id = p_unit_id and estate_id = v_estate;
+  if not found then raise exception 'Unit not found'; end if;
+  if exists (select 1 from public.estate_members where estate_id = v_estate and status = 'active'
+             and role = 'resident'
+             and public.normalize_unit_label(unit_label) = public.normalize_unit_label(v_unit.label)) then
+    raise exception 'Unit % still has residents. Move or suspend them first.', v_unit.label;
+  end if;
+  delete from public.estate_units where id = p_unit_id;
+  perform public.platform_write_audit('manager.unit_delete', 'estate_unit', p_unit_id, v_estate,
+    jsonb_build_object('label', v_unit.label));
+end;
+$$;
+
+-- Units with their active residents, for the manager's unit list.
+create or replace function public.manager_list_units()
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare v_estate uuid := public.manager_estate_id_or_raise();
+begin
+  return coalesce((
+    select jsonb_agg(row_to_json(t) order by t.block nulls last, t.label)
+    from (
+      select u.id, u.block, u.label,
+        coalesce((
+          select jsonb_agg(coalesce(nullif(p.full_name, ''), 'Resident') order by p.full_name)
+          from public.estate_members em left join public.profiles p on p.id = em.user_id
+          where em.estate_id = v_estate and em.status = 'active' and em.role = 'resident'
+            and public.normalize_unit_label(em.unit_label) = public.normalize_unit_label(u.label)
+        ), '[]'::jsonb) as residents
+      from public.estate_units u where u.estate_id = v_estate
+    ) t), '[]'::jsonb);
+end;
+$$;
+
+revoke all on function public.manager_add_units(text[], text) from public, anon;
+revoke all on function public.manager_delete_unit(uuid) from public, anon;
+revoke all on function public.manager_list_units() from public, anon;
+grant execute on function public.manager_add_units(text[], text) to authenticated;
+grant execute on function public.manager_delete_unit(uuid) to authenticated;
+grant execute on function public.manager_list_units() to authenticated;
+
+-- Join: pending estates are not open yet; units must be on the registry when there is one.
+create or replace function public.join_estate(
+  p_slug text,
+  p_unit_label text,
+  p_household jsonb default '{}',
+  p_role member_role default 'resident',
+  p_invite_code text default null
+)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare
+  v_estate public.estates%rowtype;
+  v_invite public.estate_invites%rowtype;
+  v_member_id uuid;
+  v_code text := upper(trim(coalesce(p_invite_code, '')));
+  v_unit text;
+  v_matches int;
+begin
+  if auth.uid() is null then raise exception 'Not authenticated'; end if;
+  if p_role is null or p_role not in ('resident', 'guard') then
+    raise exception 'Managers must complete estate setup instead';
+  end if;
+
+  if nullif(trim(coalesce(p_slug, '')), '') is null then
+    -- No estate link name: find the estate from the invite code (codes are random, so a
+    -- code normally belongs to exactly one estate).
+    if v_code = '' then raise exception 'Invite code is required for this estate'; end if;
+    select count(distinct estate_id) into v_matches from public.estate_invites where upper(code) = v_code;
+    if v_matches = 0 then raise exception 'Invalid or expired invite code for this estate'; end if;
+    if v_matches > 1 then
+      raise exception 'This invite code is used by more than one estate. Enter your estate link name too.';
+    end if;
+    select e.* into v_estate from public.estates e
+    join public.estate_invites ei on ei.estate_id = e.id
+    where upper(ei.code) = v_code limit 1;
+  else
+    select * into v_estate from public.estates where slug = lower(trim(p_slug));
+    if not found then raise exception 'Estate not found'; end if;
+  end if;
+  if v_estate.status::text = 'pending' then
+    raise exception 'This estate is still being set up. Try again once MyVila has approved it.';
+  end if;
+  if v_estate.status::text <> 'active' then
+    raise exception 'This estate is not accepting new members right now';
+  end if;
+
+  if exists (select 1 from public.estate_members where estate_id = v_estate.id and user_id = auth.uid()) then
+    raise exception 'Already a member of this estate';
+  end if;
+
+  if v_code = '' then raise exception 'Invite code is required for this estate'; end if;
+  select * into v_invite from public.estate_invites
+  where estate_id = v_estate.id and upper(code) = v_code
+  for update;
+  if not found
+     or v_invite.role <> p_role
+     or (v_invite.expires_at is not null and v_invite.expires_at <= now())
+     or v_invite.uses_count >= v_invite.max_uses then
+    raise exception 'Invalid or expired invite code for this estate';
+  end if;
+
+  if p_role = 'resident' then
+    if nullif(trim(coalesce(p_unit_label, '')), '') is null then
+      raise exception 'Enter your unit or house number';
+    end if;
+    v_unit := public.resolve_unit_label(v_estate.id, p_unit_label);
+  else
+    v_unit := coalesce(nullif(trim(coalesce(p_unit_label, '')), ''), 'Security');
+  end if;
+
+  if pg_column_size(coalesce(p_household, '{}')) > 16384 then raise exception 'Household details are too large'; end if;
+
+  update public.estate_invites set uses_count = uses_count + 1 where id = v_invite.id;
+
+  insert into public.estate_members (estate_id, user_id, role, unit_label, household)
+  values (v_estate.id, auth.uid(), p_role, v_unit, coalesce(p_household, '{}'))
+  returning id into v_member_id;
+
+  insert into public.wallet_accounts (estate_id, member_id, balance) values (v_estate.id, v_member_id, 0);
+  return v_member_id;
+end;
+$$;
+
+-- Self-started estates wait for platform approval; their manager can set up meanwhile.
+do $$
+declare v_src text;
+begin
+  select pg_get_functiondef('public.create_estate_with_manager(text,text,text,text,jsonb,jsonb,jsonb)'::regprocedure) into v_src;
+  v_src := replace(v_src,
+    'coalesce(p_security_rules, ''{}''), coalesce(p_levy_config, ''{}''), ''active'')',
+    'coalesce(p_security_rules, ''{}''), coalesce(p_levy_config, ''{}''), ''pending'')');
+  if position('''pending'')' in v_src) = 0 then raise exception 'create_estate_with_manager patch did not apply'; end if;
+  execute v_src;
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- Adding people: units checked against the registry
+-- ---------------------------------------------------------------------------
+do $$
+declare v_src text;
+begin
+  select pg_get_functiondef('public.estate_add_member_internal(uuid,text,public.member_role,text)'::regprocedure) into v_src;
+  v_src := replace(v_src,
+    'if length(v_unit) > 80 then raise exception ''Unit label is too long''; end if;',
+    'if length(v_unit) > 80 then raise exception ''Unit label is too long''; end if;
+  if p_role = ''resident'' and v_unit <> ''—'' then v_unit := public.resolve_unit_label(p_estate_id, v_unit); end if;');
+  if position('resolve_unit_label' in v_src) = 0 then raise exception 'estate_add_member_internal patch did not apply'; end if;
+  execute v_src;
+
+  select pg_get_functiondef('public.manager_update_member(uuid,text,text)'::regprocedure) into v_src;
+  v_src := replace(v_src,
+    'if p_status is null and v_unit is null then raise exception ''Nothing to update''; end if;',
+    'if p_status is null and v_unit is null then raise exception ''Nothing to update''; end if;
+  if v_unit is not null and v_row.role = ''resident'' then v_unit := public.resolve_unit_label(v_estate, v_unit); end if;');
+  if position('resolve_unit_label' in v_src) = 0 then raise exception 'manager_update_member patch did not apply'; end if;
+  execute v_src;
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- Managers can be invited before they have an account
+-- ---------------------------------------------------------------------------
+alter table public.estate_member_invitations drop constraint estate_member_invitations_role_check;
+alter table public.estate_member_invitations
+  add constraint estate_member_invitations_role_check check (role in ('resident', 'guard', 'manager'));
+
+create or replace function public.platform_appoint_manager(
+  p_estate_id uuid, p_email text, p_unit_label text default 'Management office'
+)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_email text := lower(trim(coalesce(p_email, '')));
+  v_unit text := coalesce(nullif(trim(p_unit_label), ''), 'Management office');
+  v_user_id uuid;
+  v_member_id uuid;
+  v_invite_id uuid;
+begin
+  if not coalesce(public.is_platform_admin(), false) then raise exception 'Platform admin access required'; end if;
+  if not exists (select 1 from public.estates where id = p_estate_id) then raise exception 'Estate not found'; end if;
+  if length(v_email) > 254 or v_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' then
+    raise exception 'Enter a valid email address';
+  end if;
+
+  select id into v_user_id from auth.users where lower(email) = v_email;
+  if v_user_id is null then
+    insert into public.estate_member_invitations (estate_id, email, role, unit_label, created_by)
+    values (p_estate_id, v_email, 'manager', v_unit, auth.uid())
+    on conflict (estate_id, email) do update
+      set role = 'manager', unit_label = excluded.unit_label, status = 'pending',
+          created_by = excluded.created_by, accepted_by = null, accepted_at = null
+    returning id into v_invite_id;
+    perform public.platform_write_audit('manager.invite', 'estate_member_invitation', v_invite_id, p_estate_id,
+      jsonb_build_object('email', v_email));
+    return jsonb_build_object('invited', true, 'invitation_id', v_invite_id, 'email', v_email, 'role', 'manager');
+  end if;
+
+  select id into v_member_id from public.estate_members where estate_id = p_estate_id and user_id = v_user_id;
+  if found then
+    update public.estate_members set role = 'manager', status = 'active', unit_label = v_unit where id = v_member_id;
+  else
+    insert into public.estate_members (estate_id, user_id, role, unit_label, household, status)
+    values (p_estate_id, v_user_id, 'manager', v_unit, '{}', 'active') returning id into v_member_id;
+    insert into public.wallet_accounts (estate_id, member_id, balance) values (p_estate_id, v_member_id, 0);
+  end if;
+  update public.estate_member_invitations set status = 'accepted', accepted_by = v_user_id, accepted_at = now()
+  where estate_id = p_estate_id and email = v_email and status = 'pending';
+  perform public.platform_write_audit('manager.appoint', 'estate_member', v_member_id, p_estate_id,
+    jsonb_build_object('email', v_email));
+  return jsonb_build_object('invited', false, 'member_id', v_member_id, 'user_id', v_user_id, 'role', 'manager');
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Household details: the member edits their own; managers see them on the roster
+-- ---------------------------------------------------------------------------
+create or replace function public.get_my_household()
+returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(household, '{}'::jsonb) from public.estate_members where id = public.current_member_id();
+$$;
+
+create or replace function public.update_my_household(p_household jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_member uuid := public.current_member_id();
+begin
+  if v_member is null then raise exception 'No active estate membership'; end if;
+  if p_household is null or jsonb_typeof(p_household) <> 'object' then raise exception 'Invalid household details'; end if;
+  if pg_column_size(p_household) > 16384 then raise exception 'Household details are too large'; end if;
+  update public.estate_members set household = p_household where id = v_member;
+end;
+$$;
+
+revoke all on function public.get_my_household() from public, anon;
+revoke all on function public.update_my_household(jsonb) from public, anon;
+grant execute on function public.get_my_household() to authenticated;
+grant execute on function public.update_my_household(jsonb) to authenticated;
+
+create or replace function public.manager_list_people()
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare v_estate uuid := public.manager_estate_id_or_raise();
+begin
+  return jsonb_build_object(
+    'members', coalesce((
+      select jsonb_agg(row_to_json(t) order by t.role, t.unit_label nulls last, t.full_name)
+      from (
+        select em.id as member_id, em.user_id, em.role::text as role, em.unit_label, em.status,
+               em.created_at, p.full_name, p.phone, u.email::text as email,
+               (em.user_id = auth.uid()) as is_self,
+               (em.role = 'resident' and public.is_member_service_suspended(em.id)) as service_overdue,
+               case when em.role = 'resident' then coalesce(em.household, '{}'::jsonb) else '{}'::jsonb end as household
+        from public.estate_members em
+        left join public.profiles p on p.id = em.user_id
+        left join auth.users u on u.id = em.user_id
+        where em.estate_id = v_estate
+      ) t), '[]'::jsonb),
+    'invitations', coalesce((
+      select jsonb_agg(row_to_json(i) order by i.created_at desc)
+      from (
+        select id, email, role::text as role, unit_label, created_at
+        from public.estate_member_invitations
+        where estate_id = v_estate and status = 'pending' and role in ('resident', 'guard')
+      ) i), '[]'::jsonb)
+  );
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Incidents can be closed: staff mark them resolved once dealt with
+-- ---------------------------------------------------------------------------
+create or replace function public.resolve_incident(p_incident_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not coalesce(public.is_estate_staff(), false) then
+    raise exception 'Only security staff can resolve incidents';
+  end if;
+  update public.security_incidents
+  set status = 'resolved',
+      acknowledged_at = coalesce(acknowledged_at, now()),
+      acknowledged_by = coalesce(acknowledged_by, public.current_member_id())
+  where id = p_incident_id and estate_id = public.current_estate_id() and status <> 'resolved';
+  if not found then raise exception 'Incident not found or already resolved'; end if;
+end;
+$$;
+revoke all on function public.resolve_incident(uuid) from public, anon;
+grant execute on function public.resolve_incident(uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Managers edit their estate's details, house rules and contacts
+-- ---------------------------------------------------------------------------
+create or replace function public.manager_update_estate(
+  p_name text, p_address text, p_city text, p_rules text,
+  p_contact_phone text default null, p_contact_email text default null
+)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  v_estate uuid := public.manager_estate_id_or_raise();
+  v_name text := trim(coalesce(p_name, ''));
+  v_email text := nullif(lower(trim(coalesce(p_contact_email, ''))), '');
+  v_phone text := nullif(trim(coalesce(p_contact_phone, '')), '');
+begin
+  if v_name = '' or length(v_name) > 120 then raise exception 'Enter the estate name (up to 120 characters)'; end if;
+  if length(coalesce(p_address, '')) > 300 then raise exception 'Address is too long'; end if;
+  if length(coalesce(p_city, '')) > 80 then raise exception 'City is too long'; end if;
+  if length(coalesce(p_rules, '')) > 4000 then raise exception 'House rules are too long (4,000 characters at most)'; end if;
+  if v_phone is not null and length(v_phone) > 32 then raise exception 'Contact phone is too long'; end if;
+  if v_email is not null and v_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' then
+    raise exception 'Enter a valid contact email';
+  end if;
+
+  update public.estates set
+    name = v_name,
+    address = nullif(trim(coalesce(p_address, '')), ''),
+    city = coalesce(nullif(trim(coalesce(p_city, '')), ''), city),
+    security_rules = coalesce(security_rules, '{}'::jsonb)
+      || jsonb_build_object('rules', coalesce(trim(p_rules), '')),
+    branding = coalesce(branding, '{}'::jsonb)
+      || jsonb_build_object('support_phone', to_jsonb(v_phone), 'support_email', to_jsonb(v_email))
+  where id = v_estate;
+
+  perform public.platform_write_audit('manager.estate_update', 'estate', v_estate, v_estate, '{}'::jsonb);
+end;
+$$;
+revoke all on function public.manager_update_estate(text, text, text, text, text, text) from public, anon;
+grant execute on function public.manager_update_estate(text, text, text, text, text, text) to authenticated;
+
+
+insert into supabase_migrations.schema_migrations(version,name) values ('20261213160000','estate_setup');
+COMMIT;

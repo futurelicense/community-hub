@@ -17,7 +17,7 @@ export type Profile = {
   created_at: string;
 };
 
-export type EstateStatus = "active" | "suspended" | "archived";
+export type EstateStatus = "active" | "pending" | "suspended" | "archived";
 
 export type PlatformEstateRow = {
   id: string;
@@ -269,6 +269,9 @@ export type Estate = {
   branding?: EstateBranding;
   modules?: EstateModules;
   status?: EstateStatus;
+  center_latitude?: number | null;
+  center_longitude?: number | null;
+  geofence_radius_m?: number;
   created_at: string;
 };
 

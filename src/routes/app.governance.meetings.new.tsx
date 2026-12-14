@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { AppShell, Card, Button, Input, Label } from "@/components/AppShell";
+import { AppShell, Card, Button, Input, Label, Select } from "@/components/AppShell";
 import { requireGovernanceModule } from "@/lib/guards";
 import {
   useCanManageGovernance,
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/app/governance/meetings/new")({
 
 function NewMeetingPage() {
   const navigate = useNavigate();
-  const { canManage, isLoading: permLoading } = useCanManageGovernance();
+  const { canManageMeetings: canManage, isLoading: permLoading } = useCanManageGovernance();
   const { data: roles = [] } = useGovernanceRoles();
   const createMeeting = useCreateMeeting();
 
@@ -76,16 +76,15 @@ function NewMeetingPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <Label>Cadence</Label>
-              <select
+              <Select
                 value={cadence}
                 onChange={(e) => setCadence(e.target.value as MeetingCadence)}
-                className="w-full rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm"
               >
                 <option value="weekly">Weekly</option>
                 <option value="monthly">Monthly</option>
                 <option value="quarterly">Quarterly</option>
                 <option value="one_off">One-off</option>
-              </select>
+              </Select>
             </div>
             <div>
               <Label>Duration (minutes)</Label>
@@ -107,18 +106,14 @@ function NewMeetingPage() {
           </div>
           <div>
             <Label>Committee (optional)</Label>
-            <select
-              value={governanceRoleId}
-              onChange={(e) => setGovernanceRoleId(e.target.value)}
-              className="w-full rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm"
-            >
+            <Select value={governanceRoleId} onChange={(e) => setGovernanceRoleId(e.target.value)}>
               <option value="">Estate-wide</option>
               {roles.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.title}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div>
             <Label>Location</Label>

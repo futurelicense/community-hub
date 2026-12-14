@@ -12,7 +12,11 @@ export function loadTs(file, mocks = {}) {
       esModuleInterop: true,
     },
   }).outputText;
-  mocks = { "@tanstack/react-query": reactQuery, ...mocks };
+  mocks = {
+    "@tanstack/react-query": reactQuery,
+    "@/lib/realtime": { uniqueChannelName: (base) => `${base}:test` },
+    ...mocks,
+  };
   const module = { exports: {} };
   new Function("require", "module", "exports", source)(
     (name) => (name in mocks ? mocks[name] : require(name)),

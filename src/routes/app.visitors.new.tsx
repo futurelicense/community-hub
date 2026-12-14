@@ -243,6 +243,9 @@ function NewVisitor() {
             />
           </div>
         </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          A pass can last up to 7 days and start up to 90 days ahead.
+        </p>
       </MobileCard>
 
       {createVisitor.isError && (

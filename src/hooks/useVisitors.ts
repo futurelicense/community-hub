@@ -1,9 +1,10 @@
+import { uniqueChannelName } from "@/lib/realtime";
+import { useEffect } from "react";
 import { useMutation, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase/client";
 import { queryKeys } from "@/lib/query-keys";
 import type { Visitor } from "@/lib/supabase/database.types";
 import { useAuth } from "@/contexts/AuthContext";
-import { genCode } from "@/lib/format";
 
 export function useVisitors() {
   const { membership } = useAuth();
@@ -43,6 +44,28 @@ export function useVisitors() {
     },
     getNextPageParam: (lastPage, pages) => (lastPage.length === 50 ? pages.length : undefined),
   });
+  const qc = useQueryClient();
+  // Residents see their guest's arrival and exit live; staff refresh via the gate log feed.
+  useEffect(() => {
+    if (!estateId || !memberId || membership?.role !== "resident") return;
+    const channel = supabase
+      .channel(uniqueChannelName(`visitors:${memberId}`))
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "visitors",
+          filter: `host_member_id=eq.${memberId}`,
+        },
+        () => qc.invalidateQueries({ queryKey: queryKeys.visitors(estateId) }),
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [estateId, memberId, membership?.role, qc]);
+
   return { ...query, data: query.data?.pages.flat() };
 }
 
@@ -60,34 +83,17 @@ export function useCreateVisitor() {
     }) => {
       if (!membership) throw new Error("No membership");
 
-      for (let attempt = 0; attempt < 8; attempt++) {
-        const entryCode = genCode(6);
-        let exitCode = genCode(6);
-        while (exitCode === entryCode) exitCode = genCode(6);
-
-        const { data, error } = await supabase
-          .from("visitors")
-          .insert({
-            estate_id: membership.estate_id,
-            host_member_id: membership.id,
-            name: input.name,
-            phone: input.phone,
-            vehicle: input.vehicle || null,
-            code: entryCode,
-            exit_code: exitCode,
-            valid_from: new Date(input.validFrom).toISOString(),
-            valid_to: new Date(input.validTo).toISOString(),
-            status: "pending",
-          })
-          .select()
-          .single();
-
-        if (!error) {
-          return { visitor: data as Visitor, code: entryCode, exitCode };
-        }
-        if (error.code !== "23505") throw error;
-      }
-      throw new Error("Could not generate unique visitor codes");
+      // Codes, validity limits and service checks are enforced by the database.
+      const { data, error } = await supabase.rpc("create_visitor_pass", {
+        p_name: input.name,
+        p_phone: input.phone,
+        p_vehicle: input.vehicle || null,
+        p_valid_from: new Date(input.validFrom).toISOString(),
+        p_valid_to: new Date(input.validTo).toISOString(),
+      });
+      if (error) throw error;
+      const visitor = data as unknown as Visitor & { exit_code: string };
+      return { visitor: visitor as Visitor, code: visitor.code, exitCode: visitor.exit_code };
     },
     onSuccess: () => {
       if (membership) qc.invalidateQueries({ queryKey: queryKeys.visitors(membership.estate_id) });

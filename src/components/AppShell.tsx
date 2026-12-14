@@ -21,6 +21,9 @@ import {
   Map,
   Car,
   MessageCircle,
+  Scale,
+  ChevronDown,
+  SlidersHorizontal,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -36,7 +39,13 @@ import { NotificationBell } from "@/components/NotificationBell";
 import { MyVilaLogo, MyVilaWordmark } from "@/components/MyVilaBrand";
 import myvilaLogo from "@/assets/myvila-logo.png";
 
-type NavItem = { to: string; label: string; icon: React.ComponentType<{ className?: string }> };
+type NavItem = {
+  to: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  /** Items with the same section are grouped under a small heading in the sidebar. */
+  section?: string;
+};
 
 const navByRole: Record<Role, NavItem[]> = {
   resident: [
@@ -53,20 +62,35 @@ const navByRole: Record<Role, NavItem[]> = {
   guard: [
     { to: "/app/guard", label: "Overview", icon: LayoutDashboard },
     { to: "/app/security", label: "Scanner", icon: ShieldCheck },
-    { to: "/app/visitors", label: "Visitor Log", icon: ClipboardList },
+    { to: "/app/visitors", label: "Visitor log", icon: ClipboardList },
   ],
   manager: [
     { to: "/app/manager", label: "Overview", icon: LayoutDashboard },
-    { to: "/app/manager/map", label: "Live map", icon: Map },
-    { to: "/app/manager/operations", label: "Operations", icon: Shield },
-    { to: "/app/manager/vehicle-stickers", label: "Vehicle stickers", icon: Car },
-    { to: "/app/wallet", label: "Levies", icon: Wallet },
-    { to: "/app/complaints", label: "Complaints", icon: Megaphone },
-    { to: "/app/discussions", label: "Discussions", icon: MessageCircle },
-    { to: "/app/governance", label: "Governance", icon: Gavel },
-    { to: "/app/visitors", label: "Access Log", icon: ClipboardList },
-    { to: "/app/artisans", label: "Artisan Network", icon: Wrench },
-    { to: "/app/marketplace", label: "Marketplace", icon: ShoppingBag },
+    { to: "/app/manager/settings", label: "Estate settings", icon: SlidersHorizontal },
+    { to: "/app/manager/people", label: "Residents & guards", icon: Users, section: "Community" },
+    { to: "/app/manager/units", label: "Units", icon: Building2, section: "Community" },
+    { to: "/app/complaints", label: "Complaints", icon: Megaphone, section: "Community" },
+    { to: "/app/discussions", label: "Discussions", icon: MessageCircle, section: "Community" },
+    { to: "/app/governance", label: "Governance", icon: Gavel, section: "Community" },
+    {
+      to: "/app/manager/operations",
+      label: "Panic & incidents",
+      icon: Shield,
+      section: "Security",
+    },
+    { to: "/app/visitors", label: "Access log", icon: ClipboardList, section: "Security" },
+    { to: "/app/security", label: "Gate scanner", icon: ShieldCheck, section: "Security" },
+    { to: "/app/manager/map", label: "Live map", icon: Map, section: "Security" },
+    {
+      to: "/app/manager/vehicle-stickers",
+      label: "Vehicle stickers",
+      icon: Car,
+      section: "Security",
+    },
+    { to: "/app/manager/levies", label: "Levies", icon: Wallet, section: "Money" },
+    { to: "/app/manager/reconciliation", label: "Reconciliation", icon: Scale, section: "Money" },
+    { to: "/app/artisans", label: "Artisan network", icon: Wrench, section: "Services" },
+    { to: "/app/marketplace", label: "Marketplace", icon: ShoppingBag, section: "Services" },
   ],
 };
 
@@ -143,7 +167,10 @@ export function AppShell({
   };
 
   if (isResidentOnPhone) {
-    const firstName = profile?.full_name?.split(" ")[0] ?? "there";
+    const firstName = profile?.full_name?.split(" ")[0] || "Welcome";
+    // The home screen carries the greeting, avatar and sign-out; other pages keep the header
+    // for their own title and actions (settings and sign-out stay reachable under More).
+    const isResidentHome = path === "/app/resident" || path === "/app/resident/";
     return (
       <div className="resident-app mx-auto min-h-[100dvh] w-full max-w-lg md:max-w-none">
         <header className="sticky top-0 z-40 border-b-2 border-primary/15 bg-card/90 px-4 pb-4 pt-[max(0.875rem,env(safe-area-inset-top))] backdrop-blur-xl">
@@ -157,7 +184,7 @@ export function AppShell({
               >
                 <ChevronLeft className="h-6 w-6" strokeWidth={2.5} />
               </button>
-            ) : (
+            ) : !isResidentHome ? null : (
               <Link to="/app/settings" className="shrink-0">
                 <ProfileAvatar
                   name={profile?.full_name ?? firstName}
@@ -167,7 +194,9 @@ export function AppShell({
               </Link>
             )}
             <div className="min-w-0 flex-1">
-              {!hideTitle && !isSubPage ? (
+              {/* Greeting on the home screen only; every other page shows its own title. */}
+              {!isSubPage &&
+              (hideTitle || path === "/app/resident" || path === "/app/resident/") ? (
                 <>
                   <p className="text-sm font-medium text-gold">Good {getDayPart()}</p>
                   <h1 className="truncate font-display text-2xl leading-tight">{firstName}</h1>
@@ -192,15 +221,17 @@ export function AppShell({
             <div className="flex shrink-0 items-center gap-2">
               {actions}
               <NotificationBell compact />
-              <button
-                type="button"
-                onClick={() => void logout()}
-                className="grid h-12 w-12 place-items-center rounded-2xl hairline text-muted-foreground transition hover:bg-destructive/15 hover:text-destructive active:scale-95"
-                aria-label="Sign out"
-                title="Sign out"
-              >
-                <LogOut className="h-5 w-5" />
-              </button>
+              {isResidentHome && (
+                <button
+                  type="button"
+                  onClick={() => void logout()}
+                  className="grid h-12 w-12 place-items-center rounded-2xl hairline text-muted-foreground transition hover:bg-destructive/15 hover:text-destructive active:scale-95"
+                  aria-label="Sign out"
+                  title="Sign out"
+                >
+                  <LogOut className="h-5 w-5" />
+                </button>
+              )}
             </div>
           </div>
         </header>
@@ -236,8 +267,9 @@ export function AppShell({
           </Link>
         </div>
 
-        <nav className="space-y-1 p-3">
-          {nav.map((n) => {
+        <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto p-3" aria-label="Main">
+          {nav.map((n, i) => {
+            const showSection = n.section && n.section !== nav[i - 1]?.section;
             const active =
               path === n.to ||
               (activePersona !== "platform_admin" &&
@@ -245,29 +277,36 @@ export function AppShell({
                 path.startsWith(n.to)) ||
               (activePersona === "platform_admin" && path.startsWith("/app/admin"));
             return (
-              <Link
-                key={n.to}
-                to={n.to}
-                onClick={() => setOpen(false)}
-                className={
-                  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition " +
-                  (active
-                    ? "bg-primary/15 text-foreground"
-                    : "text-muted-foreground hover:bg-card hover:text-foreground")
-                }
-              >
-                <n.icon className={"h-4 w-4 " + (active ? "text-gold" : "")} />
-                {n.label}
-                {active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-gold" />}
-              </Link>
+              <div key={n.to}>
+                {showSection && (
+                  <div className="px-3 pb-1 pt-3 text-xs font-medium uppercase tracking-wider text-muted-foreground/80">
+                    {n.section}
+                  </div>
+                )}
+                <Link
+                  to={n.to}
+                  onClick={() => setOpen(false)}
+                  aria-current={active ? "page" : undefined}
+                  className={
+                    "flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition " +
+                    (active
+                      ? "bg-primary/15 text-foreground"
+                      : "text-muted-foreground hover:bg-card hover:text-foreground")
+                  }
+                >
+                  <n.icon className={"h-4 w-4 " + (active ? "text-gold" : "")} />
+                  {n.label}
+                  {active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-gold" />}
+                </Link>
+              </div>
             );
           })}
         </nav>
 
-        {!isPlatformAdmin && (
+        {!isPlatformAdmin && !membership && (
           <>
             <div className="px-5 pt-4 text-xs uppercase tracking-wider text-muted-foreground">
-              Onboarding
+              Get started
             </div>
             <nav className="space-y-1 p-3">
               {onboardingLinks.map((n) => (
@@ -334,7 +373,7 @@ export function AppShell({
       </aside>
 
       <div className="md:pl-64">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/80 px-4 backdrop-blur-xl sm:px-6 md:px-8">
+        <header className="sticky top-0 z-30 flex min-h-16 items-center gap-3 border-b border-border bg-background/80 px-4 py-2 backdrop-blur-xl sm:px-6 md:px-8">
           <button
             onClick={() => setOpen((o) => !o)}
             className="grid h-9 w-9 place-items-center rounded-lg hairline md:hidden"
@@ -342,13 +381,15 @@ export function AppShell({
           >
             {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
-          <div className="flex-1">
-            <h1 className="font-display text-xl leading-none sm:text-2xl">{title}</h1>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate font-display text-xl leading-tight sm:text-2xl">{title}</h1>
             {subtitle && (
-              <p className="mt-1 text-xs text-muted-foreground sm:text-sm">{subtitle}</p>
+              <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground sm:text-sm">
+                {subtitle}
+              </p>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <NotificationBell />
             {actions}
           </div>
@@ -426,6 +467,47 @@ export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
         "w-full rounded-xl border border-border bg-background/60 px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 " +
         (props.className || "")
       }
+    />
+  );
+}
+
+const fieldClass =
+  "w-full rounded-xl border border-border bg-background/60 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-60";
+
+/** Native select (best on phones) styled to match Input. */
+export function Select({
+  className = "",
+  selectClassName = "",
+  children,
+  ...props
+}: React.SelectHTMLAttributes<HTMLSelectElement> & {
+  /** Classes for the select itself; `className` positions the wrapper in its layout. */
+  selectClassName?: string;
+}) {
+  return (
+    <div className={cn("relative", className)}>
+      <select
+        {...props}
+        className={cn(fieldClass, "appearance-none py-2.5 pl-4 pr-10", selectClassName)}
+      >
+        {children}
+      </select>
+      <ChevronDown
+        aria-hidden
+        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+      />
+    </div>
+  );
+}
+
+export function Textarea({
+  className = "",
+  ...props
+}: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return (
+    <textarea
+      {...props}
+      className={cn(fieldClass, "px-4 py-2.5 placeholder:text-muted-foreground/60", className)}
     />
   );
 }

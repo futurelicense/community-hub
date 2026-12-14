@@ -1,9 +1,10 @@
+import { toast } from "sonner";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, Card, Badge, Button } from "@/components/AppShell";
 import { timeAgo } from "@/lib/format";
 import { ArrowLeft, MapPin, ShieldAlert, UserX } from "lucide-react";
 import { requireRole } from "@/lib/guards";
-import { useIncidents, useAcknowledgeIncident } from "@/hooks/useIncidents";
+import { useIncidents, useAcknowledgeIncident, useResolveIncident } from "@/hooks/useIncidents";
 import { useSuspendedResidents, useUnsuspendResident } from "@/hooks/useLevyReconciliation";
 import { openStreetMapUrl } from "@/lib/location";
 
@@ -20,6 +21,7 @@ function ManagerOperationsPage() {
     error: suspendedErr,
   } = useSuspendedResidents();
   const acknowledge = useAcknowledgeIncident();
+  const resolve = useResolveIncident();
   const unsuspend = useUnsuspendResident();
 
   const panicAlerts = incidents.filter((i) => i.incident_type === "panic");
@@ -31,8 +33,8 @@ function ManagerOperationsPage() {
       subtitle="Panic alerts & resident service status"
       actions={
         <Link to="/app/manager">
-          <Button variant="outline">
-            <ArrowLeft className="h-4 w-4" /> Overview
+          <Button variant="outline" aria-label="Back to overview">
+            <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Overview</span>
           </Button>
         </Link>
       }
@@ -90,16 +92,31 @@ function ManagerOperationsPage() {
                       )}
                     </div>
                   </div>
-                  {inc.status === "open" && (
+                  <div className="mt-3 flex gap-2">
+                    {inc.status === "open" && (
+                      <Button
+                        variant="outline"
+                        className="flex-1 text-xs"
+                        onClick={() => acknowledge.mutate(inc.id)}
+                        disabled={acknowledge.isPending}
+                      >
+                        Acknowledge
+                      </Button>
+                    )}
                     <Button
                       variant="outline"
-                      className="mt-3 w-full text-xs"
-                      onClick={() => acknowledge.mutate(inc.id)}
-                      disabled={acknowledge.isPending}
+                      className="flex-1 text-xs"
+                      disabled={resolve.isPending}
+                      onClick={() =>
+                        resolve
+                          .mutateAsync(inc.id)
+                          .then(() => toast.success("Marked resolved."))
+                          .catch((e: Error) => toast.error(e.message))
+                      }
                     >
-                      Acknowledge
+                      Mark resolved
                     </Button>
-                  )}
+                  </div>
                 </li>
               ))
             )}

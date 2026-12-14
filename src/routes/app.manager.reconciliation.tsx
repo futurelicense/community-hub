@@ -38,8 +38,8 @@ function LevyReconciliationPage() {
       subtitle="Match wallet payments to estate records"
       actions={
         <Link to="/app/manager">
-          <Button variant="outline">
-            <ArrowLeft className="h-4 w-4" /> Overview
+          <Button variant="outline" aria-label="Back to overview">
+            <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Overview</span>
           </Button>
         </Link>
       }

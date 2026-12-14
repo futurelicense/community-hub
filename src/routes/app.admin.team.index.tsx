@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AdminCard, AdminShell, AdminTable } from "@/components/admin/AdminShell";
@@ -14,16 +15,14 @@ function AdminTeam() {
   const { data: admins = [], isLoading } = usePlatformAdmins();
   const setAdmin = usePlatformSetAdmin();
   const [email, setEmail] = useState("");
-  const [msg, setMsg] = useState<string | null>(null);
 
   const grant = async () => {
     try {
       await setAdmin.mutateAsync({ email, grant: true });
       setEmail("");
-      setMsg("Admin access granted.");
-      setTimeout(() => setMsg(null), 3000);
+      toast.success("Admin access granted.");
     } catch (e) {
-      setMsg((e as Error).message);
+      toast.error((e as Error).message);
     }
   };
 
@@ -33,8 +32,6 @@ function AdminTeam() {
       subtitle="Users with full platform administration access"
       breadcrumbs={[{ label: "Admin", to: "/app/admin" }, { label: "Team" }]}
     >
-      {msg && <div className="mb-4 rounded-xl bg-primary/10 p-3 text-sm hairline">{msg}</div>}
-
       <AdminCard className="mb-6 max-w-md">
         <h2 className="font-display text-xl">Grant admin</h2>
         <p className="mt-1 text-xs text-muted-foreground">User must already have signed up.</p>

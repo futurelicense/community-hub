@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
 import { MobileCard, SectionTitle } from "@/components/resident/MobileCard";
+import { EstateInfo } from "@/components/resident/EstateInfo";
 import { requireRole } from "@/lib/guards";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLogout } from "@/hooks/useLogout";
@@ -138,6 +139,8 @@ function ResidentMore() {
           </Link>
         ))}
       </div>
+
+      <EstateInfo />
 
       <SectionTitle className="mt-6">Your account</SectionTitle>
       <Link to="/app/settings">

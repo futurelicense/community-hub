@@ -1,3 +1,7 @@
+import { ActiveAlerts } from "@/components/ActiveAlerts";
+import { toast } from "sonner";
+import { Modal } from "@/components/Modal";
+import { useConfirm } from "@/hooks/useConfirm";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 import { AppShell, Card, Button, Input, Label, Badge } from "@/components/AppShell";
@@ -22,6 +26,7 @@ export const Route = createFileRoute("/app/security/")({
 });
 
 function Security() {
+  const confirm = useConfirm();
   const { data: entries = [] } = useEntries();
   const { data: visitors = [] } = useVisitors();
   const { data: incidents = [] } = useIncidents();
@@ -32,7 +37,6 @@ function Security() {
   const [incidentOpen, setIncidentOpen] = useState(false);
   const [incidentDesc, setIncidentDesc] = useState("");
   const [incidentLocation, setIncidentLocation] = useState("Gate 1");
-  const [actionMsg, setActionMsg] = useState<string | null>(null);
   const [deliveryOpen, setDeliveryOpen] = useState(false);
   const [deliveryWho, setDeliveryWho] = useState("");
   const [deliveryUnit, setDeliveryUnit] = useState("");
@@ -94,10 +98,9 @@ function Security() {
       });
       setIncidentOpen(false);
       setIncidentDesc("");
-      setActionMsg("Incident reported. Estate security has been notified.");
-      setTimeout(() => setActionMsg(null), 4000);
+      toast.success("Incident reported. Estate security has been notified.");
     } catch (e) {
-      setActionMsg((e as Error).message);
+      toast.error((e as Error).message);
     }
   };
 
@@ -116,15 +119,20 @@ function Security() {
       if (membership) {
         qc.invalidateQueries({ queryKey: queryKeys.entries(membership.estate_id) });
       }
-      setActionMsg("Delivery logged at gate.");
-      setTimeout(() => setActionMsg(null), 3000);
+      toast.success("Delivery logged at gate.");
     } catch (e) {
-      setActionMsg((e as Error).message);
+      toast.error((e as Error).message);
     }
   };
 
   const triggerPanic = async () => {
-    if (!confirm("Send PANIC alert to estate security and management?")) return;
+    const ok = await confirm({
+      title: "Send a panic alert?",
+      description: "Every guard and manager on duty is alerted immediately.",
+      confirmLabel: "Send panic alert",
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await reportIncident.mutateAsync({
         incidentType: "panic",
@@ -132,10 +140,9 @@ function Security() {
         description: "Emergency panic button activated at the gate.",
         location: incidentLocation,
       });
-      setActionMsg("PANIC alert sent. All guards and managers are notified.");
-      setTimeout(() => setActionMsg(null), 5000);
+      toast.success("PANIC alert sent. All guards and managers are notified.");
     } catch (e) {
-      setActionMsg((e as Error).message);
+      toast.error((e as Error).message);
     }
   };
 
@@ -144,12 +151,7 @@ function Security() {
       title="Gate control"
       subtitle={estate?.name ? `${estate.name} · security checkpoint` : "Security checkpoint"}
     >
-      {actionMsg && (
-        <div className="mb-4 rounded-2xl bg-primary/10 p-4 text-sm hairline border-primary/30">
-          {actionMsg}
-        </div>
-      )}
-
+      <ActiveAlerts className="mb-4" />
       {!membership && (
         <div className="mb-4 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
           No active estate membership. Complete guard onboarding and join the same estate as
@@ -310,92 +312,85 @@ function Security() {
       </div>
 
       {deliveryOpen && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-background/70 backdrop-blur-sm p-4"
-          onClick={() => setDeliveryOpen(false)}
+        <Modal
+          open
+          onOpenChange={(next) => {
+            if (!next) setDeliveryOpen(false);
+          }}
+          title="Log delivery entry"
         >
-          <Card className="w-full max-w-md">
-            <div onClick={(e) => e.stopPropagation()}>
-              <h3 className="font-display text-2xl">Log delivery entry</h3>
-              <div className="mt-4 grid gap-4">
-                <div>
-                  <Label>Rider / company name</Label>
-                  <Input
-                    value={deliveryWho}
-                    onChange={(e) => setDeliveryWho(e.target.value)}
-                    placeholder="e.g. MarketGo Rider #284"
-                  />
-                </div>
-                <div>
-                  <Label>Delivering to unit</Label>
-                  <Input
-                    value={deliveryUnit}
-                    onChange={(e) => setDeliveryUnit(e.target.value)}
-                    placeholder="e.g. Unit 7A"
-                  />
-                </div>
-              </div>
-              <div className="mt-5 flex justify-end gap-2">
-                <Button variant="ghost" onClick={() => setDeliveryOpen(false)}>
-                  Cancel
-                </Button>
-                <Button
-                  onClick={logDelivery}
-                  disabled={!deliveryWho.trim() || !deliveryUnit.trim()}
-                >
-                  Log entry
-                </Button>
-              </div>
+          <div className="mt-4 grid gap-4">
+            <div>
+              <Label>Rider / company name</Label>
+              <Input
+                value={deliveryWho}
+                onChange={(e) => setDeliveryWho(e.target.value)}
+                placeholder="e.g. MarketGo Rider #284"
+              />
             </div>
-          </Card>
-        </div>
+            <div>
+              <Label>Delivering to unit</Label>
+              <Input
+                value={deliveryUnit}
+                onChange={(e) => setDeliveryUnit(e.target.value)}
+                placeholder="e.g. Unit 7A"
+              />
+            </div>
+          </div>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setDeliveryOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={logDelivery} disabled={!deliveryWho.trim() || !deliveryUnit.trim()}>
+              Log entry
+            </Button>
+          </div>
+        </Modal>
       )}
 
       {incidentOpen && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-background/70 backdrop-blur-sm p-4"
-          onClick={() => setIncidentOpen(false)}
+        <Modal
+          open
+          onOpenChange={(next) => {
+            if (!next) setIncidentOpen(false);
+          }}
+          title="Report incident"
         >
-          <Card className="w-full max-w-md">
-            <div onClick={(e) => e.stopPropagation()}>
-              <h3 className="font-display text-2xl">Report incident</h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Describe what happened. Guards and managers will see this immediately.
-              </p>
-              <div className="mt-5 grid gap-4">
-                <div>
-                  <Label>Location</Label>
-                  <Input
-                    value={incidentLocation}
-                    onChange={(e) => setIncidentLocation(e.target.value)}
-                    placeholder="Gate 1"
-                  />
-                </div>
-                <div>
-                  <Label>Description</Label>
-                  <textarea
-                    value={incidentDesc}
-                    onChange={(e) => setIncidentDesc(e.target.value)}
-                    rows={4}
-                    placeholder="e.g. Unknown vehicle at main gate…"
-                    className="w-full rounded-xl border border-border bg-background/60 px-4 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-                  />
-                </div>
-              </div>
-              <div className="mt-5 flex justify-end gap-2">
-                <Button variant="ghost" onClick={() => setIncidentOpen(false)}>
-                  Cancel
-                </Button>
-                <Button
-                  onClick={submitIncident}
-                  disabled={!incidentDesc.trim() || reportIncident.isPending}
-                >
-                  Submit report
-                </Button>
-              </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Describe what happened. Guards and managers will see this immediately.
+          </p>
+          <div className="mt-5 grid gap-4">
+            <div>
+              <Label>Location</Label>
+              <Input
+                value={incidentLocation}
+                onChange={(e) => setIncidentLocation(e.target.value)}
+                placeholder="Gate 1"
+              />
             </div>
-          </Card>
-        </div>
+            <div>
+              <Label>Description</Label>
+              <textarea
+                value={incidentDesc}
+                onChange={(e) => setIncidentDesc(e.target.value)}
+                rows={4}
+                placeholder="e.g. Unknown vehicle at main gate…"
+                className="w-full rounded-xl border border-border bg-background/60 px-4 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+              />
+            </div>
+          </div>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setIncidentOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={submitIncident}
+              disabled={!incidentDesc.trim() || reportIncident.isPending}
+            >
+              Submit report
+            </Button>
+          </div>
+        </Modal>
       )}
     </AppShell>
   );

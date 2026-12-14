@@ -1,3 +1,4 @@
+import { uniqueChannelName } from "@/lib/realtime";
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase/client";
@@ -89,7 +90,7 @@ export function useDiscussionMessages(channelId: string) {
   useEffect(() => {
     if (!channelId) return;
     const channel = supabase
-      .channel(`discussion-${channelId}`)
+      .channel(uniqueChannelName(`discussion-${channelId}`))
       .on(
         "postgres_changes",
         {

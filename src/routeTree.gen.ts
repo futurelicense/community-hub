@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/app.index'
+import { Route as AppEstateUnavailableRouteImport } from './routes/app.estate-unavailable'
 import { Route as AppGuardRouteImport } from './routes/app.guard'
 import { Route as AppResidentRouteImport } from './routes/app.resident'
 import { Route as AppServiceSuspendedRouteImport } from './routes/app.service-suspended'
@@ -30,9 +31,13 @@ import { Route as AppDiscussionsChannelIdRouteImport } from './routes/app.discus
 import { Route as AppGovernanceIndexRouteImport } from './routes/app.governance.index'
 import { Route as AppGovernanceRolesRouteImport } from './routes/app.governance.roles'
 import { Route as AppManagerIndexRouteImport } from './routes/app.manager.index'
+import { Route as AppManagerLeviesRouteImport } from './routes/app.manager.levies'
 import { Route as AppManagerMapRouteImport } from './routes/app.manager.map'
 import { Route as AppManagerOperationsRouteImport } from './routes/app.manager.operations'
+import { Route as AppManagerPeopleRouteImport } from './routes/app.manager.people'
 import { Route as AppManagerReconciliationRouteImport } from './routes/app.manager.reconciliation'
+import { Route as AppManagerSettingsRouteImport } from './routes/app.manager.settings'
+import { Route as AppManagerUnitsRouteImport } from './routes/app.manager.units'
 import { Route as AppManagerVehicleStickersRouteImport } from './routes/app.manager.vehicle-stickers'
 import { Route as AppMarketplaceIndexRouteImport } from './routes/app.marketplace.index'
 import { Route as AppMarketplaceBuyRouteImport } from './routes/app.marketplace.buy'
@@ -71,6 +76,11 @@ const LoginRoute = LoginRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/app/',
   path: '/app/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppEstateUnavailableRoute = AppEstateUnavailableRouteImport.update({
+  id: '/app/estate-unavailable',
+  path: '/app/estate-unavailable',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppGuardRoute = AppGuardRouteImport.update({
@@ -163,6 +173,11 @@ const AppManagerIndexRoute = AppManagerIndexRouteImport.update({
   path: '/app/manager/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppManagerLeviesRoute = AppManagerLeviesRouteImport.update({
+  id: '/app/manager/levies',
+  path: '/app/manager/levies',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppManagerMapRoute = AppManagerMapRouteImport.update({
   id: '/app/manager/map',
   path: '/app/manager/map',
@@ -173,12 +188,27 @@ const AppManagerOperationsRoute = AppManagerOperationsRouteImport.update({
   path: '/app/manager/operations',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppManagerPeopleRoute = AppManagerPeopleRouteImport.update({
+  id: '/app/manager/people',
+  path: '/app/manager/people',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppManagerReconciliationRoute =
   AppManagerReconciliationRouteImport.update({
     id: '/app/manager/reconciliation',
     path: '/app/manager/reconciliation',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AppManagerSettingsRoute = AppManagerSettingsRouteImport.update({
+  id: '/app/manager/settings',
+  path: '/app/manager/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppManagerUnitsRoute = AppManagerUnitsRouteImport.update({
+  id: '/app/manager/units',
+  path: '/app/manager/units',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppManagerVehicleStickersRoute =
   AppManagerVehicleStickersRouteImport.update({
     id: '/app/manager/vehicle-stickers',
@@ -307,6 +337,7 @@ const AppGovernanceMeetingsNewRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/app/estate-unavailable': typeof AppEstateUnavailableRoute
   '/app/guard': typeof AppGuardRoute
   '/app/resident': typeof AppResidentRouteWithChildren
   '/app/service-suspended': typeof AppServiceSuspendedRoute
@@ -320,9 +351,13 @@ export interface FileRoutesByFullPath {
   '/app/artisans/wash': typeof AppArtisansWashRoute
   '/app/discussions/$channelId': typeof AppDiscussionsChannelIdRoute
   '/app/governance/roles': typeof AppGovernanceRolesRoute
+  '/app/manager/levies': typeof AppManagerLeviesRoute
   '/app/manager/map': typeof AppManagerMapRoute
   '/app/manager/operations': typeof AppManagerOperationsRoute
+  '/app/manager/people': typeof AppManagerPeopleRoute
   '/app/manager/reconciliation': typeof AppManagerReconciliationRoute
+  '/app/manager/settings': typeof AppManagerSettingsRoute
+  '/app/manager/units': typeof AppManagerUnitsRoute
   '/app/manager/vehicle-stickers': typeof AppManagerVehicleStickersRoute
   '/app/marketplace/buy': typeof AppMarketplaceBuyRoute
   '/app/marketplace/eat': typeof AppMarketplaceEatRoute
@@ -357,6 +392,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/app/estate-unavailable': typeof AppEstateUnavailableRoute
   '/app/guard': typeof AppGuardRoute
   '/app/resident': typeof AppResidentRouteWithChildren
   '/app/service-suspended': typeof AppServiceSuspendedRoute
@@ -370,9 +406,13 @@ export interface FileRoutesByTo {
   '/app/artisans/wash': typeof AppArtisansWashRoute
   '/app/discussions/$channelId': typeof AppDiscussionsChannelIdRoute
   '/app/governance/roles': typeof AppGovernanceRolesRoute
+  '/app/manager/levies': typeof AppManagerLeviesRoute
   '/app/manager/map': typeof AppManagerMapRoute
   '/app/manager/operations': typeof AppManagerOperationsRoute
+  '/app/manager/people': typeof AppManagerPeopleRoute
   '/app/manager/reconciliation': typeof AppManagerReconciliationRoute
+  '/app/manager/settings': typeof AppManagerSettingsRoute
+  '/app/manager/units': typeof AppManagerUnitsRoute
   '/app/manager/vehicle-stickers': typeof AppManagerVehicleStickersRoute
   '/app/marketplace/buy': typeof AppMarketplaceBuyRoute
   '/app/marketplace/eat': typeof AppMarketplaceEatRoute
@@ -408,6 +448,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/app/estate-unavailable': typeof AppEstateUnavailableRoute
   '/app/guard': typeof AppGuardRoute
   '/app/resident': typeof AppResidentRouteWithChildren
   '/app/service-suspended': typeof AppServiceSuspendedRoute
@@ -421,9 +462,13 @@ export interface FileRoutesById {
   '/app/artisans/wash': typeof AppArtisansWashRoute
   '/app/discussions/$channelId': typeof AppDiscussionsChannelIdRoute
   '/app/governance/roles': typeof AppGovernanceRolesRoute
+  '/app/manager/levies': typeof AppManagerLeviesRoute
   '/app/manager/map': typeof AppManagerMapRoute
   '/app/manager/operations': typeof AppManagerOperationsRoute
+  '/app/manager/people': typeof AppManagerPeopleRoute
   '/app/manager/reconciliation': typeof AppManagerReconciliationRoute
+  '/app/manager/settings': typeof AppManagerSettingsRoute
+  '/app/manager/units': typeof AppManagerUnitsRoute
   '/app/manager/vehicle-stickers': typeof AppManagerVehicleStickersRoute
   '/app/marketplace/buy': typeof AppMarketplaceBuyRoute
   '/app/marketplace/eat': typeof AppMarketplaceEatRoute
@@ -460,6 +505,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/app/estate-unavailable'
     | '/app/guard'
     | '/app/resident'
     | '/app/service-suspended'
@@ -473,9 +519,13 @@ export interface FileRouteTypes {
     | '/app/artisans/wash'
     | '/app/discussions/$channelId'
     | '/app/governance/roles'
+    | '/app/manager/levies'
     | '/app/manager/map'
     | '/app/manager/operations'
+    | '/app/manager/people'
     | '/app/manager/reconciliation'
+    | '/app/manager/settings'
+    | '/app/manager/units'
     | '/app/manager/vehicle-stickers'
     | '/app/marketplace/buy'
     | '/app/marketplace/eat'
@@ -510,6 +560,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/login'
+    | '/app/estate-unavailable'
     | '/app/guard'
     | '/app/resident'
     | '/app/service-suspended'
@@ -523,9 +574,13 @@ export interface FileRouteTypes {
     | '/app/artisans/wash'
     | '/app/discussions/$channelId'
     | '/app/governance/roles'
+    | '/app/manager/levies'
     | '/app/manager/map'
     | '/app/manager/operations'
+    | '/app/manager/people'
     | '/app/manager/reconciliation'
+    | '/app/manager/settings'
+    | '/app/manager/units'
     | '/app/manager/vehicle-stickers'
     | '/app/marketplace/buy'
     | '/app/marketplace/eat'
@@ -560,6 +615,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/login'
+    | '/app/estate-unavailable'
     | '/app/guard'
     | '/app/resident'
     | '/app/service-suspended'
@@ -573,9 +629,13 @@ export interface FileRouteTypes {
     | '/app/artisans/wash'
     | '/app/discussions/$channelId'
     | '/app/governance/roles'
+    | '/app/manager/levies'
     | '/app/manager/map'
     | '/app/manager/operations'
+    | '/app/manager/people'
     | '/app/manager/reconciliation'
+    | '/app/manager/settings'
+    | '/app/manager/units'
     | '/app/manager/vehicle-stickers'
     | '/app/marketplace/buy'
     | '/app/marketplace/eat'
@@ -611,6 +671,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LoginRoute: typeof LoginRoute
+  AppEstateUnavailableRoute: typeof AppEstateUnavailableRoute
   AppGuardRoute: typeof AppGuardRoute
   AppResidentRoute: typeof AppResidentRouteWithChildren
   AppServiceSuspendedRoute: typeof AppServiceSuspendedRoute
@@ -624,9 +685,13 @@ export interface RootRouteChildren {
   AppArtisansWashRoute: typeof AppArtisansWashRoute
   AppDiscussionsChannelIdRoute: typeof AppDiscussionsChannelIdRoute
   AppGovernanceRolesRoute: typeof AppGovernanceRolesRoute
+  AppManagerLeviesRoute: typeof AppManagerLeviesRoute
   AppManagerMapRoute: typeof AppManagerMapRoute
   AppManagerOperationsRoute: typeof AppManagerOperationsRoute
+  AppManagerPeopleRoute: typeof AppManagerPeopleRoute
   AppManagerReconciliationRoute: typeof AppManagerReconciliationRoute
+  AppManagerSettingsRoute: typeof AppManagerSettingsRoute
+  AppManagerUnitsRoute: typeof AppManagerUnitsRoute
   AppManagerVehicleStickersRoute: typeof AppManagerVehicleStickersRoute
   AppMarketplaceBuyRoute: typeof AppMarketplaceBuyRoute
   AppMarketplaceEatRoute: typeof AppMarketplaceEatRoute
@@ -679,6 +744,13 @@ declare module '@tanstack/react-router' {
       path: '/app'
       fullPath: '/app/'
       preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/estate-unavailable': {
+      id: '/app/estate-unavailable'
+      path: '/app/estate-unavailable'
+      fullPath: '/app/estate-unavailable'
+      preLoaderRoute: typeof AppEstateUnavailableRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/guard': {
@@ -807,6 +879,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppManagerIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/manager/levies': {
+      id: '/app/manager/levies'
+      path: '/app/manager/levies'
+      fullPath: '/app/manager/levies'
+      preLoaderRoute: typeof AppManagerLeviesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/manager/map': {
       id: '/app/manager/map'
       path: '/app/manager/map'
@@ -821,11 +900,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppManagerOperationsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/manager/people': {
+      id: '/app/manager/people'
+      path: '/app/manager/people'
+      fullPath: '/app/manager/people'
+      preLoaderRoute: typeof AppManagerPeopleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/manager/reconciliation': {
       id: '/app/manager/reconciliation'
       path: '/app/manager/reconciliation'
       fullPath: '/app/manager/reconciliation'
       preLoaderRoute: typeof AppManagerReconciliationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/manager/settings': {
+      id: '/app/manager/settings'
+      path: '/app/manager/settings'
+      fullPath: '/app/manager/settings'
+      preLoaderRoute: typeof AppManagerSettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/manager/units': {
+      id: '/app/manager/units'
+      path: '/app/manager/units'
+      fullPath: '/app/manager/units'
+      preLoaderRoute: typeof AppManagerUnitsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/manager/vehicle-stickers': {
@@ -1014,6 +1114,7 @@ const AppResidentRouteWithChildren = AppResidentRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LoginRoute: LoginRoute,
+  AppEstateUnavailableRoute: AppEstateUnavailableRoute,
   AppGuardRoute: AppGuardRoute,
   AppResidentRoute: AppResidentRouteWithChildren,
   AppServiceSuspendedRoute: AppServiceSuspendedRoute,
@@ -1027,9 +1128,13 @@ const rootRouteChildren: RootRouteChildren = {
   AppArtisansWashRoute: AppArtisansWashRoute,
   AppDiscussionsChannelIdRoute: AppDiscussionsChannelIdRoute,
   AppGovernanceRolesRoute: AppGovernanceRolesRoute,
+  AppManagerLeviesRoute: AppManagerLeviesRoute,
   AppManagerMapRoute: AppManagerMapRoute,
   AppManagerOperationsRoute: AppManagerOperationsRoute,
+  AppManagerPeopleRoute: AppManagerPeopleRoute,
   AppManagerReconciliationRoute: AppManagerReconciliationRoute,
+  AppManagerSettingsRoute: AppManagerSettingsRoute,
+  AppManagerUnitsRoute: AppManagerUnitsRoute,
   AppManagerVehicleStickersRoute: AppManagerVehicleStickersRoute,
   AppMarketplaceBuyRoute: AppMarketplaceBuyRoute,
   AppMarketplaceEatRoute: AppMarketplaceEatRoute,

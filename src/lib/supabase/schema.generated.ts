@@ -709,7 +709,8 @@ export type Database = {
             | "meeting_reminder_24h"
             | "meeting_reminder_1h"
             | "complaint_routed"
-            | "complaint_assigned";
+            | "complaint_assigned"
+            | "security_alert";
           title: string;
           body: string;
           link: string | null;
@@ -726,7 +727,8 @@ export type Database = {
             | "meeting_reminder_24h"
             | "meeting_reminder_1h"
             | "complaint_routed"
-            | "complaint_assigned";
+            | "complaint_assigned"
+            | "security_alert";
           title: string;
           body: string;
           link?: string | null;
@@ -743,7 +745,8 @@ export type Database = {
             | "meeting_reminder_24h"
             | "meeting_reminder_1h"
             | "complaint_routed"
-            | "complaint_assigned";
+            | "complaint_assigned"
+            | "security_alert";
           title?: string;
           body?: string;
           link?: string | null;
@@ -768,6 +771,38 @@ export type Database = {
           },
         ];
       };
+      estate_units: {
+        Row: {
+          id: string;
+          estate_id: string;
+          block: string | null;
+          label: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          estate_id: string;
+          block?: string | null;
+          label: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          estate_id?: string;
+          block?: string | null;
+          label?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "estate_units_estate_id_fkey";
+            columns: ["estate_id"];
+            referencedRelation: "estates";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+        ];
+      };
       estates: {
         Row: {
           id: string;
@@ -779,7 +814,7 @@ export type Database = {
           security_rules: Json | null;
           levy_config: Json | null;
           created_at: string;
-          status: "active" | "suspended" | "archived";
+          status: "active" | "suspended" | "archived" | "pending";
           branding: Json;
           modules: Json;
           center_latitude: number | null;
@@ -798,7 +833,7 @@ export type Database = {
           security_rules?: Json | null;
           levy_config?: Json | null;
           created_at?: string;
-          status?: "active" | "suspended" | "archived";
+          status?: "active" | "suspended" | "archived" | "pending";
           branding?: Json;
           modules?: Json;
           center_latitude?: number | null;
@@ -817,7 +852,7 @@ export type Database = {
           security_rules?: Json | null;
           levy_config?: Json | null;
           created_at?: string;
-          status?: "active" | "suspended" | "archived";
+          status?: "active" | "suspended" | "archived" | "pending";
           branding?: Json;
           modules?: Json;
           center_latitude?: number | null;
@@ -1863,7 +1898,8 @@ export type Database = {
           wallet_id: string;
           label: string;
           amount: number;
-          kind: "levy" | "topup" | "marketplace" | "artisan" | "delivery" | "transfer";
+          kind:
+            "levy" | "topup" | "marketplace" | "artisan" | "delivery" | "transfer" | "adjustment";
           reference_id: string | null;
           at: string;
         };
@@ -1872,7 +1908,8 @@ export type Database = {
           wallet_id: string;
           label: string;
           amount: number;
-          kind: "levy" | "topup" | "marketplace" | "artisan" | "delivery" | "transfer";
+          kind:
+            "levy" | "topup" | "marketplace" | "artisan" | "delivery" | "transfer" | "adjustment";
           reference_id?: string | null;
           at?: string;
         };
@@ -1881,7 +1918,8 @@ export type Database = {
           wallet_id?: string;
           label?: string;
           amount?: number;
-          kind?: "levy" | "topup" | "marketplace" | "artisan" | "delivery" | "transfer";
+          kind?:
+            "levy" | "topup" | "marketplace" | "artisan" | "delivery" | "transfer" | "adjustment";
           reference_id?: string | null;
           at?: string;
         };
@@ -1902,6 +1940,8 @@ export type Database = {
       can_access_committee_channel: { Args: { p_channel_id: string | null }; Returns: boolean };
       can_handle_complaint: { Args: { p_complaint_id: string | null }; Returns: boolean };
       can_manage_governance: { Args: Record<string, never>; Returns: boolean };
+      can_manage_meetings: { Args: Record<string, never>; Returns: boolean };
+      can_manage_roles: { Args: Record<string, never>; Returns: boolean };
       can_post_discussion_channel: { Args: { p_channel_id: string | null }; Returns: boolean };
       can_read_discussion_channel: { Args: { p_channel_id: string | null }; Returns: boolean };
       checkout_cart: { Args: Record<string, never>; Returns: Json };
@@ -1935,6 +1975,16 @@ export type Database = {
         };
         Returns: string;
       };
+      create_visitor_pass: {
+        Args: {
+          p_name: string | null;
+          p_phone: string | null;
+          p_vehicle: string | null;
+          p_valid_from: string | null;
+          p_valid_to: string | null;
+        };
+        Returns: Json;
+      };
       credit_verified_paystack_topup: {
         Args: {
           p_reference: string | null;
@@ -1955,6 +2005,15 @@ export type Database = {
         Args: { p_estate_id: string | null };
         Returns: undefined;
       };
+      estate_add_member_internal: {
+        Args: {
+          p_estate_id: string | null;
+          p_email: string | null;
+          p_role: "resident" | "guard" | "manager" | null;
+          p_unit_label: string | null;
+        };
+        Returns: Json;
+      };
       estate_levy_collection_summary: { Args: Record<string, never>; Returns: Json };
       estate_module_enabled: {
         Args: { p_estate_id: string | null; p_module: string | null };
@@ -1970,6 +2029,9 @@ export type Database = {
         Returns: undefined;
       };
       get_estate_branding: { Args: { p_estate_id: string | null }; Returns: Json };
+      get_my_household: { Args: Record<string, never>; Returns: Json };
+      get_my_profile: { Args: Record<string, never>; Returns: Json };
+      governance_enabled: { Args: Record<string, never>; Returns: boolean };
       haversine_m: {
         Args: {
           lat1: number | null;
@@ -2004,19 +2066,61 @@ export type Database = {
         };
         Returns: string;
       };
+      manager_add_member: {
+        Args: {
+          p_email: string | null;
+          p_role: "resident" | "guard" | "manager" | null;
+          p_unit_label?: string | null;
+        };
+        Returns: Json;
+      };
+      manager_add_units: {
+        Args: { p_labels: string[] | null; p_block?: string | null };
+        Returns: Json;
+      };
+      manager_bulk_add_members: { Args: { p_rows: Json | null }; Returns: Json };
+      manager_cancel_member_invitation: {
+        Args: { p_invitation_id: string | null };
+        Returns: undefined;
+      };
+      manager_delete_unit: { Args: { p_unit_id: string | null }; Returns: undefined };
+      manager_estate_id_or_raise: { Args: Record<string, never>; Returns: string };
       manager_estate_overview: { Args: Record<string, never>; Returns: Json };
       manager_geomap_snapshot: { Args: { p_active_within_minutes?: number | null }; Returns: Json };
       manager_issue_vehicle_sticker: {
         Args: { p_member_id: string | null; p_vehicle_plate: string | null };
         Returns: Json;
       };
+      manager_list_people: { Args: Record<string, never>; Returns: Json };
+      manager_list_units: { Args: Record<string, never>; Returns: Json };
       manager_revoke_vehicle_sticker: { Args: { p_sticker_id: string | null }; Returns: undefined };
       manager_unsuspend_resident: { Args: { p_member_id: string | null }; Returns: undefined };
+      manager_update_estate: {
+        Args: {
+          p_name: string | null;
+          p_address: string | null;
+          p_city: string | null;
+          p_rules: string | null;
+          p_contact_phone?: string | null;
+          p_contact_email?: string | null;
+        };
+        Returns: undefined;
+      };
       manager_update_estate_geofence: {
         Args: { p_latitude: number | null; p_longitude: number | null; p_radius_m?: number | null };
         Returns: undefined;
       };
+      manager_update_member: {
+        Args: {
+          p_member_id: string | null;
+          p_status?: string | null;
+          p_unit_label?: string | null;
+        };
+        Returns: Json;
+      };
       mark_notifications_read: { Args: { p_ids?: string[] | null }; Returns: number };
+      member_service_ok: { Args: Record<string, never>; Returns: boolean };
+      normalize_unit_label: { Args: { p_label: string | null }; Returns: string };
       notify_estate_member: {
         Args: {
           p_member_id: string | null;
@@ -2027,6 +2131,7 @@ export type Database = {
             | "meeting_reminder_1h"
             | "complaint_routed"
             | "complaint_assigned"
+            | "security_alert"
             | null;
           p_title: string | null;
           p_body: string | null;
@@ -2036,6 +2141,7 @@ export type Database = {
         Returns: string;
       };
       notify_meeting_scheduled: { Args: { p_meeting_id: string | null }; Returns: number };
+      notify_security_staff: { Args: { p_incident_id: string | null }; Returns: number };
       platform_acknowledge_incident: { Args: { p_incident_id: string | null }; Returns: undefined };
       platform_add_member: {
         Args: {
@@ -2132,7 +2238,10 @@ export type Database = {
         Returns: Json;
       };
       platform_set_estate_status: {
-        Args: { p_estate_id: string | null; p_status: "active" | "suspended" | "archived" | null };
+        Args: {
+          p_estate_id: string | null;
+          p_status: "active" | "suspended" | "archived" | "pending" | null;
+        };
         Returns: Json;
       };
       platform_set_vehicle_sticker_policy: {
@@ -2150,7 +2259,6 @@ export type Database = {
               p_name?: string | null;
               p_city?: string | null;
               p_address?: string | null;
-              p_branding?: Json | null;
             };
             Returns: Json;
           }
@@ -2160,6 +2268,7 @@ export type Database = {
               p_name?: string | null;
               p_city?: string | null;
               p_address?: string | null;
+              p_branding?: Json | null;
             };
             Returns: Json;
           };
@@ -2178,8 +2287,6 @@ export type Database = {
               p_estate_id: string | null;
               p_marketplace?: boolean | null;
               p_artisans?: boolean | null;
-              p_governance?: boolean | null;
-              p_discussions?: boolean | null;
             };
             Returns: Json;
           }
@@ -2188,6 +2295,8 @@ export type Database = {
               p_estate_id: string | null;
               p_marketplace?: boolean | null;
               p_artisans?: boolean | null;
+              p_governance?: boolean | null;
+              p_discussions?: boolean | null;
             };
             Returns: Json;
           };
@@ -2235,6 +2344,7 @@ export type Database = {
         Returns: string;
       };
       process_meeting_reminders: { Args: Record<string, never>; Returns: Json };
+      random_gate_code: { Args: { p_length?: number | null }; Returns: string };
       reconcile_levy_payment: {
         Args: {
           p_payment_id: string | null;
@@ -2242,6 +2352,17 @@ export type Database = {
           p_note?: string | null;
         };
         Returns: undefined;
+      };
+      record_external_order: {
+        Args: {
+          p_source: string | null;
+          p_external_order_id: string | null;
+          p_label: string | null;
+          p_total: number | null;
+          p_status?: string | null;
+          p_metadata?: Json | null;
+        };
+        Returns: string;
       };
       record_member_location: {
         Args: {
@@ -2251,27 +2372,17 @@ export type Database = {
         };
         Returns: undefined;
       };
-      report_security_incident:
-        | {
-            Args: {
-              p_incident_type: "incident" | "panic" | null;
-              p_title: string | null;
-              p_description?: string | null;
-              p_location?: string | null;
-            };
-            Returns: string;
-          }
-        | {
-            Args: {
-              p_incident_type: "incident" | "panic" | null;
-              p_title: string | null;
-              p_description?: string | null;
-              p_location?: string | null;
-              p_latitude?: number | null;
-              p_longitude?: number | null;
-            };
-            Returns: string;
-          };
+      report_security_incident: {
+        Args: {
+          p_incident_type: "incident" | "panic" | null;
+          p_title: string | null;
+          p_description?: string | null;
+          p_location?: string | null;
+          p_latitude?: number | null;
+          p_longitude?: number | null;
+        };
+        Returns: string;
+      };
       resolve_complaint_route: {
         Args: {
           p_estate_id: string | null;
@@ -2284,6 +2395,11 @@ export type Database = {
           role_title: string | null;
         }[];
       };
+      resolve_incident: { Args: { p_incident_id: string | null }; Returns: undefined };
+      resolve_unit_label: {
+        Args: { p_estate_id: string | null; p_label: string | null };
+        Returns: string;
+      };
       restore_member_service: {
         Args: { p_member_id: string | null; p_levy_id: string | null };
         Returns: undefined;
@@ -2294,6 +2410,7 @@ export type Database = {
         Args: { p_complaint_id: string | null; p_status: string | null };
         Returns: undefined;
       };
+      update_my_household: { Args: { p_household: Json | null }; Returns: undefined };
       validate_estate_invite: {
         Args: {
           p_estate_id: string | null;
@@ -2323,7 +2440,7 @@ export type Database = {
       discussion_post_policy: "managers_only" | "all_members";
       entry_direction: "in" | "out";
       entry_type: "visitor" | "delivery" | "artisan" | "resident";
-      estate_status: "active" | "suspended" | "archived";
+      estate_status: "active" | "suspended" | "archived" | "pending";
       governance_scope: "estate" | "block" | "finance" | "security" | "maintenance";
       incident_status: "open" | "acknowledged" | "resolved";
       incident_type: "incident" | "panic";
@@ -2336,11 +2453,13 @@ export type Database = {
         | "meeting_reminder_24h"
         | "meeting_reminder_1h"
         | "complaint_routed"
-        | "complaint_assigned";
+        | "complaint_assigned"
+        | "security_alert";
       support_ticket_priority: "low" | "normal" | "high";
       support_ticket_status: "open" | "in_progress" | "resolved";
       transcript_status: "none" | "processing" | "draft" | "published";
-      txn_kind: "levy" | "topup" | "marketplace" | "artisan" | "delivery" | "transfer";
+      txn_kind:
+        "levy" | "topup" | "marketplace" | "artisan" | "delivery" | "transfer" | "adjustment";
       visitor_status: "pending" | "arrived" | "exited";
     };
     CompositeTypes: { [_ in never]: never };

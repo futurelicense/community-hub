@@ -622,7 +622,7 @@ export function OyaWashExperience() {
                             }
                           >
                             {service.badge && badgeLabels[service.badge] && (
-                              <span className="mb-1 inline-block rounded-lg bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-600">
+                              <span className="mb-1 inline-block rounded-lg bg-amber-500/10 px-2 py-0.5 text-xs font-bold text-amber-600">
                                 {badgeLabels[service.badge]}
                               </span>
                             )}
@@ -636,7 +636,7 @@ export function OyaWashExperience() {
                               {formatNaira(service.price)}
                             </p>
                             {service.unit && (
-                              <p className="text-[10px] text-muted-foreground">{service.unit}</p>
+                              <p className="text-xs text-muted-foreground">{service.unit}</p>
                             )}
                             {inCart && (
                               <div
@@ -644,6 +644,7 @@ export function OyaWashExperience() {
                                 onClick={(e) => e.stopPropagation()}
                               >
                                 <button
+                                  aria-label="Decrease quantity"
                                   type="button"
                                   className="rounded-lg p-1 hairline"
                                   onClick={() => updateQty(service.id, -1)}
@@ -652,6 +653,7 @@ export function OyaWashExperience() {
                                 </button>
                                 <span className="text-sm font-bold">{inCart.quantity}</span>
                                 <button
+                                  aria-label="Increase quantity"
                                   type="button"
                                   className="rounded-lg p-1 hairline"
                                   onClick={() => updateQty(service.id, 1)}
@@ -735,17 +737,17 @@ export function OyaWashExperience() {
               <div className="grid grid-cols-3 gap-2">
                 <div className="rounded-lg border border-sky-500/20 bg-sky-500/5 p-2 text-center">
                   <MapPin className="mx-auto h-4 w-4 text-sky-500" />
-                  <p className="text-[10px] text-muted-foreground">Distance</p>
+                  <p className="text-xs text-muted-foreground">Distance</p>
                   <p className="text-sm font-semibold">{distanceKm.toFixed(1)} km</p>
                 </div>
                 <div className="rounded-lg border border-sky-500/20 bg-sky-500/5 p-2 text-center">
                   <Clock className="mx-auto h-4 w-4 text-sky-500" />
-                  <p className="text-[10px] text-muted-foreground">Est. time</p>
+                  <p className="text-xs text-muted-foreground">Est. time</p>
                   <p className="text-sm font-semibold">{Math.ceil(distanceKm * 2)} min</p>
                 </div>
                 <div className="rounded-lg border border-sky-500/20 bg-sky-500/5 p-2 text-center">
                   <Receipt className="mx-auto h-4 w-4 text-sky-500" />
-                  <p className="text-[10px] text-muted-foreground">Delivery</p>
+                  <p className="text-xs text-muted-foreground">Delivery</p>
                   <p className="text-sm font-bold text-primary">{formatNaira(deliveryFee)}</p>
                 </div>
               </div>

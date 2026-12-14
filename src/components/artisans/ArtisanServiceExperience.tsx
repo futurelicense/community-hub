@@ -1,6 +1,7 @@
+import { Modal } from "@/components/Modal";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { AppShell, Card, Button, Input, Label, Badge } from "@/components/AppShell";
+import { AppShell, Card, Button, Input, Label, Badge, Textarea } from "@/components/AppShell";
 import { formatNaira, timeAgo } from "@/lib/format";
 import { ArrowLeft, Star, Clock, MapPin, X, Check, Zap, Wrench } from "lucide-react";
 import { useArtisans, useBookings, useCreateBooking } from "@/hooks/useArtisans";
@@ -218,93 +219,78 @@ export function ArtisanServiceExperience({ vertical }: Props) {
       )}
 
       {selected && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-background/70 backdrop-blur-sm p-4"
-          onClick={() => setSelected(null)}
+        <Modal
+          open
+          onOpenChange={(next) => {
+            if (!next) setSelected(null);
+          }}
+          title={
+            <span className="flex items-center gap-3">
+              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-primary/20 to-background text-2xl">
+                {selected.emoji}
+              </span>
+              <span>
+                <span className="block font-display text-xl">{selected.name}</span>
+                <span className="block font-sans text-xs text-muted-foreground">
+                  {selected.category} · ★ {selected.rating}
+                </span>
+              </span>
+            </span>
+          }
         >
-          <Card className="w-full max-w-lg">
-            <div onClick={(e) => e.stopPropagation()}>
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-primary/20 to-background text-2xl">
-                    {selected.emoji}
-                  </div>
-                  <div>
-                    <div className="font-display text-xl">{selected.name}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {selected.category} · ★ {selected.rating}
-                    </div>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelected(null)}
-                  className="grid h-9 w-9 place-items-center rounded-lg hairline"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+          <div className="mt-5 grid gap-4">
+            <div>
+              <Label>Describe what you need</Label>
+              <Textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={3}
+                placeholder={
+                  vertical.id === "med"
+                    ? "e.g. Post-surgery wound dressing, vitals check for elderly parent."
+                    : vertical.id === "glow"
+                      ? "e.g. Bridal makeup trial, silk press, full spa package."
+                      : vertical.id === "wash"
+                        ? "e.g. 2 bags laundry pickup, 3-bedroom deep clean Saturday."
+                        : "Describe the service you need."
+                }
+              />
+            </div>
+            <div>
+              <Label>Service location</Label>
+              <Input
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="Unit / block / pickup point"
+              />
+            </div>
+            <div>
+              <Label>Preferred time</Label>
+              <Input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+            </div>
+            <div className="rounded-xl bg-primary/10 p-4 hairline text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Service fee (from)</span>
+                <span className={`font-display ${vertical.accent}`}>
+                  {formatNaira(selected.rate_from)}
+                </span>
               </div>
-
-              <div className="mt-5 grid gap-4">
-                <div>
-                  <Label>Describe what you need</Label>
-                  <textarea
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    rows={3}
-                    placeholder={
-                      vertical.id === "med"
-                        ? "e.g. Post-surgery wound dressing, vitals check for elderly parent."
-                        : vertical.id === "glow"
-                          ? "e.g. Bridal makeup trial, silk press, full spa package."
-                          : vertical.id === "wash"
-                            ? "e.g. 2 bags laundry pickup, 3-bedroom deep clean Saturday."
-                            : "Describe the service you need."
-                    }
-                    className="w-full rounded-xl border border-border bg-background/60 px-4 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-                  />
-                </div>
-                <div>
-                  <Label>Service location</Label>
-                  <Input
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="Unit / block / pickup point"
-                  />
-                </div>
-                <div>
-                  <Label>Preferred time</Label>
-                  <Input
-                    type="datetime-local"
-                    value={when}
-                    onChange={(e) => setWhen(e.target.value)}
-                  />
-                </div>
-                <div className="rounded-xl bg-primary/10 p-4 hairline text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Service fee (from)</span>
-                    <span className={`font-display ${vertical.accent}`}>
-                      {formatNaira(selected.rate_from)}
-                    </span>
-                  </div>
-                  <div className="mt-1 flex justify-between">
-                    <span className="text-muted-foreground">Estate access</span>
-                    <span className="text-success">Auto-generated</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-5 flex justify-end gap-2">
-                <Button variant="ghost" onClick={() => setSelected(null)}>
-                  Cancel
-                </Button>
-                <Button onClick={() => void book()} disabled={createBooking.isPending}>
-                  Confirm booking
-                </Button>
+              <div className="mt-1 flex justify-between">
+                <span className="text-muted-foreground">Estate access</span>
+                <span className="text-success">Auto-generated</span>
               </div>
             </div>
-          </Card>
-        </div>
+          </div>
+
+          <div className="mt-5 flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setSelected(null)}>
+              Cancel
+            </Button>
+            <Button onClick={() => void book()} disabled={createBooking.isPending}>
+              Confirm booking
+            </Button>
+          </div>
+        </Modal>
       )}
     </AppShell>
   );

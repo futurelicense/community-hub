@@ -560,7 +560,7 @@ export function OyaEatExperience() {
                 }
               >
                 {cat.name}
-                <span className="ml-1 text-[10px] opacity-80">+{cat.xpReward} XP</span>
+                <span className="ml-1 text-xs opacity-80">+{cat.xpReward} XP</span>
               </button>
             );
           })}
@@ -637,7 +637,7 @@ export function OyaEatExperience() {
                       <h3 className="font-semibold">{shopDisplayName(shop)}</h3>
                       <span
                         className={
-                          "rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase " +
+                          "rounded-md px-1.5 py-0.5 text-xs font-bold uppercase " +
                           (isOpen
                             ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
                             : "bg-destructive/15 text-destructive")
@@ -816,6 +816,7 @@ export function OyaEatExperience() {
                         <p className="text-xs text-muted-foreground">Qty {item.quantity}</p>
                       </div>
                       <button
+                        aria-label="Remove"
                         type="button"
                         className="rounded-lg p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                         onClick={() => removeFromCart.mutate(item.shopProductId)}

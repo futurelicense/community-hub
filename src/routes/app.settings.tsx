@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { AppShell, Button, Input, Label } from "@/components/AppShell";
 import { MobileCard, SectionTitle } from "@/components/resident/MobileCard";
 import { ProfileAvatar } from "@/components/resident/ProfileAvatar";
+import { HouseholdEditor } from "@/components/resident/HouseholdEditor";
 import { requireAuth } from "@/lib/guards";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUpdatePassword, useUpdateProfile, useUploadAvatar } from "@/hooks/useProfile";
@@ -159,6 +160,8 @@ function ProfileSettings() {
 
       {role === "resident" && (
         <>
+          <SectionTitle className="mt-8">Household & vehicles</SectionTitle>
+          <HouseholdEditor />
           <SectionTitle className="mt-8">Location sharing</SectionTitle>
           <MobileCard className="space-y-3 !p-4">
             <p className="text-sm text-muted-foreground">
