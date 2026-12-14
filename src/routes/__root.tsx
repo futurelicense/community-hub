@@ -2,6 +2,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { EstateBrandingEffect } from "@/components/EstateBrandingEffect";
 import { ResidentLocationBeacon } from "@/components/ResidentLocationBeacon";
+import { NotificationStream } from "@/components/NotificationStream";
+import { ConfirmProvider } from "@/components/ConfirmProvider";
+import { NavigationProgress } from "@/components/NavigationProgress";
 import {
   Outlet,
   Link,
@@ -138,10 +141,14 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <EstateBrandingEffect />
-        <ResidentLocationBeacon />
-        <Outlet />
-        <Toaster richColors closeButton position="top-center" />
+        <ConfirmProvider>
+          <NavigationProgress />
+          <EstateBrandingEffect />
+          <ResidentLocationBeacon />
+          <NotificationStream />
+          <Outlet />
+          <Toaster richColors closeButton position="top-center" />
+        </ConfirmProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

@@ -1,6 +1,7 @@
+import { Modal } from "@/components/Modal";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { AppShell, Card, Button, Badge, Label, Input } from "@/components/AppShell";
+import { AppShell, Card, Button, Badge, Label, Input, Select } from "@/components/AppShell";
 import { requireGovernanceModule } from "@/lib/guards";
 import {
   useAssignGovernanceRole,
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/app/governance/roles")({
 
 function GovernanceRolesPage() {
   const navigate = useNavigate();
-  const { canManage, isLoading: permLoading } = useCanManageGovernance();
+  const { canManageRoles: canManage, isLoading: permLoading } = useCanManageGovernance();
 
   useEffect(() => {
     if (!permLoading && !canManage) navigate({ to: "/app/governance" });
@@ -130,39 +131,33 @@ function GovernanceRolesContent() {
       </div>
 
       {pickRole && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-background/70 backdrop-blur-sm p-4"
-          onClick={() => setPickRole(null)}
+        <Modal
+          open
+          onOpenChange={(next) => {
+            if (!next) setPickRole(null);
+          }}
+          title="Assign role"
         >
-          <Card className="w-full max-w-md">
-            <div onClick={(e) => e.stopPropagation()}>
-              <h3 className="font-display text-2xl">Assign role</h3>
-              <div className="mt-4">
-                <Label>Resident</Label>
-                <select
-                  value={memberId}
-                  onChange={(e) => setMemberId(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm"
-                >
-                  <option value="">Select member…</option>
-                  {members.map((m) => (
-                    <option key={m.member_id} value={m.member_id}>
-                      {m.full_name ?? m.member_id.slice(0, 8)} · {m.unit_label ?? m.role}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="mt-5 flex justify-end gap-2">
-                <Button variant="ghost" onClick={() => setPickRole(null)}>
-                  Cancel
-                </Button>
-                <Button onClick={assign} disabled={!memberId || assignRole.isPending}>
-                  Assign
-                </Button>
-              </div>
-            </div>
-          </Card>
-        </div>
+          <div className="mt-4">
+            <Label>Resident</Label>
+            <Select value={memberId} onChange={(e) => setMemberId(e.target.value)}>
+              <option value="">Select member…</option>
+              {members.map((m) => (
+                <option key={m.member_id} value={m.member_id}>
+                  {m.full_name ?? m.member_id.slice(0, 8)} · {m.unit_label ?? m.role}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setPickRole(null)}>
+              Cancel
+            </Button>
+            <Button onClick={assign} disabled={!memberId || assignRole.isPending}>
+              Assign
+            </Button>
+          </div>
+        </Modal>
       )}
     </AppShell>
   );

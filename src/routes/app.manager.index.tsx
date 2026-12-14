@@ -1,3 +1,5 @@
+import { SetupChecklist } from "@/components/manager/SetupChecklist";
+import { EmptyState } from "@/components/states";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, Card, Badge } from "@/components/AppShell";
 import { formatNaira, timeAgo } from "@/lib/format";
@@ -11,6 +13,7 @@ import {
   TrendingUp,
   ShieldAlert,
   UserX,
+  ClipboardList,
 } from "lucide-react";
 import { requireRole } from "@/lib/guards";
 import { useAuth } from "@/contexts/AuthContext";
@@ -20,6 +23,7 @@ import { useVisitors } from "@/hooks/useVisitors";
 import { supabase } from "@/lib/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { useManagerOverview } from "@/hooks/useMemberService";
+import { ManagerInviteCodes } from "@/components/manager/ManagerInviteCodes";
 
 export const Route = createFileRoute("/app/manager/")({
   beforeLoad: () => requireRole("manager"),
@@ -37,7 +41,7 @@ function ManagerHome() {
     queryFn: async () => {
       const { count, error } = await supabase
         .from("estate_members")
-        .select("*", { count: "exact", head: true })
+        .select("id", { count: "exact", head: true })
         .eq("estate_id", estate!.id)
         .eq("status", "active");
       if (error) throw error;
@@ -63,7 +67,7 @@ function ManagerHome() {
   });
 
   const stats = [
-    { label: "Members", value: memberCount.toString(), icon: Users, trend: "Active" },
+    { label: "Members", value: memberCount.toString(), icon: Users, trend: "Active now" },
     {
       label: "Levies collected",
       value: formatNaira(levySummary.reduce((s, l) => s + Number(l.collected), 0)),
@@ -71,12 +75,13 @@ function ManagerHome() {
       trend: `${levySummary.reduce((s, l) => s + l.payment_count, 0)} payments`,
     },
     {
-      label: "Visitors (all)",
-      value: visitors.length.toString(),
-      icon: Megaphone,
-      trend: "Estate",
+      label: "Visitor passes",
+      // The list loads the latest 50, so say so rather than implying a full count.
+      value: visitors.length >= 50 ? "50+" : visitors.length.toString(),
+      icon: ClipboardList,
+      trend: "Recent",
     },
-    { label: "Artisan jobs", value: bookings.length.toString(), icon: Wrench, trend: "Live" },
+    { label: "Artisan jobs", value: bookings.length.toString(), icon: Wrench, trend: "All time" },
   ];
 
   return (
@@ -84,6 +89,7 @@ function ManagerHome() {
       title="Estate operations"
       subtitle={`${estate?.name ?? "Estate"} · ${estate?.city ?? ""}`}
     >
+      <SetupChecklist />
       {(overview?.activePanicCount ?? 0) > 0 ||
       (overview?.suspendedResidents ?? 0) > 0 ||
       (overview?.unmatchedPayments ?? 0) > 0 ? (
@@ -130,25 +136,21 @@ function ManagerHome() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
         {stats.map((s) => (
-          <Card key={s.label} className="!p-5">
-            <div className="flex items-start justify-between">
-              <div className="grid h-9 w-9 place-items-center rounded-lg bg-primary/15 text-gold">
-                <s.icon className="h-4 w-4" />
-              </div>
-              <Badge tone="muted">{s.trend}</Badge>
+          <Card key={s.label} className="!p-4 sm:!p-5">
+            <div className="grid h-9 w-9 place-items-center rounded-lg bg-primary/15 text-gold">
+              <s.icon className="h-4 w-4" />
             </div>
-            <div className="mt-4 font-display text-3xl">{s.value}</div>
-            <div className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">
-              {s.label}
-            </div>
+            <div className="mt-3 truncate font-display text-2xl sm:mt-4 sm:text-3xl">{s.value}</div>
+            <div className="mt-1 text-xs font-medium text-foreground/90">{s.label}</div>
+            <div className="text-xs text-muted-foreground">{s.trend}</div>
           </Card>
         ))}
       </div>
 
       <div className="mt-6 grid gap-4 md:grid-cols-3">
-        <Card className="lg:col-span-2">
+        <Card className="md:col-span-3">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-lg">Configured levies</h2>
             <TrendingUp className="h-4 w-4 text-gold" />
@@ -188,10 +190,11 @@ function ManagerHome() {
           </div>
         </Card>
 
-        <Card>
+        <Card className="md:hidden">
           <h2 className="text-lg">Quick links</h2>
           <div className="mt-4 space-y-2">
             {[
+              { to: "/app/manager/people", label: "Residents & guards" },
               { to: "/app/manager/map", label: "Live resident map" },
               { to: "/app/manager/vehicle-stickers", label: "Vehicle stickers" },
               { to: "/app/manager/operations", label: "Panic & suspensions" },
@@ -215,12 +218,24 @@ function ManagerHome() {
       </div>
 
       <Card className="mt-6">
-        <h2 className="text-lg">Recent gate activity</h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg">Recent gate activity</h2>
+          <Link to="/app/visitors" className="text-sm text-gold hover:underline">
+            Access log →
+          </Link>
+        </div>
+        {entries.length === 0 && (
+          <EmptyState
+            icon={ClipboardList}
+            title="No gate activity yet"
+            description="Entries and exits appear here as guards scan visitor passes and vehicle stickers."
+          />
+        )}
         <ul className="mt-4 divide-y divide-border">
           {entries.map((e) => (
             <li key={e.id} className="flex items-center gap-3 py-3">
               <Badge tone={e.direction === "in" ? "success" : "muted"}>
-                {e.direction.toUpperCase()}
+                {e.direction === "in" ? "In" : "Out"}
               </Badge>
               <div className="flex-1 text-sm">{e.who}</div>
               <div className="text-xs text-muted-foreground">{timeAgo(e.at)}</div>
@@ -228,6 +243,7 @@ function ManagerHome() {
           ))}
         </ul>
       </Card>
+      <ManagerInviteCodes />
     </AppShell>
   );
 }

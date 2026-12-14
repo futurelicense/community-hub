@@ -109,3 +109,76 @@ and all new member wallets start at zero. Authenticated membership reads and log
 claim matching invitations idempotently; invitation records are visible only to
 platform administrators. `review/member-invitations.sql` covers ownership, verification,
 roles, duplicates, existing users, CSV results, cancellation, and wallet balances.
+
+Estate onboarding hardening — December 13, 2026
+
+Apply `supabase/migrations/20261213130000_onboarding_hardening.sql` after the
+member-invitation migration, then deploy the application. It is not yet applied to the
+live project.
+
+- Every `join_estate` call needs a valid, unexpired invite code for the requested role,
+  and the estate must be active. Residents must give a unit. Estates without codes are closed.
+- Suspended and archived estates are locked: `current_member_id`, `current_estate_id` and
+  `current_member_role` only resolve memberships of active estates, so estate-scoped RLS
+  and RPCs stop working for their members. The app shows `/app/estate-unavailable`.
+- Only managers and platform admins can read invite codes. `validate_estate_invite` and
+  `platform_write_audit` are no longer callable by clients. Clients cannot insert estates
+  directly.
+- `create_estate_with_manager` validates the slug, reports duplicates clearly, and creates
+  the setup wizard's levies in the same transaction.
+- Invite codes must be 6–32 letters, numbers or dashes. Reusing a code for a different role
+  is refused. The app generates random codes; guard codes default to 5 uses / 7 days,
+  resident codes to 200 uses / 90 days.
+- Managers can create, copy and revoke their estate's invite codes on `/app/manager`.
+
+`review/onboarding.sql` covers these rules and runs in CI.
+
+Manager people management — December 13, 2026
+
+Apply `supabase/migrations/20261213140000_manager_people.sql` after the onboarding
+hardening migration, then deploy the application. The new page needs the migration.
+
+- `/app/manager/people` lists the estate's residents, guards, managers and pending email
+  invitations, with search, levy-overdue flags and joined dates.
+- Managers add residents or guards by email or CSV (up to 500 rows). Existing accounts are
+  added immediately; new emails get a pending invitation claimed at verified sign-up, the
+  same flow platform admins use (`estate_add_member_internal`, not callable by clients).
+- Managers suspend or reactivate residents and guards and edit their units. They cannot
+  change managers or themselves, or touch another estate. Every change is audited.
+- Suspended members now see an "access paused" screen instead of the sign-up form.
+- CSV imports, for admins and managers, handle quoted fields and report unknown roles.
+
+`review/manager-people.sql` and `review/member-csv.test.mjs` cover these rules.
+
+Platform hardening from the end-to-end review — December 13, 2026
+
+Apply `supabase/migrations/20261213150000_platform_hardening.sql` and deploy the matching
+application together. The old application reads profile and membership columns this
+migration hides, and the new application calls functions it adds, so either one alone
+breaks sign-in.
+
+- Visitor passes are visible only to their host and estate staff. Passes are created by
+  `create_visitor_pass` with server-generated codes, at most 7 days long, starting at most
+  90 days ahead. Residents get live pass status updates.
+- Incidents are visible only to their reporter and estate staff. Every incident notifies all
+  active guards and managers, and the app raises a persistent alert for panic notifications.
+- Internal notification functions cannot be called by clients. Members can only mark their
+  own notifications read, and the app follows only in-app notification links.
+- Levy-suspended residents cannot create passes, book artisans, add to carts, check out, use
+  OyaDrop or post messages. Wallet, levy payment, complaints and panic remain available.
+  The governance module switch is enforced in the database.
+- The gate refuses entry for guests of suspended hosts and for stickers of suspended
+  residents. Exits are never blocked. Stickers alternate entry and exit. Unknown codes no
+  longer reveal other estates.
+- Household details and phone numbers are hidden from other members. The app reads its
+  own profile through `get_my_profile`.
+- Live resident locations are visible to managers and platform admins only, and written
+  only through `record_member_location`.
+- Orders are written only by checkout and `record_external_order`, so OyaDrop status
+  changes now update the existing order.
+- Meeting management and role management are separate permissions.
+- Complaints are visible only to the reporter and their handlers and change only through
+  the existing RPCs. Committee chat updates live. Admin wallet changes are recorded as
+  `adjustment`. The ambiguous 4-argument `report_security_incident` overload is removed.
+
+`review/platform-hardening.sql` covers these rules and runs in CI.

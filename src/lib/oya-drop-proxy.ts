@@ -45,6 +45,18 @@ export const oyaDropProxy = createServerFn({ method: "POST" })
         error,
       } = await createSupabaseServerClient().auth.getUser();
       if (error || !user) return { ok: false, status: 401, error: "Unauthorized" };
+      // Levy-suspended residents keep wallet access only; marketplace calls are refused.
+      const { data: serviceOk, error: serviceError } =
+        await createSupabaseServerClient().rpc("member_service_ok");
+      if (serviceError)
+        return { ok: false, status: 503, error: "Could not check your estate service" };
+      if (serviceOk === false) {
+        return {
+          ok: false,
+          status: 403,
+          error: "Your estate service is suspended. Pay outstanding levies to use the marketplace.",
+        };
+      }
       clerkUserId = `myvila_${user.id}`;
       authenticatedEmail = user.email;
     }

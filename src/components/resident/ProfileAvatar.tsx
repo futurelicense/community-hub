@@ -43,7 +43,7 @@ export function ProfileAvatar({
       {inner}
       <span className="absolute inset-0 grid place-items-center rounded-2xl bg-black/45 opacity-0 transition group-hover:opacity-100 group-active:opacity-100">
         {uploading ? (
-          <span className="text-[10px] font-medium text-white">Uploading…</span>
+          <span className="text-xs font-medium text-white">Uploading…</span>
         ) : (
           <Camera className="h-5 w-5 text-white" />
         )}

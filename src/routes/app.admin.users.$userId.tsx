@@ -1,3 +1,6 @@
+import { LoadingRows } from "@/components/states";
+import { toast } from "sonner";
+import { useConfirm } from "@/hooks/useConfirm";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { AdminCard, AdminShell } from "@/components/admin/AdminShell";
@@ -16,6 +19,7 @@ export const Route = createFileRoute("/app/admin/users/$userId")({
 });
 
 function AdminUserDetail() {
+  const confirm = useConfirm();
   const { userId } = Route.useParams();
   const { data, isLoading, error } = usePlatformUser(userId);
   const setAdmin = usePlatformSetAdmin();
@@ -23,7 +27,6 @@ function AdminUserDetail() {
   const [memberId, setMemberId] = useState("");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
-  const [msg, setMsg] = useState<string | null>(null);
 
   const user = data?.user;
   const memberships = data?.memberships ?? [];
@@ -32,22 +35,27 @@ function AdminUserDetail() {
     if (!memberId || !amount) return;
     try {
       await walletAdjust.mutateAsync({ memberId, amount: Number(amount), reason });
-      setMsg("Wallet adjusted.");
+      toast.success("Wallet adjusted.");
       setAmount("");
-      setTimeout(() => setMsg(null), 3000);
     } catch (e) {
-      setMsg((e as Error).message);
+      toast.error((e as Error).message);
     }
   };
 
   const grantAdmin = async () => {
     if (!user?.email) return;
-    if (!confirm(`Grant platform admin to ${user.email}?`)) return;
+    const ok = await confirm({
+      title: "Grant platform admin?",
+      description: `${user.email} will be able to manage every estate, member and payment on the platform.`,
+      confirmLabel: "Grant admin",
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await setAdmin.mutateAsync({ email: user.email, grant: true });
-      setMsg("Platform admin granted.");
+      toast.success("Platform admin granted.");
     } catch (e) {
-      setMsg((e as Error).message);
+      toast.error((e as Error).message);
     }
   };
 
@@ -61,9 +69,8 @@ function AdminUserDetail() {
         { label: user?.full_name ?? "Detail" },
       ]}
     >
-      {msg && <div className="mb-4 rounded-xl bg-primary/10 p-3 text-sm hairline">{msg}</div>}
       {error && <AdminCard className="mb-4 text-destructive">{(error as Error).message}</AdminCard>}
-      {isLoading && <p className="text-muted-foreground">Loading…</p>}
+      {isLoading && <LoadingRows rows={3} />}
 
       {user && (
         <div className="grid gap-6 md:grid-cols-2">

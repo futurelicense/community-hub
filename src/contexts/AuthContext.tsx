@@ -1,3 +1,5 @@
+import { fetchMyProfile, fetchUsableMembership } from "@/lib/membership";
+import { clearSessionCache } from "@/lib/session-cache";
 import { claimEstateInvitations } from "@/lib/claim-estate-invitations";
 import { mapMembership } from "@/lib/supabase/mappers";
 import {
@@ -30,7 +32,11 @@ type AuthContextValue = {
   loading: boolean;
   isConfigured: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
-  signUp: (email: string, password: string, fullName: string) => Promise<{ error: string | null }>;
+  signUp: (
+    email: string,
+    password: string,
+    fullName: string,
+  ) => Promise<{ error: string | null; hasSession: boolean }>;
   signOut: () => Promise<void>;
   refreshMembership: () => Promise<void>;
 };
@@ -39,29 +45,14 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 async function fetchMembership(userId: string): Promise<Membership | null> {
   await claimEstateInvitations(supabase);
-  const { data, error } = await supabase
-    .from("estate_members")
-    .select("*, estates(*)")
-    .eq("user_id", userId)
-    .eq("status", "active")
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (error) throw error;
+  const data = await fetchUsableMembership(supabase, userId);
   if (!data) return null;
   const member = mapMembership(data);
   return member.estates ? { ...member, estates: member.estates } : null;
 }
 
 async function fetchProfile(userId: string): Promise<Profile | null> {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", userId)
-    .maybeSingle();
-  if (error) throw error;
-  return data;
+  return fetchMyProfile(supabase, userId);
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -82,7 +73,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, next) => {
+    } = supabase.auth.onAuthStateChange((event, next) => {
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
+        clearSessionCache();
+      }
       setSession(next);
       queryClient.invalidateQueries({ queryKey: queryKeys.membership });
     });
@@ -96,6 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryKey: ["profile", userId],
     queryFn: () => fetchProfile(userId!),
     enabled: Boolean(userId),
+    retry: 1,
   });
 
   const {
@@ -114,21 +109,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signUp = useCallback(async (email: string, password: string, fullName: string) => {
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: { data: { full_name: fullName } },
     });
-    return { error: error?.message ?? null };
+    return { error: error?.message ?? null, hasSession: Boolean(data.session) };
   }, []);
 
   const signOut = useCallback(async () => {
     await supabase.auth.signOut({ scope: "local" });
+    clearSessionCache();
     queryClient.clear();
     setSession(null);
   }, [queryClient]);
 
   const refreshMembership = useCallback(async () => {
+    clearSessionCache("membership:");
+    clearSessionCache("claim");
     await refetchMembership();
   }, [refetchMembership]);
 

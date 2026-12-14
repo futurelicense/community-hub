@@ -270,7 +270,7 @@ export function QrScanner({
           </span>
         </div>
         {isLive && (
-          <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-white/70 backdrop-blur">
+          <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium uppercase tracking-wider text-white/70 backdrop-blur">
             Align QR in frame
           </span>
         )}

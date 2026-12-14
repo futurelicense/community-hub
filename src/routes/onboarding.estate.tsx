@@ -1,6 +1,7 @@
+import { toast } from "sonner";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { AppShell, Card, Button, Input, Label, Badge } from "@/components/AppShell";
+import { AppShell, Card, Button, Input, Label, Badge, Select } from "@/components/AppShell";
 import {
   Building2,
   MapPin,
@@ -60,7 +61,11 @@ function EstateOnboarding() {
     setSaving(true);
     setError(null);
     try {
-      const slug = slugify(data.name) || "my-estate";
+      const slug = slugify(data.name);
+      if (!slug) throw new Error("Enter an estate name using letters or numbers.");
+      const levies = data.levies.filter((l) => l.name.trim());
+      const badLevy = levies.find((l) => !(Number(l.amount) > 0));
+      if (badLevy) throw new Error(`Levy "${badLevy.name}" needs an amount above zero.`);
       const { data: estateId, error: rpcError } = await supabase.rpc("create_estate_with_manager", {
         p_name: data.name,
         p_slug: slug,
@@ -68,21 +73,25 @@ function EstateOnboarding() {
         p_address: data.address,
         p_layout: { blocks: Number(data.blocks), units: Number(data.units) },
         p_security_rules: { rules: data.rules, securityTeam: data.securityTeam },
-        p_levy_config: { levies: data.levies },
+        // Levies are created by the RPC in the same transaction as the estate.
+        p_levy_config: { levies },
       });
       if (rpcError) throw rpcError;
-
-      for (const l of data.levies) {
-        if (!l.name || !l.amount) continue;
-        await supabase.from("levies").insert({
-          estate_id: estateId,
-          name: l.name,
-          amount: Number(l.amount),
-          period: l.frequency,
-        });
-      }
+      if (!estateId) throw new Error("Estate was not created.");
+      // Contact and house rules become the estate's details residents see.
+      await supabase.rpc("manager_update_estate", {
+        p_name: data.name,
+        p_address: data.address,
+        p_city: data.city,
+        p_rules: data.rules,
+        p_contact_phone: data.contact || null,
+        p_contact_email: null,
+      });
 
       await refreshMembership();
+      toast.success("Estate created", {
+        description: "MyVila will review and approve it. Finish setting it up meanwhile.",
+      });
       navigate({ to: membershipHome("manager") });
     } catch (e) {
       setError((e as Error).message);
@@ -152,6 +161,13 @@ function EstateOnboarding() {
                 value={data.name}
                 onChange={(e) => set("name", e.target.value)}
               />
+              {slugify(data.name) && (
+                <p className="mt-1.5 text-xs text-muted-foreground">
+                  Residents join with the estate link{" "}
+                  <span className="font-mono text-gold">{slugify(data.name)}</span>. If it is taken,
+                  add your area or street to the name.
+                </p>
+              )}
             </div>
             <div>
               <Label>Address</Label>
@@ -276,20 +292,19 @@ function EstateOnboarding() {
                   </div>
                   <div>
                     <Label>Frequency</Label>
-                    <select
+                    <Select
                       value={l.frequency}
                       onChange={(e) => {
                         const next = [...data.levies];
                         next[i] = { ...next[i], frequency: e.target.value };
                         set("levies", next);
                       }}
-                      className="w-full rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm"
                     >
                       <option>Monthly</option>
                       <option>Quarterly</option>
                       <option>Annually</option>
                       <option>One-off</option>
-                    </select>
+                    </Select>
                   </div>
                   <button
                     onClick={() =>
@@ -321,7 +336,7 @@ function EstateOnboarding() {
               Continue <ChevronRight className="h-4 w-4" />
             </Button>
           ) : (
-            <Button onClick={finish} disabled={saving || !data.name}>
+            <Button onClick={finish} disabled={saving || !slugify(data.name)}>
               {saving ? "Activating…" : "Activate estate"} <Check className="h-4 w-4" />
             </Button>
           )}
@@ -329,12 +344,6 @@ function EstateOnboarding() {
       </Card>
 
       {error && <p className="mt-4 max-w-3xl text-sm text-destructive">{error}</p>}
-      <div className="mt-6 max-w-3xl">
-        <Badge tone="gold">Supabase</Badge>
-        <span className="ml-2 text-xs text-muted-foreground">
-          Estate and manager membership are saved to your project database.
-        </span>
-      </div>
     </AppShell>
   );
 }

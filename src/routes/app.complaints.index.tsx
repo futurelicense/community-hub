@@ -1,6 +1,8 @@
+import { LoadingRows } from "@/components/states";
+import { Modal } from "@/components/Modal";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { AppShell, Card, Button, Input, Label, Badge } from "@/components/AppShell";
+import { AppShell, Card, Button, Input, Label, Badge, Select } from "@/components/AppShell";
 import { timeAgo } from "@/lib/format";
 import { Megaphone, Plus } from "lucide-react";
 import { requireMembership } from "@/lib/guards";
@@ -49,7 +51,7 @@ function ComplaintsPage() {
       subtitle={
         isManager
           ? "Review issues — auto-routed to portfolio heads."
-          : "Report issues — routed to the right committee lead."
+          : "Report issues privately — only you and the person handling it can see them."
       }
       actions={
         !isManager ? (
@@ -60,7 +62,7 @@ function ComplaintsPage() {
       }
     >
       {isLoading ? (
-        <Card className="!p-8 text-center text-sm text-muted-foreground">Loading…</Card>
+        <LoadingRows rows={3} />
       ) : complaints.length === 0 ? (
         <Card className="!p-12 text-center">
           <Megaphone className="mx-auto h-10 w-10 text-gold" />
@@ -123,60 +125,54 @@ function ComplaintsPage() {
       )}
 
       {open && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-background/70 backdrop-blur-sm p-4"
-          onClick={() => setOpen(false)}
+        <Modal
+          open
+          onOpenChange={(next) => {
+            if (!next) setOpen(false);
+          }}
+          title="New complaint"
         >
-          <Card className="w-full max-w-md">
-            <div onClick={(e) => e.stopPropagation()}>
-              <h3 className="font-display text-2xl">New complaint</h3>
-              <div className="mt-4 grid gap-4">
-                <div>
-                  <Label>Title</Label>
-                  <Input
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Brief summary"
-                  />
-                </div>
-                <div>
-                  <Label>Category</Label>
-                  <select
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className="w-full rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm"
-                  >
-                    {COMPLAINT_CATEGORIES.map((cat) => (
-                      <option key={cat.value} value={cat.value}>
-                        {cat.label} → {cat.routedTo}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <Label>Description</Label>
-                  <textarea
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    rows={4}
-                    className="w-full rounded-xl border border-border bg-background/60 px-4 py-2.5 text-sm"
-                  />
-                </div>
-              </div>
-              <div className="mt-5 flex justify-end gap-2">
-                <Button variant="ghost" onClick={() => setOpen(false)}>
-                  Cancel
-                </Button>
-                <Button
-                  onClick={submit}
-                  disabled={!title.trim() || !description.trim() || createComplaint.isPending}
-                >
-                  Submit
-                </Button>
-              </div>
+          <div className="mt-4 grid gap-4">
+            <div>
+              <Label>Title</Label>
+              <Input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Brief summary"
+              />
             </div>
-          </Card>
-        </div>
+            <div>
+              <Label>Category</Label>
+              <Select value={category} onChange={(e) => setCategory(e.target.value)}>
+                {COMPLAINT_CATEGORIES.map((cat) => (
+                  <option key={cat.value} value={cat.value}>
+                    {cat.label} → {cat.routedTo}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div>
+              <Label>Description</Label>
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={4}
+                className="w-full rounded-xl border border-border bg-background/60 px-4 py-2.5 text-sm"
+              />
+            </div>
+          </div>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={submit}
+              disabled={!title.trim() || !description.trim() || createComplaint.isPending}
+            >
+              Submit
+            </Button>
+          </div>
+        </Modal>
       )}
     </AppShell>
   );

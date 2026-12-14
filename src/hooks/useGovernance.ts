@@ -1,3 +1,5 @@
+import { uniqueChannelName } from "@/lib/realtime";
+import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase/client";
 import { transcribeMeetingRecording } from "@/lib/transcribe-meeting";
@@ -128,17 +130,23 @@ export function useCanManageGovernance() {
   const { role, membership } = useAuth();
   const { data: assignments = [], isLoading } = useGovernanceAssignments();
 
-  if (role === "manager") return { canManage: true, isLoading: false };
+  if (role === "manager") {
+    return { canManage: true, canManageMeetings: true, canManageRoles: true, isLoading: false };
+  }
 
-  const canManage = assignments.some(
-    (a) =>
-      a.member_id === membership?.id &&
-      a.active &&
-      a.governance_roles &&
-      (a.governance_roles.can_manage_meetings || a.governance_roles.can_manage_roles),
+  const mine = assignments.filter(
+    (a) => a.member_id === membership?.id && a.active && a.governance_roles,
   );
+  // Mirrors the database: meeting and role management are separate permissions.
+  const canManageMeetings = mine.some((a) => a.governance_roles!.can_manage_meetings);
+  const canManageRoles = mine.some((a) => a.governance_roles!.can_manage_roles);
 
-  return { canManage, isLoading };
+  return {
+    canManage: canManageMeetings || canManageRoles,
+    canManageMeetings,
+    canManageRoles,
+    isLoading,
+  };
 }
 
 export function useGovernanceRoles() {
@@ -587,6 +595,27 @@ export function useCommitteeChannels() {
 }
 
 export function useCommitteeMessages(channelId: string) {
+  const qc = useQueryClient();
+  useEffect(() => {
+    if (!channelId) return;
+    const channel = supabase
+      .channel(uniqueChannelName(`committee:${channelId}`))
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "committee_messages",
+          filter: `channel_id=eq.${channelId}`,
+        },
+        () => qc.invalidateQueries({ queryKey: queryKeys.committeeMessages(channelId) }),
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [channelId, qc]);
+
   return useQuery({
     queryKey: queryKeys.committeeMessages(channelId),
     enabled: Boolean(channelId),

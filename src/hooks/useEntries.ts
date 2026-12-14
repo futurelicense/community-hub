@@ -1,3 +1,4 @@
+import { uniqueChannelName } from "@/lib/realtime";
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase/client";
@@ -37,7 +38,7 @@ export function useEntries(limit?: number) {
     if (!estateId) return;
 
     const channel = supabase
-      .channel(`entries:${estateId}`)
+      .channel(uniqueChannelName(`entries:${estateId}`))
       .on(
         "postgres_changes",
         {

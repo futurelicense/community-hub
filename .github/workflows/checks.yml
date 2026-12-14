@@ -43,6 +43,10 @@ jobs:
       - run: psql -v ON_ERROR_STOP=1 -f review/security.sql
       - run: psql -v ON_ERROR_STOP=1 -f review/access-control.sql
       - run: psql -v ON_ERROR_STOP=1 -f review/member-invitations.sql
+      - run: psql -v ON_ERROR_STOP=1 -f review/onboarding.sql
+      - run: psql -v ON_ERROR_STOP=1 -f review/manager-people.sql
+      - run: psql -v ON_ERROR_STOP=1 -f review/platform-hardening.sql
+      - run: psql -v ON_ERROR_STOP=1 -f review/estate-setup.sql
       - run: python3 review/concurrency.py
       - run: npm run types:generate && git diff --exit-code -- src/lib/supabase/schema.generated.ts
       - run: npm run build

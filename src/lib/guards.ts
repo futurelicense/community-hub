@@ -1,3 +1,9 @@
+import {
+  fetchMyProfile,
+  fetchUsableMembership,
+  fetchUsableRole,
+  isUsableMembership,
+} from "@/lib/membership";
 import { claimEstateInvitations } from "@/lib/claim-estate-invitations";
 import { mapEstate, mapMembership } from "@/lib/supabase/mappers";
 import { isRedirect, redirect } from "@tanstack/react-router";
@@ -71,16 +77,10 @@ async function getMemberEstateModules(
 export async function fetchProfileForUser(userId: string): Promise<Profile | null> {
   try {
     const supabase = await getSupabase();
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", userId)
-      .maybeSingle();
-    if (error) {
+    return await fetchMyProfile(supabase, userId).catch((error: Error) => {
       console.warn("[MyVila] profile fetch failed:", error.message);
       return null;
-    }
-    return data;
+    });
   } catch (error) {
     throwIfRedirect(error);
     console.warn("[MyVila] profile fetch error:", error);
@@ -95,12 +95,15 @@ export async function requireAuth() {
 
   try {
     const supabase = await getSupabase();
-    const {
-      data: { user },
-      error: userError,
-    } = await supabase.auth.getUser();
-    if (userError || !user) {
-      throw redirect({ to: "/login" });
+    // On the server, verify the token with Supabase. In the browser the stored session is
+    // enough for routing (every data request is still checked by the database), which saves
+    // an auth round trip on every page change.
+    if (typeof window === "undefined") {
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+      if (userError || !user) throw redirect({ to: "/login" });
     }
 
     let {
@@ -141,6 +144,46 @@ async function assertResidentServiceActive(memberId: string) {
   }
 }
 
+export type LockedMembershipReason = "estate" | "pending" | "member";
+
+/**
+ * Why a user with no usable membership is locked out: their estate was suspended or archived
+ * ("estate"), it is still awaiting approval ("pending"), or their own access was suspended
+ * ("member"). Null otherwise.
+ */
+export async function getLockedMembershipReason(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+): Promise<LockedMembershipReason | null> {
+  const [memberships, suspendedMember] = await Promise.all([
+    supabase
+      .from("estate_members")
+      .select("role, estates!inner(status)")
+      .eq("user_id", userId)
+      .eq("status", "active")
+      .limit(20),
+    supabase
+      .from("estate_members")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("status", "suspended")
+      .limit(1),
+  ]);
+  if (memberships.error || suspendedMember.error) {
+    console.warn(
+      "[MyVila] locked-membership check failed:",
+      (memberships.error ?? suspendedMember.error)?.message,
+    );
+    return null;
+  }
+  const rows = memberships.data ?? [];
+  if (rows.some((m) => isUsableMembership(m.role, m.estates?.status))) return null;
+  if (rows.some((m) => m.estates?.status === "pending")) return "pending";
+  if (rows.length > 0) return "estate";
+  if ((suspendedMember.data ?? []).length > 0) return "member";
+  return null;
+}
+
 /** Returns null for platform admins (no estate membership required). */
 async function fetchActiveMembership(options?: {
   allowSuspended?: boolean;
@@ -151,17 +194,18 @@ async function fetchActiveMembership(options?: {
   if (profile?.is_platform_admin) return null;
   await claimEstateInvitations(supabase);
 
-  const { data, error } = await supabase
-    .from("estate_members")
-    .select("*, estates(*)")
-    .eq("user_id", session.user.id)
-    .eq("status", "active")
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (error) membershipQueryFailed(error);
-  if (!data) throw redirect({ to: "/onboarding/resident" });
+  let data: Awaited<ReturnType<typeof fetchUsableMembership>> = null;
+  try {
+    data = await fetchUsableMembership(supabase, session.user.id);
+  } catch (error) {
+    membershipQueryFailed(error as { message?: string });
+  }
+  if (!data) {
+    if (await getLockedMembershipReason(supabase, session.user.id)) {
+      throw redirect({ to: "/app/estate-unavailable" });
+    }
+    throw redirect({ to: "/onboarding/resident" });
+  }
   if (!options?.allowSuspended && data.role === "resident") {
     await assertResidentServiceActive(data.id);
   }
@@ -182,15 +226,8 @@ export async function requirePlatformAdmin() {
     const supabase = await getSupabase();
     const profile = await fetchProfileForUser(session.user.id);
     if (!profile?.is_platform_admin) {
-      const { data } = await supabase
-        .from("estate_members")
-        .select("role")
-        .eq("user_id", session.user.id)
-        .eq("status", "active")
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (data?.role) throw redirect({ to: membershipHome(data.role) });
+      const role = await fetchUsableRole(supabase, session.user.id);
+      if (role) throw redirect({ to: membershipHome(role) });
       throw redirect({ to: "/app" });
     }
     return { session, profile };
@@ -255,7 +292,7 @@ export async function requireServiceSuspendedPage(): Promise<void> {
   }
 }
 
-export async function redirectIfAuthenticated() {
+export async function redirectIfAuthenticated(next?: string) {
   if (!isSupabaseConfigured) return;
   try {
     const supabase = await getSupabase();
@@ -267,18 +304,48 @@ export async function redirectIfAuthenticated() {
 
     await claimEstateInvitations(supabase);
     const profile = await fetchProfileForUser(user.id);
-    const { data } = await supabase
-      .from("estate_members")
-      .select("role")
-      .eq("user_id", user.id)
-      .eq("status", "active")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    const role = await fetchUsableRole(supabase, user.id);
 
-    throw redirect({ to: resolveAppHome(profile, data?.role ?? null) });
+    if (next) throw redirect({ href: next });
+    throw redirect({ to: resolveAppHome(profile, role) });
   } catch (error) {
     throwIfRedirect(error);
     console.warn("[MyVila] redirectIfAuthenticated:", error);
+  }
+}
+
+/**
+ * Join page guard: signed-out visitors go to sign-up and come back to this exact link;
+ * people who already belong to an active estate go to their home screen.
+ */
+export async function requireJoinableAccount(returnTo: string) {
+  if (!isSupabaseConfigured) throw redirect({ to: "/login" });
+  try {
+    const supabase = await getSupabase();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      throw redirect({ to: "/login", search: { mode: "signup", redirect: returnTo } });
+    }
+    await claimEstateInvitations(supabase);
+    const [profile, member] = await Promise.all([
+      fetchProfileForUser(user.id),
+      fetchUsableMembership(supabase, user.id).catch(() => null),
+    ]);
+    // Already in an estate: the page explains this instead of silently redirecting, which
+    // confused managers testing a resident join link with their own account.
+    const existing = member
+      ? {
+          role: member.role,
+          estateName: member.estates?.name ?? "your estate",
+          home: resolveAppHome(profile, member.role),
+        }
+      : null;
+    return { profile, existing };
+  } catch (error) {
+    throwIfRedirect(error);
+    console.warn("[MyVila] requireJoinableAccount:", error);
+    return { profile: null, existing: null };
   }
 }

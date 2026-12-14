@@ -17,14 +17,16 @@ export function mapEstate(row: Database["public"]["Tables"]["estates"]["Row"]): 
   };
 }
 
+/** Household details are private to the member and the estate office, so they are optional here. */
 export function mapMembership(
-  row: Database["public"]["Tables"]["estate_members"]["Row"] & {
+  row: Omit<Database["public"]["Tables"]["estate_members"]["Row"], "household"> & {
+    household?: Json;
     estates?: Database["public"]["Tables"]["estates"]["Row"] | null;
   },
 ): EstateMember & { estates?: Estate } {
   return {
     ...row,
-    household: objectValue(row.household),
+    household: objectValue(row.household ?? {}),
     estates: row.estates ? mapEstate(row.estates) : undefined,
   };
 }

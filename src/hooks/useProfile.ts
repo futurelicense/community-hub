@@ -1,3 +1,4 @@
+import { clearSessionCache } from "@/lib/session-cache";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -25,6 +26,7 @@ export function useUpdateProfile() {
       if (error) throw error;
     },
     onSuccess: () => {
+      clearSessionCache("profile:");
       if (user) qc.invalidateQueries({ queryKey: profileQueryKey(user.id) });
     },
   });
@@ -64,6 +66,7 @@ export function useUploadAvatar() {
       return avatarUrl;
     },
     onSuccess: () => {
+      clearSessionCache("profile:");
       if (user) qc.invalidateQueries({ queryKey: profileQueryKey(user.id) });
     },
   });

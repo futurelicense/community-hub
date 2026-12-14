@@ -1,3 +1,4 @@
+import { uniqueChannelName } from "@/lib/realtime";
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase/client";
@@ -41,7 +42,7 @@ export function useIncidents() {
   useEffect(() => {
     if (!estateId) return;
     const channel = supabase
-      .channel(`incidents:${estateId}`)
+      .channel(uniqueChannelName(`incidents:${estateId}`))
       .on(
         "postgres_changes",
         {
@@ -103,6 +104,23 @@ export function useAcknowledgeIncident() {
     },
     onSuccess: () => {
       if (membership) qc.invalidateQueries({ queryKey: ["incidents", membership.estate_id] });
+    },
+  });
+}
+
+/** Staff close an incident once it has been dealt with. */
+export function useResolveIncident() {
+  const qc = useQueryClient();
+  const { membership } = useAuth();
+
+  return useMutation({
+    mutationFn: async (incidentId: string) => {
+      const { error } = await supabase.rpc("resolve_incident", { p_incident_id: incidentId });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      if (membership) qc.invalidateQueries({ queryKey: ["incidents", membership.estate_id] });
+      qc.invalidateQueries({ queryKey: ["managerOverview"] });
     },
   });
 }

@@ -1,3 +1,5 @@
+import { toast } from "sonner";
+import { useConfirm } from "@/hooks/useConfirm";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { AdminCard, AdminShell, AdminTable } from "@/components/admin/AdminShell";
@@ -24,8 +26,10 @@ import type { EstateBranding, EstateStatus, MemberRole } from "@/lib/supabase/da
 import { parseEstateBranding } from "@/lib/estate-branding";
 import { parseEstateModules } from "@/lib/estate-modules";
 import { formatNaira } from "@/lib/format";
-import { Badge, Button, Input, Label } from "@/components/AppShell";
+import { Badge, Button, Input, Label, Select } from "@/components/AppShell";
 import { usePlatformSetVehicleStickerPolicy } from "@/hooks/useVehicleStickers";
+import { INVITE_DEFAULTS, generateInviteCode } from "@/lib/invite-code";
+import { parseMemberCsv } from "@/lib/member-csv";
 import {
   Car,
   Crown,
@@ -97,26 +101,8 @@ function ModuleToggle({
   );
 }
 
-function parseBulkCsv(text: string): { email: string; role: MemberRole; unit_label: string }[] {
-  const lines = text.trim().split(/\r?\n/).filter(Boolean);
-  if (lines.length < 2) return [];
-  const headers = lines[0]!.split(",").map((h) => h.trim().toLowerCase());
-  const emailIdx = headers.findIndex((h) => h === "email");
-  const roleIdx = headers.findIndex((h) => h === "role");
-  const unitIdx = headers.findIndex((h) => h === "unit" || h === "unit_label");
-  if (emailIdx < 0) return [];
-  return lines.slice(1).map((line) => {
-    const cols = line.split(",").map((c) => c.trim());
-    const role = (cols[roleIdx] || "resident").toLowerCase() as MemberRole;
-    return {
-      email: cols[emailIdx]!.toLowerCase(),
-      role: role === "guard" ? "guard" : "resident",
-      unit_label: unitIdx >= 0 ? cols[unitIdx] || "—" : "—",
-    };
-  });
-}
-
 function PlatformEstateDetail() {
+  const confirm = useConfirm();
   const { estateId } = Route.useParams();
   const [tab, setTab] = useState<Tab>("members");
   const { data: estateDetail } = usePlatformEstate(estateId);
@@ -158,22 +144,18 @@ function PlatformEstateDetail() {
   const [addRole, setAddRole] = useState<MemberRole>("resident");
   const [managerEmail, setManagerEmail] = useState("");
   const [inviteCode, setInviteCode] = useState("");
-  const [msg, setMsg] = useState<string | null>(null);
   const [brandForm, setBrandForm] = useState<EstateBranding>({});
   const [levyName, setLevyName] = useState("");
   const [levyAmount, setLevyAmount] = useState("");
 
-  const flash = (text: string) => {
-    setMsg(text);
-    setTimeout(() => setMsg(null), 5000);
-  };
+  const flash = (text: string) => toast(text);
 
   const setStatus = async (status: EstateStatus) => {
     try {
       await updateEstate.mutateAsync({ estateId, status });
       flash(`Estate marked ${status}.`);
     } catch (e) {
-      flash((e as Error).message);
+      toast.error((e as Error).message);
     }
   };
 
@@ -183,7 +165,7 @@ function PlatformEstateDetail() {
       flash("Branding saved. Members will see theme on next load.");
       setBrandForm({});
     } catch (e) {
-      flash((e as Error).message);
+      toast.error((e as Error).message);
     }
   };
 
@@ -196,7 +178,7 @@ function PlatformEstateDetail() {
       await updateModules.mutateAsync({ [key]: enabled });
       flash(`${label} ${enabled ? "enabled" : "disabled"}.`);
     } catch (e) {
-      flash((e as Error).message);
+      toast.error((e as Error).message);
     }
   };
 
@@ -219,7 +201,6 @@ function PlatformEstateDetail() {
         { label: estate?.name ?? "Detail" },
       ]}
     >
-      {msg && <div className="mb-4 rounded-xl bg-primary/10 p-3 text-sm hairline">{msg}</div>}
       {error && <AdminCard className="mb-4 text-destructive">{(error as Error).message}</AdminCard>}
 
       <div className="mb-6 flex flex-wrap gap-2">
@@ -264,8 +245,18 @@ function PlatformEstateDetail() {
                   onClick={() =>
                     appointManager
                       .mutateAsync({ email: managerEmail })
-                      .then(() => flash("Manager appointed."))
-                      .catch((e) => flash((e as Error).message))
+                      .then((result) => {
+                        setManagerEmail("");
+                        if (result?.invited) {
+                          toast.success("Manager invitation saved", {
+                            description:
+                              "They become manager when they sign up with this email. Copy their sign-up link from the invitations list.",
+                          });
+                        } else {
+                          toast.success("Manager appointed.");
+                        }
+                      })
+                      .catch((e) => toast.error((e as Error).message))
                   }
                 >
                   Appoint
@@ -300,7 +291,7 @@ function PlatformEstateDetail() {
                     setAddEmail("");
                     setAddUnit("");
                   } catch (error) {
-                    flash((error as Error).message);
+                    toast.error((error as Error).message);
                   }
                 }}
               >
@@ -313,15 +304,15 @@ function PlatformEstateDetail() {
                   placeholder="Email address"
                   className="sm:col-span-2"
                 />
-                <select
+                <Select
                   aria-label="Member role"
-                  className="rounded-xl border border-border bg-background/60 px-3 py-2 text-sm"
+
                   value={addRole}
                   onChange={(event) => setAddRole(event.target.value as MemberRole)}
                 >
                   <option value="resident">Resident</option>
                   <option value="guard">Guard</option>
-                </select>
+                </Select>
                 <Input
                   aria-label="Member unit"
                   value={addUnit}
@@ -348,9 +339,10 @@ function PlatformEstateDetail() {
                   const file = e.target.files?.[0];
                   if (!file) return;
                   const text = await file.text();
-                  const rows = parseBulkCsv(text);
-                  if (!rows.length) {
-                    flash("CSV needs header: email,role,unit");
+                  const { rows, errors } = parseMemberCsv(text);
+                  e.target.value = "";
+                  if (errors.length) {
+                    flash(errors.slice(0, 3).join(" "));
                     return;
                   }
                   bulkAdd
@@ -360,8 +352,7 @@ function PlatformEstateDetail() {
                         `Added ${r.added}, pending invitations ${r.invited ?? 0}, skipped ${r.skipped}.`,
                       ),
                     )
-                    .catch((err) => flash((err as Error).message));
-                  e.target.value = "";
+                    .catch((err) => toast.error((err as Error).message));
                 }}
               />
               <Button variant="outline" onClick={() => fileRef.current?.click()}>
@@ -426,7 +417,7 @@ function PlatformEstateDetail() {
                         cancelMemberInvitation
                           .mutateAsync(invitation.id)
                           .then(() => flash("Invitation cancelled."))
-                          .catch((error) => flash((error as Error).message))
+                          .catch((error) => toast.error((error as Error).message))
                       }
                     >
                       Cancel
@@ -465,7 +456,10 @@ function PlatformEstateDetail() {
                     </td>
                     <td className="px-4 py-3 text-sm">{m.unit_label ?? "—"}</td>
                     <td className="px-4 py-3">
-                      <select
+                      <Select
+                        aria-label={`Role for ${m.full_name ?? m.email ?? "member"}`}
+                        className="w-32"
+                        selectClassName="py-1.5 pl-3 text-xs capitalize"
                         value={m.role}
                         onChange={(e) =>
                           updateMember.mutate({
@@ -473,14 +467,13 @@ function PlatformEstateDetail() {
                             role: e.target.value as MemberRole,
                           })
                         }
-                        className="rounded-lg border border-border bg-background/60 px-2 py-1 text-xs capitalize"
                       >
                         {ROLES.map((r) => (
                           <option key={r} value={r}>
                             {r}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </td>
                     <td className="px-4 py-3">
                       <Badge tone={m.status === "active" ? "success" : "danger"}>{m.status}</Badge>
@@ -525,36 +518,44 @@ function PlatformEstateDetail() {
             <Input
               value={inviteCode}
               onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-              placeholder="VH-9421"
+              placeholder="Leave blank to generate"
               className="max-w-xs"
             />
-            <Button
-              onClick={() =>
-                createInvite
-                  .mutateAsync({ estateId, code: inviteCode, role: "resident" })
-                  .then(() => {
-                    setInviteCode("");
-                    flash("Invite created.");
-                  })
-              }
-            >
-              Create resident invite
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() =>
-                createInvite
-                  .mutateAsync({
-                    estateId,
-                    code: inviteCode || `G-${Date.now().toString(36).slice(-4).toUpperCase()}`,
-                    role: "guard",
-                  })
-                  .then(() => flash("Guard invite created."))
-              }
-            >
-              Create guard invite
-            </Button>
+            {(["resident", "guard"] as const).map((inviteRole) => (
+              <Button
+                key={inviteRole}
+                variant={inviteRole === "resident" ? "primary" : "outline"}
+                disabled={createInvite.isPending}
+                onClick={() => {
+                  const code =
+                    inviteCode.trim() || generateInviteCode(inviteRole === "guard" ? "GRD" : "RES");
+                  createInvite
+                    .mutateAsync({
+                      estateId,
+                      code,
+                      role: inviteRole,
+                      maxUses: INVITE_DEFAULTS[inviteRole].maxUses,
+                      expiresDays: INVITE_DEFAULTS[inviteRole].expiresDays,
+                    })
+                    .then(() => {
+                      setInviteCode("");
+                      flash(
+                        `${inviteRole === "guard" ? "Guard" : "Resident"} invite ${code} saved.`,
+                      );
+                    })
+                    .catch((e: Error) => toast.error(e.message));
+                }}
+              >
+                {inviteRole === "guard" ? "Create guard invite" : "Create resident invite"}
+              </Button>
+            ))}
           </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Resident codes: {INVITE_DEFAULTS.resident.maxUses} uses,{" "}
+            {INVITE_DEFAULTS.resident.expiresDays} days. Guard codes:{" "}
+            {INVITE_DEFAULTS.guard.maxUses} uses, {INVITE_DEFAULTS.guard.expiresDays} days. Every
+            join now needs a code for the matching role.
+          </p>
           <ul className="mt-6 space-y-2">
             {invites.map((inv) => (
               <li
@@ -567,9 +568,15 @@ function PlatformEstateDetail() {
                   {inv.uses_count}/{inv.max_uses} uses
                 </span>
                 <Button
+                  aria-label="Revoke invite code"
                   variant="ghost"
                   className="!ml-auto !px-2 !py-1 !text-xs"
-                  onClick={() => revokeInvite.mutateAsync(inv.id).then(() => flash("Revoked."))}
+                  onClick={() =>
+                    revokeInvite
+                      .mutateAsync(inv.id)
+                      .then(() => flash("Revoked."))
+                      .catch((e: Error) => toast.error(e.message))
+                  }
                 >
                   <Trash2 className="h-3 w-3" />
                 </Button>
@@ -684,11 +691,11 @@ function PlatformEstateDetail() {
                     residentQuota: Number(stickerQuotaInput) || stickerQuota,
                   })
                   .then(() => flash(v ? "Vehicle stickers enabled." : "Vehicle stickers disabled."))
-                  .catch((e) => flash((e as Error).message))
+                  .catch((e) => toast.error((e as Error).message))
               }
             />
             <div className="mt-4 max-w-xs">
-              <Label>Resident allocation (quota)</Label>
+              <Label hint="estate-wide">Residents who can hold a sticker</Label>
               <div className="mt-1 flex gap-2">
                 <Input
                   type="number"
@@ -707,7 +714,7 @@ function PlatformEstateDetail() {
                         residentQuota: Number(stickerQuotaInput) || 0,
                       })
                       .then(() => flash("Sticker quota updated."))
-                      .catch((e) => flash((e as Error).message))
+                      .catch((e) => toast.error((e as Error).message))
                   }
                 >
                   Save quota
@@ -722,8 +729,9 @@ function PlatformEstateDetail() {
         <AdminCard className="max-w-lg">
           <h2 className="font-display text-xl">Estate lifecycle</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Active estates accept gate traffic. Suspended blocks new activity. Archived is read-only
-            retention.
+            Active estates run normally. Suspended or archived estates are locked: members see an
+            &ldquo;estate paused&rdquo; screen and nobody new can join until you set it active
+            again.
           </p>
           <div className="mt-4 grid gap-4">
             <div>
@@ -749,15 +757,27 @@ function PlatformEstateDetail() {
               />
             </div>
             <div className="flex flex-wrap gap-2 pt-2">
-              <Button variant="outline" onClick={() => setStatus("active")}>
-                Set active
+              <Button
+                variant={estate?.status === "pending" ? "primary" : "outline"}
+                onClick={() => setStatus("active")}
+              >
+                {estate?.status === "pending" ? "Approve estate" : "Set active"}
               </Button>
               <Button variant="outline" onClick={() => setStatus("suspended")}>
                 Suspend
               </Button>
               <Button
                 variant="danger"
-                onClick={() => confirm("Archive this estate?") && setStatus("archived")}
+                onClick={async () => {
+                  const ok = await confirm({
+                    title: "Archive this estate?",
+                    description:
+                      "Members are locked out and nobody can join until you set it active again.",
+                    confirmLabel: "Archive estate",
+                    destructive: true,
+                  });
+                  if (ok) await setStatus("archived");
+                }}
               >
                 Archive
               </Button>
@@ -819,6 +839,7 @@ function PlatformEstateDetail() {
                   <td className="px-4 py-3">{l.payment_count}</td>
                   <td className="px-4 py-3">
                     <Button
+                      aria-label="Delete levy"
                       variant="ghost"
                       className="!px-2"
                       onClick={() => deleteLevy.mutateAsync(l.id).then(() => flash("Deleted."))}

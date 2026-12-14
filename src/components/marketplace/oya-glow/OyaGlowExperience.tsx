@@ -469,6 +469,7 @@ export function OyaGlowExperience() {
                       </div>
                     </div>
                     <button
+                      aria-label="Save to wishlist"
                       type="button"
                       className="rounded-lg p-2 hairline hover:bg-muted"
                       onClick={(e) => toggleWishlist(e, provider.id)}
@@ -737,7 +738,7 @@ export function OyaGlowExperience() {
                   >
                     <Clock className="mx-auto mb-1 h-4 w-4" />
                     {t.label}
-                    <p className="text-[10px] font-normal text-muted-foreground">{t.sub}</p>
+                    <p className="text-xs font-normal text-muted-foreground">{t.sub}</p>
                   </button>
                 ))}
               </div>

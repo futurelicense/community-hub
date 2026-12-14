@@ -1,6 +1,9 @@
+import { EmptyState } from "@/components/states";
+import { toast } from "sonner";
+import { Modal } from "@/components/Modal";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { AppShell, Card, Button, Input, Label, Badge } from "@/components/AppShell";
+import { AppShell, Card, Button, Input, Label, Badge, Select } from "@/components/AppShell";
 import { formatNaira, timeAgo } from "@/lib/format";
 import {
   Wallet as WalletIcon,
@@ -60,7 +63,6 @@ function WalletPage() {
   const [sendAmt, setSendAmt] = useState("");
   const [sendNote, setSendNote] = useState("");
   const [payError, setPayError] = useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [serviceRestored, setServiceRestored] = useState(false);
 
   const topupDemo = async () => {
@@ -68,8 +70,7 @@ function WalletPage() {
     if (!amt || amt <= 0) return;
     await topupMutation.mutateAsync(amt);
     setTopupOpen(false);
-    setSuccessMsg("Wallet funded successfully.");
-    setTimeout(() => setSuccessMsg(null), 3000);
+    toast.success("Wallet funded successfully.");
   };
 
   const topupPaystack = async () => {
@@ -80,19 +81,26 @@ function WalletPage() {
       return;
     }
     setPayError(null);
+    // Close our dialog first: a modal dialog blocks clicks on Paystack's payment window.
+    setTopupOpen(false);
     try {
       await openPaystackTopup({
         email: user.email,
         amountNaira: amt,
         onSuccess: async (reference) => {
-          await topupPaystackMutation.mutateAsync({ reference });
-          setTopupOpen(false);
-          setSuccessMsg("Paystack payment successful. Wallet credited.");
-          setTimeout(() => setSuccessMsg(null), 4000);
+          try {
+            await topupPaystackMutation.mutateAsync({ reference });
+            toast.success("Payment received. Your wallet has been credited.");
+          } catch (err) {
+            toast.error("Payment received but not yet credited", {
+              description: `${(err as Error).message} Reference: ${reference}. Contact the estate office if it does not appear soon.`,
+              duration: Infinity,
+            });
+          }
         },
       });
     } catch (e) {
-      setPayError((e as Error).message);
+      toast.error((e as Error).message);
     }
   };
 
@@ -108,8 +116,7 @@ function WalletPage() {
           return;
         }
       }
-      setSuccessMsg("Levy paid.");
-      setTimeout(() => setSuccessMsg(null), 3000);
+      toast.success("Levy paid.");
     } catch (e) {
       const msg = (e as Error).message;
       setPayError(
@@ -128,8 +135,7 @@ function WalletPage() {
       setSendTo("");
       setSendAmt("");
       setSendNote("");
-      setSuccessMsg("Transfer sent.");
-      setTimeout(() => setSuccessMsg(null), 3000);
+      toast.success("Transfer sent.");
     } catch (e) {
       setPayError((e as Error).message);
     }
@@ -152,12 +158,6 @@ function WalletPage() {
         </Button>
       }
     >
-      {successMsg && (
-        <div className="mb-4 rounded-2xl bg-success/10 p-4 text-sm hairline border-success/30">
-          {successMsg}
-        </div>
-      )}
-
       {serviceRestored && (
         <div className="mb-4 rounded-2xl bg-success/10 p-4 hairline border-success/30">
           <div className="flex items-center gap-3">
@@ -254,9 +254,20 @@ function WalletPage() {
                     <Badge tone="success">
                       <Check className="h-3 w-3" /> Paid
                     </Badge>
-                  ) : (
+                  ) : balance >= l.amount ? (
                     <Button onClick={() => payLevy(l.id)} disabled={payLevyMutation.isPending}>
                       Pay
+                    </Button>
+                  ) : (
+                    // Not enough in the wallet: open top-up with the shortfall filled in.
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setTopupAmt(String(Math.ceil(l.amount - balance)));
+                        setTopupOpen(true);
+                      }}
+                    >
+                      Top up {formatNaira(l.amount - balance)} to pay
                     </Button>
                   )}
                 </div>
@@ -267,6 +278,13 @@ function WalletPage() {
 
         <Card>
           <h2 className="font-display text-2xl">Recent transactions</h2>
+          {transactions.length === 0 && !isLoading && (
+            <EmptyState
+              icon={Receipt}
+              title="No transactions yet"
+              description="Top-ups, levy payments and transfers will appear here with receipts."
+            />
+          )}
           <ul className="mt-5 divide-y divide-border">
             {transactions.map((t) => (
               <li key={t.id} className="flex items-center gap-3 py-3">
@@ -309,144 +327,136 @@ function WalletPage() {
       </div>
 
       {topupOpen && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-background/70 backdrop-blur-sm p-4"
-          onClick={() => setTopupOpen(false)}
+        <Modal
+          open
+          onOpenChange={(next) => {
+            if (!next) setTopupOpen(false);
+          }}
+          title="Fund wallet"
         >
-          <Card className="w-full max-w-md">
-            <div onClick={(e) => e.stopPropagation()}>
-              <h3 className="font-display text-2xl">Fund wallet</h3>
-              <div className="mt-4 flex gap-2">
-                {isPaystackConfigured() && (
-                  <button
-                    type="button"
-                    onClick={() => setTopupMode("paystack")}
-                    className={
-                      "flex-1 rounded-full px-3 py-2 text-sm transition " +
-                      (topupMode === "paystack"
-                        ? "bg-gold-gradient text-primary-foreground"
-                        : "hairline text-muted-foreground")
-                    }
-                  >
-                    Paystack
-                  </button>
-                )}
-                {demoTopupAllowed && (
-                  <button
-                    type="button"
-                    onClick={() => setTopupMode("demo")}
-                    className={
-                      "flex-1 rounded-full px-3 py-2 text-sm transition " +
-                      (topupMode === "demo"
-                        ? "bg-primary/15 text-gold"
-                        : "hairline text-muted-foreground")
-                    }
-                  >
-                    Instant (dev)
-                  </button>
-                )}
-              </div>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {topupMode === "paystack"
-                  ? "Pay with card, bank, or USSD via Paystack."
-                  : "Development-only instant credit."}
-              </p>
-              <div className="mt-5 grid grid-cols-3 gap-2">
-                {[5000, 10000, 20000, 50000, 100000, 200000].map((amt) => (
-                  <button
-                    key={amt}
-                    onClick={() => setTopupAmt(amt.toString())}
-                    className={
-                      "rounded-xl px-3 py-2.5 text-sm hairline transition " +
-                      (topupAmt === amt.toString()
-                        ? "bg-primary/15 text-gold"
-                        : "bg-background/50 hover:bg-card")
-                    }
-                  >
-                    {formatNaira(amt)}
-                  </button>
-                ))}
-              </div>
-              <div className="mt-4">
-                <Input
-                  type="number"
-                  value={topupAmt}
-                  onChange={(e) => setTopupAmt(e.target.value)}
-                  placeholder="Amount"
-                />
-              </div>
-              <div className="mt-5 flex justify-end gap-2">
-                <Button variant="ghost" onClick={() => setTopupOpen(false)}>
-                  Cancel
-                </Button>
-                <Button
-                  onClick={topupMode === "paystack" ? topupPaystack : topupDemo}
-                  disabled={topupMutation.isPending || topupPaystackMutation.isPending}
-                >
-                  Fund {formatNaira(Number(topupAmt) || 0)}
-                </Button>
-              </div>
-            </div>
-          </Card>
-        </div>
+          <div className="mt-4 flex gap-2">
+            {isPaystackConfigured() && (
+              <button
+                type="button"
+                onClick={() => setTopupMode("paystack")}
+                className={
+                  "flex-1 rounded-full px-3 py-2 text-sm transition " +
+                  (topupMode === "paystack"
+                    ? "bg-gold-gradient text-primary-foreground"
+                    : "hairline text-muted-foreground")
+                }
+              >
+                Paystack
+              </button>
+            )}
+            {demoTopupAllowed && (
+              <button
+                type="button"
+                onClick={() => setTopupMode("demo")}
+                className={
+                  "flex-1 rounded-full px-3 py-2 text-sm transition " +
+                  (topupMode === "demo"
+                    ? "bg-primary/15 text-gold"
+                    : "hairline text-muted-foreground")
+                }
+              >
+                Instant (dev)
+              </button>
+            )}
+          </div>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {topupMode === "paystack"
+              ? "Pay with card, bank, or USSD via Paystack."
+              : "Development-only instant credit."}
+          </p>
+          <div className="mt-5 grid grid-cols-3 gap-2">
+            {[5000, 10000, 20000, 50000, 100000, 200000].map((amt) => (
+              <button
+                key={amt}
+                onClick={() => setTopupAmt(amt.toString())}
+                className={
+                  "rounded-xl px-3 py-2.5 text-sm hairline transition " +
+                  (topupAmt === amt.toString()
+                    ? "bg-primary/15 text-gold"
+                    : "bg-background/50 hover:bg-card")
+                }
+              >
+                {formatNaira(amt)}
+              </button>
+            ))}
+          </div>
+          <div className="mt-4">
+            <Input
+              type="number"
+              value={topupAmt}
+              onChange={(e) => setTopupAmt(e.target.value)}
+              placeholder="Amount"
+            />
+          </div>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setTopupOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={topupMode === "paystack" ? topupPaystack : topupDemo}
+              disabled={topupMutation.isPending || topupPaystackMutation.isPending}
+            >
+              Fund {formatNaira(Number(topupAmt) || 0)}
+            </Button>
+          </div>
+        </Modal>
       )}
 
       {sendOpen && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-background/70 backdrop-blur-sm p-4"
-          onClick={() => setSendOpen(false)}
+        <Modal
+          open
+          onOpenChange={(next) => {
+            if (!next) setSendOpen(false);
+          }}
+          title="Send money"
         >
-          <Card className="w-full max-w-md">
-            <div onClick={(e) => e.stopPropagation()}>
-              <h3 className="font-display text-2xl">Send money</h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Transfer to another resident in your estate.
-              </p>
-              <div className="mt-5 grid gap-4">
-                <div>
-                  <Label>Recipient</Label>
-                  <select
-                    value={sendTo}
-                    onChange={(e) => setSendTo(e.target.value)}
-                    className="w-full rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm"
-                  >
-                    <option value="">Select unit…</option>
-                    {members.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.unit_label ?? "Unit"} · {m.full_name ?? m.role}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <Label>Amount (₦)</Label>
-                  <Input
-                    type="number"
-                    value={sendAmt}
-                    onChange={(e) => setSendAmt(e.target.value)}
-                    placeholder="0"
-                  />
-                </div>
-                <div>
-                  <Label hint="Optional">Note</Label>
-                  <Input
-                    value={sendNote}
-                    onChange={(e) => setSendNote(e.target.value)}
-                    placeholder="e.g. Shared diesel"
-                  />
-                </div>
-              </div>
-              <div className="mt-5 flex justify-end gap-2">
-                <Button variant="ghost" onClick={() => setSendOpen(false)}>
-                  Cancel
-                </Button>
-                <Button onClick={sendMoney} disabled={sendMutation.isPending || !sendTo}>
-                  Send {formatNaira(Number(sendAmt) || 0)}
-                </Button>
-              </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Transfer to another resident in your estate.
+          </p>
+          <div className="mt-5 grid gap-4">
+            <div>
+              <Label>Recipient</Label>
+              <Select value={sendTo} onChange={(e) => setSendTo(e.target.value)}>
+                <option value="">Select unit…</option>
+                {members.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.unit_label ?? "Unit"} · {m.full_name ?? m.role}
+                  </option>
+                ))}
+              </Select>
             </div>
-          </Card>
-        </div>
+            <div>
+              <Label>Amount (₦)</Label>
+              <Input
+                type="number"
+                value={sendAmt}
+                onChange={(e) => setSendAmt(e.target.value)}
+                placeholder="0"
+              />
+            </div>
+            <div>
+              <Label hint="Optional">Note</Label>
+              <Input
+                value={sendNote}
+                onChange={(e) => setSendNote(e.target.value)}
+                placeholder="e.g. Shared diesel"
+              />
+            </div>
+          </div>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setSendOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={sendMoney} disabled={sendMutation.isPending || !sendTo}>
+              Send {formatNaira(Number(sendAmt) || 0)}
+            </Button>
+          </div>
+        </Modal>
       )}
     </AppShell>
   );

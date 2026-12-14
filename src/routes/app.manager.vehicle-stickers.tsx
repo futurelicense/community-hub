@@ -1,6 +1,7 @@
+import { toast } from "sonner";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { AppShell, Card, Button, Input, Label, Badge } from "@/components/AppShell";
+import { AppShell, Card, Button, Input, Label, Badge, Select } from "@/components/AppShell";
 import { requireRole } from "@/lib/guards";
 import { useAuth } from "@/contexts/AuthContext";
 import { useEstateMembers } from "@/hooks/useEstateMembers";
@@ -32,17 +33,15 @@ function ManagerVehicleStickersPage() {
 
   const [memberId, setMemberId] = useState("");
   const [plate, setPlate] = useState("");
-  const [msg, setMsg] = useState<string | null>(null);
 
   const issueSticker = async () => {
     if (!memberId || !plate.trim()) return;
     try {
       await issue.mutateAsync({ memberId, vehiclePlate: plate });
       setPlate("");
-      setMsg("Sticker generated. Download below.");
-      setTimeout(() => setMsg(null), 3000);
+      toast.success("Sticker generated. Download below.");
     } catch (e) {
-      setMsg((e as Error).message);
+      toast.error((e as Error).message);
     }
   };
 
@@ -90,8 +89,6 @@ function ManagerVehicleStickersPage() {
         </Link>
       }
     >
-      {msg && <Card className="mb-4 !p-3 text-sm">{msg}</Card>}
-
       <Card className="mb-6 !p-5">
         <div className="flex items-center gap-2">
           <Car className="h-5 w-5 text-gold" />
@@ -100,18 +97,14 @@ function ManagerVehicleStickersPage() {
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <div>
             <Label>Resident</Label>
-            <select
-              value={memberId}
-              onChange={(e) => setMemberId(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-border bg-background/60 px-3 py-2 text-sm"
-            >
+            <Select value={memberId} onChange={(e) => setMemberId(e.target.value)}>
               <option value="">Select resident…</option>
               {residents.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.unit_label ?? "Unit"} · {r.full_name ?? r.role}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div>
             <Label>Vehicle plate</Label>
@@ -158,10 +151,16 @@ function ManagerVehicleStickersPage() {
                   <div className="mt-1 font-mono text-gold">{s.sticker_code}</div>
                 </div>
                 <Badge tone="success">Active</Badge>
-                <Button variant="outline" className="!px-2" onClick={() => downloadSticker(s)}>
+                <Button
+                  aria-label="Download sticker"
+                  variant="outline"
+                  className="!px-2"
+                  onClick={() => downloadSticker(s)}
+                >
                   <Download className="h-4 w-4" />
                 </Button>
                 <Button
+                  aria-label="Revoke sticker"
                   variant="ghost"
                   className="!px-2 text-destructive"
                   onClick={() => revoke.mutateAsync(s.id)}

@@ -8,6 +8,7 @@ import {
 } from "@/hooks/useNotifications";
 import { timeAgo } from "@/lib/format";
 import { useAuth } from "@/contexts/AuthContext";
+import { safeNotificationLink } from "@/lib/notification-link";
 
 export function NotificationBell({ compact }: { compact?: boolean }) {
   const { membership } = useAuth();
@@ -35,7 +36,8 @@ export function NotificationBell({ compact }: { compact?: boolean }) {
 
   const go = (link: string | null) => {
     setOpen(false);
-    if (link) router.history.push(link);
+    const safe = safeNotificationLink(link);
+    if (safe) router.history.push(safe);
   };
 
   return (
@@ -81,7 +83,7 @@ export function NotificationBell({ compact }: { compact?: boolean }) {
                 >
                   <div className="text-sm font-medium">{n.title}</div>
                   <div className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{n.body}</div>
-                  <div className="mt-1 text-[10px] text-muted-foreground/70">
+                  <div className="mt-1 text-xs text-muted-foreground/70">
                     {timeAgo(n.created_at)}
                   </div>
                 </button>

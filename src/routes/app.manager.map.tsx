@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell, Card, Button, Input, Label } from "@/components/AppShell";
@@ -20,17 +21,15 @@ function ManagerEstateMap() {
     [estate?.name, estate?.address, estate?.city].filter(Boolean).join(", "),
   );
   const [radiusM, setRadiusM] = useState("800");
-  const [msg, setMsg] = useState<string | null>(null);
 
   const { data, isLoading, isError, error, refetch, isFetching } = useManagerGeomap(15);
   const updateGeofence = useUpdateEstateGeofence();
 
   const savePin = async () => {
     if (!geocodeQuery.trim()) return;
-    setMsg(null);
     const hit = await forwardGeocode(geocodeQuery);
     if (!hit) {
-      setMsg("Could not geocode address.");
+      toast.success("Could not geocode address.");
       return;
     }
     await updateGeofence.mutateAsync({
@@ -39,7 +38,7 @@ function ManagerEstateMap() {
       radiusM: Number(radiusM) || 500,
       asManager: true,
     });
-    setMsg("Estate boundary updated.");
+    toast.success("Estate boundary updated.");
     void refetch();
   };
 
@@ -49,13 +48,12 @@ function ManagerEstateMap() {
       subtitle={`${estate?.name ?? "Estate"} · resident positions & off-site alerts`}
       actions={
         <Link to="/app/manager">
-          <Button variant="outline">
-            <ArrowLeft className="h-4 w-4" /> Overview
+          <Button variant="outline" aria-label="Back to overview">
+            <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Overview</span>
           </Button>
         </Link>
       }
     >
-      {msg && <Card className="mb-4 !p-3 text-sm">{msg}</Card>}
       {isError && (
         <Card className="mb-4 !p-4 text-sm text-destructive">
           {(error as Error).message}. Run migrations{" "}

@@ -1,3 +1,4 @@
+import { fetchMyProfile, fetchUsableRole } from "@/lib/membership";
 import { claimEstateInvitations } from "@/lib/claim-estate-invitations";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -6,18 +7,30 @@ import { useAuth, resolveAppHome } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase/client";
 import { redirectIfAuthenticated } from "@/lib/guards";
 import { loginPageHead } from "@/lib/seo";
+import type { Profile } from "@/lib/supabase/database.types";
 import { MyVilaLogo } from "@/components/MyVilaBrand";
 
 export const Route = createFileRoute("/login")({
   ssr: true,
-  validateSearch: (search: Record<string, unknown>): { email?: string; mode?: "signup" } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { email?: string; mode?: "signup"; redirect?: string } => ({
     email: typeof search.email === "string" ? search.email.trim().slice(0, 254) : undefined,
     mode: search.mode === "signup" ? "signup" : undefined,
+    redirect: safeRedirect(search.redirect),
   }),
-  beforeLoad: () => redirectIfAuthenticated(),
+  beforeLoad: ({ search }) => redirectIfAuthenticated(search.redirect),
   head: () => loginPageHead(),
   component: LoginPage,
 });
+
+/** Only same-site paths are allowed as a post-login destination. */
+function safeRedirect(value: unknown): string | undefined {
+  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//"))
+    return undefined;
+  if (value.startsWith("/\\") || value.startsWith("/login")) return undefined;
+  return value.slice(0, 500);
+}
 
 function LoginPage() {
   const navigate = useNavigate();
@@ -31,6 +44,10 @@ function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [signupDone, setSignupDone] = useState(false);
 
+  // Where to go after signing in: the page they were sent here from (e.g. a join link).
+  const goNext = (home: string) =>
+    initial.redirect ? navigate({ href: initial.redirect }) : navigate({ to: home });
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -38,8 +55,9 @@ function LoginPage() {
 
     if (mode === "signin") {
       const { error: err } = await signIn(email, password);
-      setLoading(false);
+      // Stay in the "signing in" state until the next page has loaded.
       if (err) {
+        setLoading(false);
         setError(err);
         return;
       }
@@ -53,33 +71,33 @@ function LoginPage() {
         try {
           await claimEstateInvitations(supabase);
         } catch (error) {
+          setLoading(false);
           setError(
             error instanceof Error ? error.message : "Could not load your estate invitation.",
           );
           return;
         }
-        const [{ data: profile }, { data: member }] = await Promise.all([
-          supabase.from("profiles").select("*").eq("id", session.user.id).maybeSingle(),
-          supabase
-            .from("estate_members")
-            .select("role")
-            .eq("user_id", session.user.id)
-            .eq("status", "active")
-            .order("created_at", { ascending: false })
-            .limit(1)
-            .maybeSingle(),
+        const [profile, role] = await Promise.all([
+          fetchMyProfile(supabase, session.user.id).catch(() => null),
+          fetchUsableRole(supabase, session.user.id),
         ]);
-        navigate({ to: resolveAppHome(profile ?? null, member?.role ?? null) });
+        await goNext(resolveAppHome(profile, role));
       } else {
-        navigate({ to: "/app" });
+        await goNext("/app");
       }
     } else {
-      const { error: err } = await signUp(email, password, fullName);
-      setLoading(false);
+      const { error: err, hasSession } = await signUp(email, password, fullName);
       if (err) {
+        setLoading(false);
         setError(err);
         return;
       }
+      // Projects without email confirmation sign the person in straight away.
+      if (hasSession) {
+        await goNext("/app");
+        return;
+      }
+      setLoading(false);
       setSignupDone(true);
     }
   };
@@ -178,7 +196,13 @@ function LoginPage() {
                   disabled={loading}
                   className="w-full rounded-full mv-bg-gold-gradient font-semibold text-black hover:brightness-110"
                 >
-                  {loading ? "Please wait…" : mode === "signin" ? "Sign in" : "Sign up"}
+                  {loading
+                    ? mode === "signin"
+                      ? "Signing you in…"
+                      : "Creating your account…"
+                    : mode === "signin"
+                      ? "Sign in"
+                      : "Create account"}
                 </Button>
               </form>
 
@@ -207,7 +231,7 @@ function LoginPage() {
             Set up estate
           </Link>
         </p>
-        <p className="mt-3 text-center text-[10px] uppercase tracking-widest text-[var(--mv-muted)]">
+        <p className="mt-3 text-center text-xs uppercase tracking-widest text-[var(--mv-muted)]">
           VilaNow Intelligence
         </p>
       </div>

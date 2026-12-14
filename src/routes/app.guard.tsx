@@ -1,3 +1,5 @@
+import { useAuth } from "@/contexts/AuthContext";
+import { ActiveAlerts } from "@/components/ActiveAlerts";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, Card, Badge, Button } from "@/components/AppShell";
 import { timeAgo } from "@/lib/format";
@@ -21,6 +23,7 @@ export const Route = createFileRoute("/app/guard")({
 });
 
 function GuardHome() {
+  const { estate, membership } = useAuth();
   const { data: visitors = [] } = useVisitors();
   const { data: entries = [] } = useEntries();
   const { data: incidents = [] } = useIncidents();
@@ -43,19 +46,28 @@ function GuardHome() {
 
   return (
     <AppShell
-      title="Gatehouse · Gate 1"
-      subtitle="Security dashboard"
+      title="Gatehouse"
+      subtitle={
+        [
+          estate?.name,
+          membership?.unit_label && membership.unit_label !== "—" ? membership.unit_label : null,
+        ]
+          .filter(Boolean)
+          .join(" · ") || "Security dashboard"
+      }
       actions={
         <Link to="/app/security">
-          <Button>
-            <ScanLine className="h-4 w-4" /> Open scanner
+          <Button aria-label="Open scanner">
+            <ScanLine className="h-4 w-4" /> <span className="hidden sm:inline">Open scanner</span>
+            <span className="sm:hidden">Scan</span>
           </Button>
         </Link>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
+      <ActiveAlerts className="mb-4" />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
         {stats.map((s) => (
-          <Card key={s.label} className="!p-5">
+          <Card key={s.label} className="!p-4 sm:!p-5">
             <div className="grid h-9 w-9 place-items-center rounded-lg bg-primary/15 text-gold">
               <s.icon className="h-4 w-4" />
             </div>
@@ -68,7 +80,7 @@ function GuardHome() {
       </div>
 
       <div className="mt-6 grid gap-4 md:grid-cols-3">
-        <Card className="lg:col-span-2">
+        <Card className="md:col-span-2">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-lg">Expected visitors</h2>
             <Link

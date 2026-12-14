@@ -21,7 +21,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { useState } from "react";
-import { PanicAlertDialog } from "@/components/PanicAlertDialog";
+import { PanicAlertDialog, type PanicInput } from "@/components/PanicAlertDialog";
 import { useReportIncident } from "@/hooks/useIncidents";
 import { requireRole } from "@/lib/guards";
 import { useAuth } from "@/contexts/AuthContext";
@@ -132,19 +132,14 @@ function ResidentHome() {
       : []),
   ];
 
-  const submitPanic = async (input: {
-    reason: string;
-    location: string;
-    latitude: number;
-    longitude: number;
-  }) => {
+  const submitPanic = async (input: PanicInput) => {
     await reportIncident.mutateAsync({
       incidentType: "panic",
       title: "Resident PANIC",
       description: input.reason,
-      location: input.location,
-      latitude: input.latitude,
-      longitude: input.longitude,
+      location: input.location ?? undefined,
+      latitude: input.latitude ?? undefined,
+      longitude: input.longitude ?? undefined,
     });
     setPanicSent(true);
     setTimeout(() => setPanicSent(false), 5000);
@@ -209,9 +204,38 @@ function ResidentHome() {
         </Link>
       </div>
 
+      {/* Emergency */}
+      <button
+        type="button"
+        onClick={() => setPanicOpen(true)}
+        disabled={reportIncident.isPending}
+        className="resident-panic mt-5 flex w-full items-center gap-4 px-5 py-4 text-left active:scale-[0.99] disabled:opacity-60"
+      >
+        <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-destructive/20 text-destructive">
+          <AlertTriangle className="h-8 w-8" strokeWidth={2.5} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-lg font-bold text-destructive">
+            {panicSent ? "Help is on the way" : "Need help?"}
+          </p>
+          <p className="mt-0.5 text-sm leading-snug text-destructive/90">
+            {panicSent
+              ? "Security has been notified."
+              : "Tap here for emergency — security will be alerted right away."}
+          </p>
+        </div>
+      </button>
+
+      <PanicAlertDialog
+        open={panicOpen}
+        onClose={() => setPanicOpen(false)}
+        onSubmit={submitPanic}
+        unitLabel={membership?.unit_label}
+      />
+
       {/* Live stats */}
       <SectionTitle className="mt-6">At a glance</SectionTitle>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
         {[
           {
             label: "Guests",
@@ -240,7 +264,7 @@ function ResidentHome() {
             <Link key={s.label} to={s.to}>
               <MobileCard className="resident-stat !p-3 text-center active:scale-[0.98]">
                 <s.icon className="mx-auto h-6 w-6 text-gold" />
-                <div className="mt-2 font-display text-3xl text-gold">{s.value}</div>
+                <div className="mt-2 font-display text-2xl text-gold sm:text-3xl">{s.value}</div>
                 <div className="mt-1 text-sm font-medium text-muted-foreground">{s.label}</div>
               </MobileCard>
             </Link>
@@ -277,35 +301,6 @@ function ResidentHome() {
           </div>
         </div>
       )}
-
-      {/* Emergency */}
-      <button
-        type="button"
-        onClick={() => setPanicOpen(true)}
-        disabled={reportIncident.isPending}
-        className="resident-panic mt-6 flex w-full items-center gap-4 px-5 py-4 text-left active:scale-[0.99] disabled:opacity-60"
-      >
-        <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-destructive/20 text-destructive">
-          <AlertTriangle className="h-8 w-8" strokeWidth={2.5} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-lg font-bold text-destructive">
-            {panicSent ? "Help is on the way" : "Need help?"}
-          </p>
-          <p className="mt-0.5 text-sm leading-snug text-destructive/90">
-            {panicSent
-              ? "Security has been notified."
-              : "Tap here for emergency — security will be alerted right away."}
-          </p>
-        </div>
-      </button>
-
-      <PanicAlertDialog
-        open={panicOpen}
-        onClose={() => setPanicOpen(false)}
-        onSubmit={submitPanic}
-        unitLabel={membership?.unit_label}
-      />
 
       <SectionTitle className="mt-6">Quick links</SectionTitle>
       <ResidentQuickActions actions={quickActions} />

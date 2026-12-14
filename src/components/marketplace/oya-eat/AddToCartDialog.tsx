@@ -146,6 +146,7 @@ export function AddToCartDialog({ item, isOpen, onClose, onConfirm }: Props) {
                     {extra.selected && (
                       <div className="mt-2 flex items-center justify-end gap-2 border-t border-border pt-2">
                         <button
+                          aria-label="Decrease quantity"
                           type="button"
                           onClick={() =>
                             setSelectedExtras((prev) =>
@@ -160,6 +161,7 @@ export function AddToCartDialog({ item, isOpen, onClose, onConfirm }: Props) {
                         </button>
                         <span className="w-8 text-center text-sm font-bold">{extra.quantity}</span>
                         <button
+                          aria-label="Increase quantity"
                           type="button"
                           onClick={() =>
                             setSelectedExtras((prev) =>

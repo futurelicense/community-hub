@@ -90,6 +90,7 @@ function DiscussionRoom() {
               className="flex-1 !text-base"
             />
             <Button
+              aria-label="Send message"
               type="submit"
               disabled={!body.trim() || sendMessage.isPending}
               className="!px-4"
