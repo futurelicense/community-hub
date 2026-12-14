@@ -51,7 +51,7 @@ functions = query("""select json_agg(json_build_object('name',p.proname,'default
  'returns',format_type(p.prorettype,null),'set',p.proretset,'args',(
  select coalesce(json_agg(json_build_object('name',p.proargnames[k.i],'mode',coalesce(p.proargmodes[k.i],'i'),
  'type',format_type(k.type,null)) order by k.i),'[]')
- from unnest(coalesce(p.proallargtypes,p.proargtypes::oid[])) with ordinality k(type,i))) order by p.proname)
+ from unnest(coalesce(p.proallargtypes,p.proargtypes::oid[])) with ordinality k(type,i))) order by p.proname, p.pronargs, p.oid::regprocedure::text)
  from pg_proc p join pg_namespace n on n.oid=p.pronamespace
  where n.nspname='public' and p.prokind='f' and p.prorettype <> 'trigger'::regtype
  and not exists(select 1 from pg_depend d where d.objid=p.oid and d.deptype='e')""")

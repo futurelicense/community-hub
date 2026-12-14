@@ -2192,6 +2192,7 @@ export type Database = {
       platform_get_user: { Args: { p_user_id: string | null }; Returns: Json };
       platform_list_admins: { Args: Record<string, never>; Returns: Json };
       platform_list_audit:
+        | { Args: { p_limit?: number | null }; Returns: Json }
         | {
             Args: {
               p_limit?: number | null;
@@ -2199,8 +2200,7 @@ export type Database = {
               p_action_prefix?: string | null;
             };
             Returns: Json;
-          }
-        | { Args: { p_limit?: number | null }; Returns: Json };
+          };
       platform_list_entry_logs: {
         Args: { p_query?: string | null; p_estate_id?: string | null; p_limit?: number | null };
         Returns: Json;
@@ -2287,8 +2287,6 @@ export type Database = {
               p_estate_id: string | null;
               p_marketplace?: boolean | null;
               p_artisans?: boolean | null;
-              p_governance?: boolean | null;
-              p_discussions?: boolean | null;
             };
             Returns: Json;
           }
@@ -2297,6 +2295,8 @@ export type Database = {
               p_estate_id: string | null;
               p_marketplace?: boolean | null;
               p_artisans?: boolean | null;
+              p_governance?: boolean | null;
+              p_discussions?: boolean | null;
             };
             Returns: Json;
           };
