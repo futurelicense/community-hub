@@ -3,6 +3,7 @@ import {
   ScanLine,
   Keyboard,
   Camera,
+  Usb,
   CameraOff,
   Check,
   X,
@@ -11,6 +12,7 @@ import {
   Home,
 } from "lucide-react";
 import { parseVisitorQrPayload } from "@/lib/visitor-qr";
+import { HardwareScannerPanel } from "@/components/HardwareScannerPanel";
 import { QrScanner } from "@/components/QrScanner";
 import { Button, Input } from "@/components/AppShell";
 import type { Estate } from "@/lib/supabase/database.types";
@@ -29,11 +31,11 @@ type GateScannerPanelProps = {
   result: VerifyResult | null;
   onScan: (code: string) => void;
   onScanRejected?: (raw: string) => void;
-  onVerifyManual: (code: string) => void;
+  onVerifyManual: (code: string) => void | Promise<void>;
   onClearResult?: () => void;
 };
 
-type InputMode = "scan" | "manual";
+type InputMode = "scan" | "manual" | "hardware";
 
 export function CodeDigits({
   value,
@@ -120,7 +122,23 @@ export function GateScannerPanel({
   onVerifyManual,
   onClearResult,
 }: GateScannerPanelProps) {
-  const [mode, setMode] = useState<InputMode>("scan");
+  const [mode, setMode] = useState<InputMode>(() => {
+    try {
+      const saved =
+        typeof window !== "undefined" ? localStorage.getItem("myvila_gate_scanner_mode") : null;
+      return saved === "hardware" || saved === "manual" ? saved : "scan";
+    } catch {
+      return "scan";
+    }
+  });
+  const selectMode = (next: InputMode) => {
+    setMode(next);
+    try {
+      localStorage.setItem("myvila_gate_scanner_mode", next);
+    } catch {
+      /* Storage is optional. */
+    }
+  };
   const [cameraOn, setCameraOn] = useState(true);
   const [scanCooldown, setScanCooldown] = useState(false);
   const [manualCode, setManualCode] = useState("");
@@ -129,6 +147,10 @@ export function GateScannerPanel({
   const lastSubmitted = useRef<string | null>(null);
 
   useEffect(() => {
+    if (!result) {
+      setScanCooldown(false);
+      return;
+    }
     if (result) {
       // Feel the result without looking: one short buzz for granted, a double buzz for denied.
       if (typeof navigator !== "undefined" && "vibrate" in navigator) {
@@ -197,7 +219,9 @@ export function GateScannerPanel({
         <div className="mt-4 flex rounded-xl bg-background/60 p-1 hairline">
           <button
             type="button"
-            onClick={() => setMode("scan")}
+            aria-pressed={mode === "scan"}
+            disabled={verifying}
+            onClick={() => selectMode("scan")}
             className={
               "flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-medium transition " +
               (mode === "scan"
@@ -210,7 +234,23 @@ export function GateScannerPanel({
           </button>
           <button
             type="button"
-            onClick={() => setMode("manual")}
+            aria-pressed={mode === "hardware"}
+            disabled={verifying}
+            onClick={() => selectMode("hardware")}
+            className={
+              "flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-medium transition " +
+              (mode === "hardware"
+                ? "bg-gold-gradient text-primary-foreground shadow-glow"
+                : "text-muted-foreground hover:text-foreground")
+            }
+          >
+            <Usb className="h-4 w-4" /> Hardware scanner
+          </button>
+          <button
+            type="button"
+            aria-pressed={mode === "manual"}
+            disabled={verifying}
+            onClick={() => selectMode("manual")}
             className={
               "flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-medium transition " +
               (mode === "manual"
@@ -227,6 +267,9 @@ export function GateScannerPanel({
       {/* Result banner — full width hero */}
       {result && (
         <div
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
           className={
             "relative overflow-hidden px-5 py-6 " +
             (result.status === "ok"
@@ -327,6 +370,8 @@ export function GateScannerPanel({
               </button>
             </div>
           </div>
+        ) : mode === "hardware" ? (
+          <HardwareScannerPanel verifying={verifying} result={result} onVerify={onVerifyManual} />
         ) : (
           <div className="space-y-6 py-4">
             <div className="text-center">

@@ -47,6 +47,7 @@ test("manual correction preserves positions and paste extracts the labelled code
   const { CodeDigits } = loadTs("../src/components/GateScannerPanel.tsx", {
     "@/lib/visitor-qr": qr,
     "@/components/QrScanner": { QrScanner: () => null },
+    "@/components/HardwareScannerPanel": { HardwareScannerPanel: () => null },
     "@/components/AppShell": { Button: "button", Input: "input" },
   });
   let value = "ABC234";

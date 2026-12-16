@@ -66,6 +66,7 @@ function Security() {
         return;
       }
       verificationInFlight.current = true;
+      setResult(null);
       try {
         const data = await verifyMutation.mutateAsync(code);
         setResult({
