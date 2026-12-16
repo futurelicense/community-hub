@@ -10,6 +10,7 @@ import {
   User,
   Home,
 } from "lucide-react";
+import { parseVisitorQrPayload } from "@/lib/visitor-qr";
 import { QrScanner } from "@/components/QrScanner";
 import { Button, Input } from "@/components/AppShell";
 import type { Estate } from "@/lib/supabase/database.types";
@@ -34,7 +35,7 @@ type GateScannerPanelProps = {
 
 type InputMode = "scan" | "manual";
 
-function CodeDigits({
+export function CodeDigits({
   value,
   onChange,
   onSubmit,
@@ -59,9 +60,8 @@ function CodeDigits({
       .replace(/[^A-Za-z0-9]/g, "")
       .toUpperCase()
       .slice(-1);
-    const next = value.split("");
-    while (next.length < 6) next.push("");
-    next[index] = clean;
+    const next = value.padEnd(6, " ").slice(0, 6).split("");
+    next[index] = clean || " ";
     onChange(next.join("").trimEnd());
     if (clean && index < 5) refs.current[index + 1]?.focus();
   };
@@ -75,11 +75,8 @@ function CodeDigits({
 
   const onPaste = (e: React.ClipboardEvent) => {
     e.preventDefault();
-    const pasted = e.clipboardData
-      .getData("text")
-      .replace(/[^A-Za-z0-9]/g, "")
-      .toUpperCase()
-      .slice(0, 6);
+    const pasted = parseVisitorQrPayload(e.clipboardData.getData("text"));
+    if (!pasted) return;
     onChange(pasted);
     refs.current[Math.min(pasted.length, 5)]?.focus();
   };
@@ -127,6 +124,7 @@ export function GateScannerPanel({
   const [cameraOn, setCameraOn] = useState(true);
   const [scanCooldown, setScanCooldown] = useState(false);
   const [manualCode, setManualCode] = useState("");
+  const [scanResetKey, setScanResetKey] = useState(0);
   const [focusSignal, setFocusSignal] = useState(0);
   const lastSubmitted = useRef<string | null>(null);
 
@@ -148,7 +146,7 @@ export function GateScannerPanel({
 
   // Check the code as soon as the sixth character is typed.
   useEffect(() => {
-    const code = manualCode.replace(/\s/g, "").toUpperCase();
+    const code = /^[A-Z0-9]{6}$/.test(manualCode) ? manualCode : "";
     if (mode !== "manual" || verifying || code.length !== 6 || lastSubmitted.current === code)
       return;
     lastSubmitted.current = code;
@@ -156,20 +154,18 @@ export function GateScannerPanel({
   }, [manualCode, mode, verifying, onVerifyManual]);
 
   const submitManual = useCallback(() => {
-    const code = manualCode.replace(/\s/g, "").toUpperCase();
+    const code = /^[A-Z0-9]{6}$/.test(manualCode) ? manualCode : "";
     if (code.length < 6 || lastSubmitted.current === code) return;
     lastSubmitted.current = code;
     onVerifyManual(code);
   }, [manualCode, onVerifyManual]);
 
   const fillCode = (code: string) => {
-    const normalized = code.replace(/\s/g, "").toUpperCase();
+    const normalized = parseVisitorQrPayload(code);
+    if (!normalized || verifying || lastSubmitted.current === normalized) return;
+    lastSubmitted.current = normalized;
     setManualCode(normalized);
-    if (normalized.length >= 6) {
-      onVerifyManual(normalized);
-    } else {
-      setMode("manual");
-    }
+    onVerifyManual(normalized);
   };
 
   return (
@@ -279,7 +275,10 @@ export function GateScannerPanel({
             {onClearResult && (
               <button
                 type="button"
-                onClick={onClearResult}
+                onClick={() => {
+                  onClearResult?.();
+                  setScanResetKey((key) => key + 1);
+                }}
                 className="shrink-0 rounded-lg p-2 text-muted-foreground hover:bg-background/60 hover:text-foreground"
                 aria-label="Dismiss"
               >
@@ -297,6 +296,7 @@ export function GateScannerPanel({
             <div className="relative aspect-[4/5] max-h-[min(70vh,520px)] w-full overflow-hidden rounded-2xl sm:aspect-[3/4]">
               {cameraOn ? (
                 <QrScanner
+                  resetKey={scanResetKey}
                   onCode={onScan}
                   onScanRejected={onScanRejected}
                   paused={scanCooldown || verifying}

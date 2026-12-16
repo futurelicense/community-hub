@@ -1,3 +1,9 @@
+import { useState } from "react";
+import { Modal } from "@/components/Modal";
+import { GatePassPreview } from "@/components/resident/GatePassPreview";
+import { renderVisitorPassImage } from "@/lib/visitor-pass-image";
+import { downloadBlob, shareVisitorInvite } from "@/lib/share";
+import { toast } from "sonner";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, Button, Badge } from "@/components/AppShell";
 import { MobileCard, SectionTitle } from "@/components/resident/MobileCard";
@@ -21,7 +27,39 @@ function VisitorsList() {
     hasNextPage,
     isFetchingNextPage,
   } = useVisitors();
-  const { role } = useAuth();
+  const { role, estate } = useAuth();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const selected = visitors.find((visitor) => visitor.id === selectedId);
+  const pass = selected
+    ? {
+        guestName: selected.name,
+        entryCode: selected.code,
+        exitCode: selected.exit_code ?? "",
+        estateName: estate?.name ?? "Estate",
+        hostUnit: selected.host_unit ?? "",
+        validFrom: selected.valid_from,
+        validTo: selected.valid_to,
+        vehicle: selected.vehicle,
+      }
+    : null;
+  async function exportPass(action: "share" | "save") {
+    if (!pass || busy) return;
+    setBusy(true);
+    try {
+      const blob = await renderVisitorPassImage(pass);
+      if (action === "save") await downloadBlob(blob, `visitor-${pass.entryCode}.png`);
+      else {
+        const result = await shareVisitorInvite(pass, blob);
+        if (result === "copied") toast.success("Invite copied");
+      }
+    } catch (error) {
+      if (!(error instanceof Error && error.name === "AbortError"))
+        toast.error("Could not export this pass. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
   const isResident = role === "resident";
 
   return (
@@ -97,7 +135,7 @@ function VisitorsList() {
         <div className="space-y-3">
           {isResident && <SectionTitle>Your invites</SectionTitle>}
           {visitors.map((v) => (
-            <MobileCard key={v.id} className="!p-5">
+            <MobileCard key={v.id} className="!p-5" onClick={() => setSelectedId(v.id)}>
               <div className="flex items-start gap-4">
                 <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-primary/15 text-gold">
                   <QrCode className="h-7 w-7" />
@@ -142,7 +180,7 @@ function VisitorsList() {
                     )}
                   </div>
                   <div className="mt-2 text-sm text-muted-foreground">
-                    Unit {v.host_unit} · {timeAgo(v.created_at)}
+                    Unit {v.host_unit} · {timeAgo(v.created_at)} · Open pass
                   </div>
                 </div>
               </div>
@@ -160,6 +198,26 @@ function VisitorsList() {
           {isFetchingNextPage ? "Loading…" : "Load more visitors"}
         </Button>
       )}
+      <Modal
+        open={!!selected}
+        onOpenChange={(open) => {
+          if (!open) setSelectedId(null);
+        }}
+        title={selected ? `${selected.name}’s invite` : "Visitor invite"}
+        description="Show the entry QR on arrival and the exit QR when leaving."
+        footer={
+          <>
+            <Button variant="outline" disabled={busy} onClick={() => void exportPass("save")}>
+              Save pass
+            </Button>
+            <Button disabled={busy} onClick={() => void exportPass("share")}>
+              {busy ? "Preparing…" : "Share pass"}
+            </Button>
+          </>
+        }
+      >
+        {pass && <GatePassPreview {...pass} />}
+      </Modal>
     </AppShell>
   );
 }

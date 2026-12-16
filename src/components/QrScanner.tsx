@@ -11,6 +11,7 @@ type QrScannerProps = {
   /** When true, ignores new scans but keeps the camera running */
   paused?: boolean;
   processing?: boolean;
+  resetKey?: number;
   className?: string;
 };
 
@@ -20,6 +21,7 @@ export function QrScanner({
   onStatusChange,
   paused = false,
   processing = false,
+  resetKey = 0,
   className = "",
 }: QrScannerProps) {
   const elementId = useId().replace(/:/g, "");
@@ -62,14 +64,11 @@ export function QrScanner({
     lastScanRef.current = code;
     setHint(null);
     onCodeRef.current(code);
-    window.setTimeout(() => {
-      if (lastScanRef.current === code) lastScanRef.current = "";
-    }, 2500);
   }, []);
 
   useEffect(() => {
-    if (!paused) lastScanRef.current = "";
-  }, [paused]);
+    lastScanRef.current = "";
+  }, [resetKey]);
 
   useEffect(() => {
     setMounted(true);

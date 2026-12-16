@@ -1,3 +1,4 @@
+import { toLocalInput } from "@/lib/local-date-input";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell, Button, Input, Label, Badge } from "@/components/AppShell";
@@ -22,10 +23,6 @@ const DURATION_PRESETS = [
   { label: "12h", hours: 12 },
   { label: "24h", hours: 24 },
 ] as const;
-
-function toLocalInput(d: Date) {
-  return d.toISOString().slice(0, 16);
-}
 
 function NewVisitor() {
   const navigate = useNavigate();

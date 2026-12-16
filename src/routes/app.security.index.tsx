@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { Modal } from "@/components/Modal";
 import { useConfirm } from "@/hooks/useConfirm";
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { AppShell, Card, Button, Input, Label, Badge } from "@/components/AppShell";
 import { GateScannerPanel, type VerifyResult } from "@/components/GateScannerPanel";
 import { timeAgo } from "@/lib/format";
@@ -53,8 +53,10 @@ function Security() {
       kind: v.status === "arrived" ? ("exit" as const) : ("entry" as const),
     }));
 
+  const verificationInFlight = useRef(false);
   const runVerify = useCallback(
     async (rawCode: string) => {
+      if (verificationInFlight.current) return;
       const code = parseVisitorQrPayload(rawCode);
       if (!code) {
         setResult({
@@ -63,6 +65,7 @@ function Security() {
         });
         return;
       }
+      verificationInFlight.current = true;
       try {
         const data = await verifyMutation.mutateAsync(code);
         setResult({
@@ -73,6 +76,8 @@ function Security() {
         });
       } catch (e) {
         setResult({ status: "denied", message: (e as Error).message, code });
+      } finally {
+        verificationInFlight.current = false;
       }
     },
     [verifyMutation],

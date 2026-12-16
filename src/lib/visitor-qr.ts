@@ -1,40 +1,30 @@
-/** Charset used when generating visitor codes (matches genCode in format.ts). */
-const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const CODE_PATTERN = new RegExp(`^[${CODE_ALPHABET}]{6}$`, "i");
-const CODE_SEARCH = new RegExp(`[${CODE_ALPHABET}]{6}`, "i");
-
-/** Extract 6-char gate code from scanned QR text (plain code, JSON, or noisy camera reads). */
+/** Accept current and legacy six-character gate codes without guessing substrings. */
 export function parseVisitorQrPayload(raw: string): string | null {
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-
-  if (CODE_PATTERN.test(trimmed)) {
-    return normalizeCode(trimmed);
-  }
-
+  if (raw.length > 2048) return null;
+  const text = raw.trim();
+  const plain = (value: string) => {
+    const code = value.trim().replace(/[\s-]/g, "").toUpperCase();
+    return /^[A-Z0-9]{6}$/.test(code) ? code : null;
+  };
+  const direct = plain(text);
+  if (direct) return direct;
   try {
-    const parsed = JSON.parse(trimmed) as { code?: string };
-    if (parsed?.code) {
-      const fromJson = parseVisitorQrPayload(String(parsed.code));
-      if (fromJson) return fromJson;
+    const value: unknown = JSON.parse(text);
+    if (value && typeof value === "object" && "code" in value && typeof value.code === "string") {
+      return plain(value.code);
     }
   } catch {
-    // not JSON
+    /* Not a JSON code. */
   }
-
-  // Plain text with prefix e.g. "MYVILA:ABC123" or URL query params
-  const match = trimmed.match(CODE_SEARCH);
-  if (match) return normalizeCode(match[0]);
-
-  // Camera sometimes inserts spaces/dashes between characters
-  const compact = trimmed.replace(/[^A-Za-z0-9]/g, "");
-  const compactMatch = compact.match(CODE_SEARCH);
-  if (compactMatch) return normalizeCode(compactMatch[0]);
-
-  return null;
-}
-
-function normalizeCode(code: string): string | null {
-  const upper = code.toUpperCase();
-  return CODE_PATTERN.test(upper) ? upper : null;
+  try {
+    const url = new URL(text);
+    if (url.protocol === "https:" || url.protocol === "http:") {
+      const codes = url.searchParams.getAll("code");
+      return codes.length === 1 ? plain(codes[0]) : null;
+    }
+  } catch {
+    /* Not a URL. */
+  }
+  const labelled = text.match(/^(?:MYVILA|(?:entry|exit)(?: code)?):\s*([A-Z0-9\s-]+)$/i);
+  return labelled ? plain(labelled[1]) : null;
 }
