@@ -1,4 +1,4 @@
-/** Site-wide SEO configuration. Set VITE_SITE_URL in production (e.g. https://myvila.app). */
+/** Site-wide SEO configuration. Set VITE_SITE_URL in production (e.g. https://myvila.vilanow.com). */
 export const SITE_NAME = "MyVila App";
 export const SITE_TAGLINE = "VilaNow Intelligence";
 export const SITE_DESCRIPTION =
@@ -9,7 +9,7 @@ export const CONTACT_EMAIL = "hello@myvila.app";
 
 export function getSiteUrl(): string {
   const raw = import.meta.env.VITE_SITE_URL as string | undefined;
-  const base = (raw?.trim() || "https://myvila.app").replace(/\/+$/, "");
+  const base = (raw?.trim() || "https://myvila.vilanow.com").replace(/\/+$/, "");
   return base;
 }
 

@@ -41,7 +41,7 @@ export function useUnitLabels() {
         .eq("estate_id", membership!.estate_id)
         .order("block", { nullsFirst: false })
         .order("label");
-      if (error) return [] as { label: string; block: string | null }[];
+      if (error) throw error;
       return data ?? [];
     },
   });
@@ -76,6 +76,7 @@ export function useDeleteUnit() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["manager-units"] });
       qc.invalidateQueries({ queryKey: ["unit-labels"] });
+      qc.invalidateQueries({ queryKey: ["setup-checklist"] });
     },
   });
 }
@@ -96,6 +97,7 @@ export function useManagedLevies() {
         supabase.rpc("estate_levy_collection_summary"),
       ]);
       if (levies.error) throw levies.error;
+      if (summary.error) throw summary.error;
       const byId = new Map(
         ((summary.data ?? []) as { id: string; payment_count: number; collected: number }[]).map(
           (row) => [row.id, row],
@@ -155,6 +157,7 @@ export function useDeleteLevy() {
       qc.invalidateQueries({ queryKey: ["managed-levies"] });
       qc.invalidateQueries({ queryKey: ["levies"] });
       qc.invalidateQueries({ queryKey: ["levy-summary"] });
+      qc.invalidateQueries({ queryKey: ["setup-checklist"] });
     },
   });
 }
@@ -174,7 +177,8 @@ export function useSetupChecklist() {
           .from(table)
           .select("id", { count: "exact", head: true })
           .eq("estate_id", estateId!);
-        return error ? 0 : (n ?? 0);
+        if (error) throw error;
+        return n ?? 0;
       };
       const byRole = async (role: "resident" | "guard") => {
         const { count: n, error } = await supabase
@@ -183,7 +187,8 @@ export function useSetupChecklist() {
           .eq("estate_id", estateId!)
           .eq("role", role)
           .eq("status", "active");
-        return error ? 0 : (n ?? 0);
+        if (error) throw error;
+        return n ?? 0;
       };
       const [units, levies, invites, residents, guards] = await Promise.all([
         count("estate_units"),

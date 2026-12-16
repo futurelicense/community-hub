@@ -64,6 +64,10 @@ function useInvalidatePeople() {
     qc.invalidateQueries({ queryKey: ["manager-people"] });
     qc.invalidateQueries({ queryKey: ["member-count"] });
     qc.invalidateQueries({ queryKey: ["estate-members"] });
+    qc.invalidateQueries({ queryKey: ["manager-units"] });
+    qc.invalidateQueries({ queryKey: ["setup-checklist"] });
+    qc.invalidateQueries({ queryKey: ["governance-member-options"] });
+    qc.invalidateQueries({ queryKey: ["managerOverview"] });
   };
 }
 

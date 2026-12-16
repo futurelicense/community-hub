@@ -2,3 +2,6 @@
 
 [functions.transcribe-meeting]
 verify_jwt = true
+
+[functions.verify-paystack-topup]
+verify_jwt = true

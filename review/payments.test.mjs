@@ -59,7 +59,8 @@ function setup({
       };
       return query;
     },
-    async rpc() {
+    async rpc(name) {
+      if (name === "current_member_id") return { data: "member-1", error: null };
       calls.credits++;
       return { data: { ok: true, balance: 500 }, error: rpcError };
     },

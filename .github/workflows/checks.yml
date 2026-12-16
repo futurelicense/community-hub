@@ -48,6 +48,8 @@ jobs:
       - run: psql -v ON_ERROR_STOP=1 -f review/platform-hardening.sql
       - run: psql -v ON_ERROR_STOP=1 -f review/estate-setup.sql
       - run: psql -v ON_ERROR_STOP=1 -f review/gate-verification.sql
+      - run: psql -v ON_ERROR_STOP=1 -f review/membership-consistency.sql
+      - run: psql -v ON_ERROR_STOP=1 -f review/complaint-lifecycle.sql
       - run: python3 review/gate-concurrency.py
       - run: python3 review/concurrency.py
       - run: npm run types:generate && git diff --exit-code -- src/lib/supabase/schema.generated.ts

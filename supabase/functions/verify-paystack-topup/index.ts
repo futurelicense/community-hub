@@ -37,20 +37,13 @@ Deno.serve(async (req) => {
         return json({ error: "Invalid amount" }, 400);
       }
       if (!user.email) return json({ error: "Email required" }, 400);
-      const { data: member, error: memberError } = await admin
-        .from("estate_members")
-        .select("id")
-        .eq("user_id", user.id)
-        .eq("status", "active")
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+      const { data: memberId, error: memberError } = await userClient.rpc("current_member_id");
       if (memberError) throw memberError;
-      if (!member) return json({ error: "No active estate membership" }, 400);
+      if (!memberId) return json({ error: "No active estate membership" }, 400);
       const reference = `myvila_${crypto.randomUUID().replace(/-/g, "")}`;
       const { error } = await admin.from("wallet_topup_intents").insert({
         reference,
-        member_id: member.id,
+        member_id: memberId,
         amount_kobo: amountKobo,
       });
       if (error) throw error;

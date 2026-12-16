@@ -36,7 +36,7 @@ import { useCart } from "@/hooks/useMarketplace";
 import { useEntries } from "@/hooks/useEntries";
 import { useNotifications } from "@/hooks/useNotifications";
 
-export const Route = createFileRoute("/app/resident")({
+export const Route = createFileRoute("/app/resident/")({
   beforeLoad: () => requireRole("resident"),
   component: ResidentHome,
 });

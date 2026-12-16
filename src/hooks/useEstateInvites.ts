@@ -47,7 +47,10 @@ export function useCreateEstateInvite() {
       if (error) throw error;
       return code;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["estate-invites"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["estate-invites"] });
+      qc.invalidateQueries({ queryKey: ["setup-checklist"] });
+    },
   });
 }
 
@@ -58,6 +61,9 @@ export function useRevokeEstateInvite() {
       const { error } = await supabase.from("estate_invites").delete().eq("id", inviteId);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["estate-invites"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["estate-invites"] });
+      qc.invalidateQueries({ queryKey: ["setup-checklist"] });
+    },
   });
 }

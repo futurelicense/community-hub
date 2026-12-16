@@ -7768,3 +7768,73 @@ $$;
 
 insert into supabase_migrations.schema_migrations(version,name) values ('20261216120000','gate_verification');
 COMMIT;
+
+
+-- 20261216130000_membership_consistency.sql
+
+
+BEGIN;
+
+-- One deterministic membership for UI routing, RPCs, and row-level policies.
+create or replace function public.current_member_id()
+returns uuid language sql stable security definer set search_path = public as $$
+  select em.id
+  from public.estate_members em
+  join public.estates e on e.id = em.estate_id
+  where em.user_id = auth.uid() and em.status = 'active'
+    and (e.status::text = 'active' or (e.status::text = 'pending' and em.role = 'manager'))
+  order by em.created_at desc nulls last, em.id desc
+  limit 1;
+$$;
+
+create or replace function public.current_estate_id()
+returns uuid language sql stable security definer set search_path = public as $$
+  select estate_id from public.estate_members where id = public.current_member_id();
+$$;
+
+create or replace function public.current_member_role()
+returns member_role language sql stable security definer set search_path = public as $$
+  select role from public.estate_members where id = public.current_member_id();
+$$;
+
+
+insert into supabase_migrations.schema_migrations(version,name) values ('20261216130000','membership_consistency');
+COMMIT;
+
+
+-- 20261216140000_complaint_status.sql
+
+
+BEGIN;
+
+-- Validate and cast the text API value before writing the complaint status enum.
+create or replace function public.update_complaint_status(
+  p_complaint_id uuid,
+  p_status text
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if p_status is null or p_status not in ('open', 'in_progress', 'resolved') then
+    raise exception 'Invalid status';
+  end if;
+
+  if not public.can_handle_complaint(p_complaint_id) then
+    raise exception 'Not authorized to update this complaint';
+  end if;
+
+  update public.complaints
+  set
+    status = p_status::public.complaint_status,
+    resolved_at = case when p_status = 'resolved' then now() else null end
+  where id = p_complaint_id
+    and estate_id = public.current_estate_id();
+end;
+$$;
+
+
+insert into supabase_migrations.schema_migrations(version,name) values ('20261216140000','complaint_status');
+COMMIT;

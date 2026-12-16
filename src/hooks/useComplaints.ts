@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { uniqueChannelName } from "@/lib/realtime";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -23,6 +25,24 @@ export type Complaint = {
 export function useComplaints() {
   const { membership } = useAuth();
   const estateId = membership?.estate_id;
+
+  const qc = useQueryClient();
+  useEffect(() => {
+    if (!estateId) return;
+    const channel = supabase
+      .channel(uniqueChannelName(`complaints:${estateId}`))
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "complaints", filter: `estate_id=eq.${estateId}` },
+        () => {
+          qc.invalidateQueries({ queryKey: ["complaints", estateId] });
+        },
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [estateId, qc]);
 
   return useQuery({
     queryKey: ["complaints", estateId ?? ""],

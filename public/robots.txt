@@ -1,4 +1,4 @@
-# MyVila App — https://myvila.app
+# MyVila App — https://myvila.vilanow.com
 User-agent: *
 Allow: /
 
@@ -17,4 +17,4 @@ Disallow: /app/
 Disallow: /onboarding/
 
 # Update domain after deploy — must match VITE_SITE_URL
-Sitemap: https://myvila.app/sitemap.xml
+Sitemap: https://myvila.vilanow.com/sitemap.xml

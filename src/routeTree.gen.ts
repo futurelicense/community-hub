@@ -14,7 +14,6 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppEstateUnavailableRouteImport } from './routes/app.estate-unavailable'
 import { Route as AppGuardRouteImport } from './routes/app.guard'
-import { Route as AppResidentRouteImport } from './routes/app.resident'
 import { Route as AppServiceSuspendedRouteImport } from './routes/app.service-suspended'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
 import { Route as OnboardingEstateRouteImport } from './routes/onboarding.estate'
@@ -43,6 +42,7 @@ import { Route as AppMarketplaceIndexRouteImport } from './routes/app.marketplac
 import { Route as AppMarketplaceBuyRouteImport } from './routes/app.marketplace.buy'
 import { Route as AppMarketplaceEatRouteImport } from './routes/app.marketplace.eat'
 import { Route as AppOrdersIndexRouteImport } from './routes/app.orders.index'
+import { Route as AppResidentIndexRouteImport } from './routes/app.resident.index'
 import { Route as AppResidentMoreRouteImport } from './routes/app.resident.more'
 import { Route as AppSecurityIndexRouteImport } from './routes/app.security.index'
 import { Route as AppVisitorsIndexRouteImport } from './routes/app.visitors.index'
@@ -86,11 +86,6 @@ const AppEstateUnavailableRoute = AppEstateUnavailableRouteImport.update({
 const AppGuardRoute = AppGuardRouteImport.update({
   id: '/app/guard',
   path: '/app/guard',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppResidentRoute = AppResidentRouteImport.update({
-  id: '/app/resident',
-  path: '/app/resident',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppServiceSuspendedRoute = AppServiceSuspendedRouteImport.update({
@@ -235,10 +230,15 @@ const AppOrdersIndexRoute = AppOrdersIndexRouteImport.update({
   path: '/app/orders/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppResidentIndexRoute = AppResidentIndexRouteImport.update({
+  id: '/app/resident/',
+  path: '/app/resident/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppResidentMoreRoute = AppResidentMoreRouteImport.update({
-  id: '/more',
-  path: '/more',
-  getParentRoute: () => AppResidentRoute,
+  id: '/app/resident/more',
+  path: '/app/resident/more',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AppSecurityIndexRoute = AppSecurityIndexRouteImport.update({
   id: '/app/security/',
@@ -339,7 +339,6 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/app/estate-unavailable': typeof AppEstateUnavailableRoute
   '/app/guard': typeof AppGuardRoute
-  '/app/resident': typeof AppResidentRouteWithChildren
   '/app/service-suspended': typeof AppServiceSuspendedRoute
   '/app/settings': typeof AppSettingsRoute
   '/onboarding/estate': typeof OnboardingEstateRoute
@@ -371,6 +370,7 @@ export interface FileRoutesByFullPath {
   '/app/manager/': typeof AppManagerIndexRoute
   '/app/marketplace/': typeof AppMarketplaceIndexRoute
   '/app/orders/': typeof AppOrdersIndexRoute
+  '/app/resident/': typeof AppResidentIndexRoute
   '/app/security/': typeof AppSecurityIndexRoute
   '/app/visitors/': typeof AppVisitorsIndexRoute
   '/app/wallet/': typeof AppWalletIndexRoute
@@ -394,7 +394,6 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/app/estate-unavailable': typeof AppEstateUnavailableRoute
   '/app/guard': typeof AppGuardRoute
-  '/app/resident': typeof AppResidentRouteWithChildren
   '/app/service-suspended': typeof AppServiceSuspendedRoute
   '/app/settings': typeof AppSettingsRoute
   '/onboarding/estate': typeof OnboardingEstateRoute
@@ -426,6 +425,7 @@ export interface FileRoutesByTo {
   '/app/manager': typeof AppManagerIndexRoute
   '/app/marketplace': typeof AppMarketplaceIndexRoute
   '/app/orders': typeof AppOrdersIndexRoute
+  '/app/resident': typeof AppResidentIndexRoute
   '/app/security': typeof AppSecurityIndexRoute
   '/app/visitors': typeof AppVisitorsIndexRoute
   '/app/wallet': typeof AppWalletIndexRoute
@@ -450,7 +450,6 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/app/estate-unavailable': typeof AppEstateUnavailableRoute
   '/app/guard': typeof AppGuardRoute
-  '/app/resident': typeof AppResidentRouteWithChildren
   '/app/service-suspended': typeof AppServiceSuspendedRoute
   '/app/settings': typeof AppSettingsRoute
   '/onboarding/estate': typeof OnboardingEstateRoute
@@ -482,6 +481,7 @@ export interface FileRoutesById {
   '/app/manager/': typeof AppManagerIndexRoute
   '/app/marketplace/': typeof AppMarketplaceIndexRoute
   '/app/orders/': typeof AppOrdersIndexRoute
+  '/app/resident/': typeof AppResidentIndexRoute
   '/app/security/': typeof AppSecurityIndexRoute
   '/app/visitors/': typeof AppVisitorsIndexRoute
   '/app/wallet/': typeof AppWalletIndexRoute
@@ -507,7 +507,6 @@ export interface FileRouteTypes {
     | '/login'
     | '/app/estate-unavailable'
     | '/app/guard'
-    | '/app/resident'
     | '/app/service-suspended'
     | '/app/settings'
     | '/onboarding/estate'
@@ -539,6 +538,7 @@ export interface FileRouteTypes {
     | '/app/manager/'
     | '/app/marketplace/'
     | '/app/orders/'
+    | '/app/resident/'
     | '/app/security/'
     | '/app/visitors/'
     | '/app/wallet/'
@@ -562,7 +562,6 @@ export interface FileRouteTypes {
     | '/login'
     | '/app/estate-unavailable'
     | '/app/guard'
-    | '/app/resident'
     | '/app/service-suspended'
     | '/app/settings'
     | '/onboarding/estate'
@@ -594,6 +593,7 @@ export interface FileRouteTypes {
     | '/app/manager'
     | '/app/marketplace'
     | '/app/orders'
+    | '/app/resident'
     | '/app/security'
     | '/app/visitors'
     | '/app/wallet'
@@ -617,7 +617,6 @@ export interface FileRouteTypes {
     | '/login'
     | '/app/estate-unavailable'
     | '/app/guard'
-    | '/app/resident'
     | '/app/service-suspended'
     | '/app/settings'
     | '/onboarding/estate'
@@ -649,6 +648,7 @@ export interface FileRouteTypes {
     | '/app/manager/'
     | '/app/marketplace/'
     | '/app/orders/'
+    | '/app/resident/'
     | '/app/security/'
     | '/app/visitors/'
     | '/app/wallet/'
@@ -673,7 +673,6 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   AppEstateUnavailableRoute: typeof AppEstateUnavailableRoute
   AppGuardRoute: typeof AppGuardRoute
-  AppResidentRoute: typeof AppResidentRouteWithChildren
   AppServiceSuspendedRoute: typeof AppServiceSuspendedRoute
   AppSettingsRoute: typeof AppSettingsRoute
   OnboardingEstateRoute: typeof OnboardingEstateRoute
@@ -695,6 +694,7 @@ export interface RootRouteChildren {
   AppManagerVehicleStickersRoute: typeof AppManagerVehicleStickersRoute
   AppMarketplaceBuyRoute: typeof AppMarketplaceBuyRoute
   AppMarketplaceEatRoute: typeof AppMarketplaceEatRoute
+  AppResidentMoreRoute: typeof AppResidentMoreRoute
   AppVisitorsNewRoute: typeof AppVisitorsNewRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
   AppArtisansIndexRoute: typeof AppArtisansIndexRoute
@@ -704,6 +704,7 @@ export interface RootRouteChildren {
   AppManagerIndexRoute: typeof AppManagerIndexRoute
   AppMarketplaceIndexRoute: typeof AppMarketplaceIndexRoute
   AppOrdersIndexRoute: typeof AppOrdersIndexRoute
+  AppResidentIndexRoute: typeof AppResidentIndexRoute
   AppSecurityIndexRoute: typeof AppSecurityIndexRoute
   AppVisitorsIndexRoute: typeof AppVisitorsIndexRoute
   AppWalletIndexRoute: typeof AppWalletIndexRoute
@@ -758,13 +759,6 @@ declare module '@tanstack/react-router' {
       path: '/app/guard'
       fullPath: '/app/guard'
       preLoaderRoute: typeof AppGuardRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app/resident': {
-      id: '/app/resident'
-      path: '/app/resident'
-      fullPath: '/app/resident'
-      preLoaderRoute: typeof AppResidentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/service-suspended': {
@@ -963,12 +957,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOrdersIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/resident/': {
+      id: '/app/resident/'
+      path: '/app/resident'
+      fullPath: '/app/resident/'
+      preLoaderRoute: typeof AppResidentIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/resident/more': {
       id: '/app/resident/more'
-      path: '/more'
+      path: '/app/resident/more'
       fullPath: '/app/resident/more'
       preLoaderRoute: typeof AppResidentMoreRouteImport
-      parentRoute: typeof AppResidentRoute
+      parentRoute: typeof rootRouteImport
     }
     '/app/security/': {
       id: '/app/security/'
@@ -1099,24 +1100,11 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AppResidentRouteChildren {
-  AppResidentMoreRoute: typeof AppResidentMoreRoute
-}
-
-const AppResidentRouteChildren: AppResidentRouteChildren = {
-  AppResidentMoreRoute: AppResidentMoreRoute,
-}
-
-const AppResidentRouteWithChildren = AppResidentRoute._addFileChildren(
-  AppResidentRouteChildren,
-)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LoginRoute: LoginRoute,
   AppEstateUnavailableRoute: AppEstateUnavailableRoute,
   AppGuardRoute: AppGuardRoute,
-  AppResidentRoute: AppResidentRouteWithChildren,
   AppServiceSuspendedRoute: AppServiceSuspendedRoute,
   AppSettingsRoute: AppSettingsRoute,
   OnboardingEstateRoute: OnboardingEstateRoute,
@@ -1138,6 +1126,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppManagerVehicleStickersRoute: AppManagerVehicleStickersRoute,
   AppMarketplaceBuyRoute: AppMarketplaceBuyRoute,
   AppMarketplaceEatRoute: AppMarketplaceEatRoute,
+  AppResidentMoreRoute: AppResidentMoreRoute,
   AppVisitorsNewRoute: AppVisitorsNewRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
   AppArtisansIndexRoute: AppArtisansIndexRoute,
@@ -1147,6 +1136,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppManagerIndexRoute: AppManagerIndexRoute,
   AppMarketplaceIndexRoute: AppMarketplaceIndexRoute,
   AppOrdersIndexRoute: AppOrdersIndexRoute,
+  AppResidentIndexRoute: AppResidentIndexRoute,
   AppSecurityIndexRoute: AppSecurityIndexRoute,
   AppVisitorsIndexRoute: AppVisitorsIndexRoute,
   AppWalletIndexRoute: AppWalletIndexRoute,

@@ -22,18 +22,19 @@ type Client = SupabaseClient<Database>;
 /** The newest membership the user can use right now, with its estate, or null. */
 export function fetchUsableMembership(client: Client, userId: string) {
   return cached(`membership:${userId}`, 10_000, async () => {
+    // Let the database choose the membership used by all RPCs and RLS policies.
+    const { data: memberId, error: memberError } = await client.rpc("current_member_id");
+    if (memberError) throw memberError;
+    if (!memberId) return null;
     const { data, error } = await client
       .from("estate_members")
       .select(MEMBER_WITH_ESTATE)
+      .eq("id", memberId)
       .eq("user_id", userId)
       .eq("status", "active")
-      // "Not locked" rather than listing allowed statuses, so this also works on databases that
-      // predate the "pending" status.
-      .not("estates.status", "in", "(suspended,archived)")
-      .order("created_at", { ascending: false })
-      .limit(10);
+      .maybeSingle();
     if (error) throw error;
-    return (data ?? []).find((m) => isUsableMembership(m.role, m.estates?.status)) ?? null;
+    return data && isUsableMembership(data.role, data.estates?.status) ? data : null;
   });
 }
 

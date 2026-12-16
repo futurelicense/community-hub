@@ -49,21 +49,24 @@ Add to `.env` (use **test** key for development):
 VITE_PAYSTACK_PUBLIC_KEY=pk_test_...
 ```
 
-Run migration `20250523100000_incidents_wallet_send_paystack.sql` for Paystack reference tracking.
+Run every migration in filename order. The payment Edge Function and server secret must also be configured; see [payment deployment](deployment/PAYMENTS.md).
 
 ## 7. Test flows
 
-| Account | Steps |
-|---------|--------|
-| **Resident** | Sign up → `/onboarding/resident` → slug `verdant-heights` → role Resident |
-| **Guard** | Sign up (different email) → join `verdant-heights` → role Security / Guard |
-| **Manager** | Sign up → `/onboarding/estate` → create a new estate |
-| **Guard (demo estate)** | Sign up → `/onboarding/resident` → slug `verdant-heights` → role **Security / Guard** → invite `VH-GUARD` |
-| **Platform admin** | Sign in as `admin@estate.com` (auto-granted by migration) → `/app/admin` |
+Use an isolated estate and separate accounts for each role. Current verification results are
+in [the platform review](review/PLATFORM-REVIEW.md).
+
+| Account        | Steps                                                                                                                                                |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Resident       | Sign up, confirm email, then accept a manager-issued email invitation or join using the estate slug and a current resident invite code.              |
+| Guard          | Sign up and use a manager-issued guard invitation for the resident's estate.                                                                         |
+| Manager        | Use a manager invitation or start an estate at `/onboarding/estate`. A self-started estate remains pending approval while its manager configures it. |
+| Platform admin | Sign in with an account explicitly granted platform-admin access. Ordinary signup never grants admin access.                                         |
 
 ### Platform admin
 
-Run migrations in order through `20250531130000_governance_notifications_complaint_routing.sql`. Grants `admin@estate.com` platform admin when that user exists.
+Apply all migrations in filename order. Platform-admin access is stored in the user's profile,
+independently of estate membership. New admins are appointed by an existing platform admin.
 
 Platform admins (`/app/admin`) can:
 
@@ -83,14 +86,14 @@ where id = (select id from auth.users where email = 'you@example.com');
 
 Codes are **scoped to one estate**. The guard/manager account must belong to the **same estate** as the resident who created the invite.
 
-| Symptom | Cause | Fix |
-|---------|--------|-----|
-| Invalid or unknown code | Wrong 6 characters or code never saved | Re-enter code from resident screen; use “Quick test” chips on scanner if visitors list loads |
-| Code belongs to “X”, scanning for “Y” | Different estates (e.g. manager created a new estate, resident joined `verdant-heights`) | Resident re-joins the manager’s estate slug + invite, **or** guard uses an account joined to the resident’s estate |
-| Only security staff… | Logged in as resident | Use guard/manager account on `/app/security` |
-| Invite expired / not yet valid | `valid_to` / `valid_from` window | Resident creates a new invite with wider window |
+| Symptom                            | Cause                                              | Fix                                                                                          |
+| ---------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Invalid or unknown code            | Wrong 6 characters or code never saved             | Re-enter code from resident screen; use “Quick test” chips on scanner if visitors list loads |
+| Valid-looking code remains unknown | Guard and resident may belong to different estates | Check both memberships; verification never discloses another estate's data.                  |
+| Only security staff…               | Logged in as resident                              | Use guard/manager account on `/app/security`                                                 |
+| Invite expired / not yet valid     | `valid_to` / `valid_from` window                   | Resident creates a new invite with wider window                                              |
 
-Apply migration `20250523140000_verify_visitor_estate_scope.sql` for clearer estate-mismatch errors.
+Apply all current migrations. Invalid codes do not reveal other estates; the guard and guest must belong to the same estate.
 
 ### Estate governance (meetings & leadership)
 

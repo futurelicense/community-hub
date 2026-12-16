@@ -20,7 +20,7 @@ function ComplaintsPage() {
   const { role, membership } = useAuth();
   const myRoles = useMyGovernanceRoles();
   const myRoleIds = useMemo(() => new Set(myRoles.map((r) => r.governance_role_id)), [myRoles]);
-  const { data: complaints = [], isLoading } = useComplaints();
+  const { data: complaints = [], isLoading, error } = useComplaints();
   const createComplaint = useCreateComplaint();
   const updateStatus = useUpdateComplaintStatus();
   const [open, setOpen] = useState(false);
@@ -38,11 +38,15 @@ function ComplaintsPage() {
   };
 
   const submit = async () => {
-    await createComplaint.mutateAsync({ title, description, category });
-    setOpen(false);
-    setTitle("");
-    setDescription("");
-    setCategory("general");
+    try {
+      await createComplaint.mutateAsync({ title, description, category });
+      setOpen(false);
+      setTitle("");
+      setDescription("");
+      setCategory("general");
+    } catch {
+      // Keep the form and show the mutation error for retry.
+    }
   };
 
   return (
@@ -61,6 +65,11 @@ function ComplaintsPage() {
         ) : null
       }
     >
+      {(error || createComplaint.error || updateStatus.error) && (
+        <p role="alert" className="mb-4 text-sm text-destructive">
+          {(error || createComplaint.error || updateStatus.error)?.message}
+        </p>
+      )}
       {isLoading ? (
         <LoadingRows rows={3} />
       ) : complaints.length === 0 ? (
@@ -108,12 +117,16 @@ function ComplaintsPage() {
                     {c.status === "open" && (
                       <Button
                         variant="outline"
+                        disabled={updateStatus.isPending}
                         onClick={() => updateStatus.mutate({ id: c.id, status: "in_progress" })}
                       >
                         In progress
                       </Button>
                     )}
-                    <Button onClick={() => updateStatus.mutate({ id: c.id, status: "resolved" })}>
+                    <Button
+                      disabled={updateStatus.isPending}
+                      onClick={() => updateStatus.mutate({ id: c.id, status: "resolved" })}
+                    >
                       Resolve
                     </Button>
                   </div>
