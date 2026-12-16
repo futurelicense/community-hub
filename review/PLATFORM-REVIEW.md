@@ -31,7 +31,7 @@ Wallet card/bank top-up remains blocked by an undeployed payment Edge Function.
 - Surfaced setup/collection request failures instead of displaying empty lists or zero collection.
 - Aligned payment initialization with the database-selected membership.
 - Applied dependency security updates and refreshed the npm lockfile; the final registry audit reports zero vulnerabilities. Nitro and Zod were upgraded to patched releases ([Nitro advisory](https://github.com/advisories/GHSA-5w89-w975-hf9q), [Zod advisory](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)).
-- Aligned default canonical URLs, robots, and sitemap with `myvila.vilanow.com`.
+- Aligned default canonical URLs, robots, and sitemap with `myvila.vilanow.com`, and enabled root server rendering so public-page content and metadata are present without JavaScript. Private child routes retain the default client rendering.
 
 ## Remaining deployment and acceptance work
 

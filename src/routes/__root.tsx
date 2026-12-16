@@ -91,6 +91,8 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  // Public child routes opt into SSR; their root must also permit server rendering.
+  ssr: true,
   head: ({ matches }) => {
     const pathname = matches.at(-1)?.pathname ?? "/";
     const privateRoute = isPrivateRoute(pathname);
