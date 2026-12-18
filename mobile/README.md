@@ -19,3 +19,10 @@ testing. Keep the keystore safe: every update must be signed with the same key, 
 refuse to install it over the existing app.
 
 Local build (needs JDK 21 and the Android SDK): `npm ci && npx cap sync android && cd android && ./gradlew assembleDebug`.
+
+## Google Play
+
+Signed builds also produce `MyVila-<version>.aab` (artifact `MyVila-play-bundle-<run>`). Upload
+it in Play Console → your app → Test and release → create a release. With Play App Signing
+(the default), the MyVila keystore is your **upload key**: Google re-signs installs with its own
+app signing key. The `versionCode` is the workflow run number, so each upload is higher than the last.

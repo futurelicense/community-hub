@@ -47,8 +47,11 @@ jobs:
         run: |
           chmod +x gradlew
           if [ "$SIGNED" = "true" ]; then
-            ./gradlew --no-daemon assembleRelease
+            # APK for sideloading, AAB for Google Play (both signed with the release key).
+            ./gradlew --no-daemon assembleRelease bundleRelease
             cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/MyVila-1.0.${{ github.run_number }}.apk"
+            mkdir -p "$RUNNER_TEMP/play"
+            cp app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/play/MyVila-1.0.${{ github.run_number }}.aab"
           else
             ./gradlew --no-daemon assembleDebug
             cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/MyVila-1.0.${{ github.run_number }}-test.apk"
@@ -57,6 +60,13 @@ jobs:
         with:
           name: MyVila-android-${{ github.run_number }}
           path: ${{ runner.temp }}/MyVila-*.apk
+          retention-days: 30
+      - name: Upload Google Play bundle
+        if: env.SIGNED == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyVila-play-bundle-${{ github.run_number }}
+          path: ${{ runner.temp }}/play/MyVila-*.aab
           retention-days: 30
 
   smoke:
