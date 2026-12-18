@@ -1,0 +1,60 @@
+name: Android app
+on:
+  push:
+    paths:
+      - "mobile/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Install and sync Capacitor
+        working-directory: mobile
+        run: |
+          npm ci
+          npx cap sync android
+      - name: Prepare signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MYVILA_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/myvila-release.p12"
+            echo "MYVILA_KEYSTORE_FILE=$RUNNER_TEMP/myvila-release.p12" >> "$GITHUB_ENV"
+            echo "SIGNED=true" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No signing key secret: building a debug APK for testing only."
+            echo "SIGNED=false" >> "$GITHUB_ENV"
+          fi
+      - name: Build APK
+        working-directory: mobile/android
+        env:
+          MYVILA_KEYSTORE_PASSWORD: ${{ secrets.MYVILA_KEYSTORE_PASSWORD }}
+          MYVILA_VERSION_CODE: ${{ github.run_number }}
+          MYVILA_VERSION_NAME: 1.0.${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          if [ "$SIGNED" = "true" ]; then
+            ./gradlew --no-daemon assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/MyVila-1.0.${{ github.run_number }}.apk"
+          else
+            ./gradlew --no-daemon assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/MyVila-1.0.${{ github.run_number }}-test.apk"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyVila-android-${{ github.run_number }}
+          path: ${{ runner.temp }}/MyVila-*.apk
+          retention-days: 30
