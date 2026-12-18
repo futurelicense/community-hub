@@ -1,0 +1,37 @@
+{
+  "appId": "com.vilanow.myvila",
+  "appName": "MyVila",
+  "webDir": "www",
+  "backgroundColor": "#000000",
+  "loggingBehavior": "none",
+  "server": {
+    "androidScheme": "https",
+    "errorPath": "offline.html",
+    "allowNavigation": [
+      "myvila.vilanow.com"
+    ]
+  },
+  "android": {
+    "appendUserAgent": "MyVilaAndroid/1.0",
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false,
+    "adjustMarginsForEdgeToEdge": "force"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 300,
+      "launchAutoHide": true,
+      "launchFadeOutDuration": 250,
+      "backgroundColor": "#000000",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_CROP",
+      "splashFullScreen": true,
+      "splashImmersive": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#000000",
+      "overlaysWebView": false
+    }
+  }
+}

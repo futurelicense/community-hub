@@ -180,7 +180,18 @@ function LoginPage() {
                   />
                 </div>
                 <div>
-                  <Label className="text-[var(--mv-muted)]">Password</Label>
+                  <div className="flex items-baseline justify-between">
+                    <Label className="text-[var(--mv-muted)]">Password</Label>
+                    {mode === "signin" && (
+                      <Link
+                        to="/forgot-password"
+                        search={{ email: email.trim() || undefined }}
+                        className="text-xs text-[var(--mv-muted)] transition hover:mv-text-gold"
+                      >
+                        Forgot password?
+                      </Link>
+                    )}
+                  </div>
                   <Input
                     type="password"
                     className="mt-1.5 border-white/15 bg-black/40 text-white placeholder:text-white/40"

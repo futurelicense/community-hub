@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#050505" />
+<title>MyVila</title>
+<style>
+  :root { --gold: #e8c45c; --gold-deep: #c9a227; --green: #2fb65a; --bg: #050505; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: var(--bg); color: #f4f4f0; overflow: hidden;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { display: grid; place-items: center; }
+
+  /* Soft moving light behind everything */
+  .aurora { position: fixed; inset: -30%; filter: blur(60px); opacity: 0;
+    background:
+      radial-gradient(40% 35% at 30% 40%, rgba(201,162,39,.35), transparent 70%),
+      radial-gradient(35% 30% at 70% 60%, rgba(47,182,90,.28), transparent 70%);
+    animation: aurora-in 1.2s .2s ease-out forwards, drift 9s ease-in-out infinite alternate; }
+  @keyframes aurora-in { to { opacity: 1; } }
+  @keyframes drift { to { transform: translate3d(4%, -3%, 0) rotate(8deg); } }
+
+  .stage { position: relative; display: grid; justify-items: center; gap: 28px; z-index: 1; }
+
+  /* Shield, cut from the logo, with expanding gold rings */
+  .emblem { position: relative; width: 148px; height: 148px; display: grid; place-items: center; }
+  .ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(232,196,92,.55);
+    opacity: 0; animation: ring 2.4s .55s cubic-bezier(.2,.7,.2,1) infinite; }
+  .ring:nth-child(2) { animation-delay: 1.35s; }
+  @keyframes ring { 0% { transform: scale(.7); opacity: .9; } 100% { transform: scale(1.9); opacity: 0; } }
+  .shield { width: 132px; height: 132px; border-radius: 30px; overflow: hidden; position: relative;
+    background: url(logo.png) no-repeat; background-size: 518px auto; background-position: -73px -104px; background-color: #050505;
+    box-shadow: 0 0 0 1px rgba(232,196,92,.25), 0 20px 60px -10px rgba(201,162,39,.55);
+    opacity: 0; transform: scale(.6) rotate(-8deg);
+    animation: pop .9s .15s cubic-bezier(.2,1.4,.3,1) forwards; }
+  @keyframes pop { to { opacity: 1; transform: none; } }
+  .shield::after { content: ""; position: absolute; inset: -40%;
+    background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,.55) 50%, transparent 60%);
+    transform: translateX(-120%); animation: sheen 1.3s 1.05s ease-in-out forwards; }
+  @keyframes sheen { to { transform: translateX(120%); } }
+
+  .word { font-weight: 800; font-size: 40px; letter-spacing: -.02em; display: flex; }
+  .word span { display: inline-block; opacity: 0; transform: translateY(18px);
+    animation: rise .6s cubic-bezier(.2,.9,.3,1) forwards; }
+  .word .v { color: var(--green); }
+  .word .app { color: var(--gold); margin-left: .25em; }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+
+  .tag { font-size: 13px; letter-spacing: .32em; text-transform: uppercase; color: rgba(244,244,240,.6);
+    opacity: 0; animation: fade .8s 1.6s ease forwards; }
+  @keyframes fade { to { opacity: 1; } }
+
+  .bar { width: 160px; height: 3px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden;
+    opacity: 0; animation: fade .4s 1.8s forwards; }
+  .bar i { display: block; height: 100%; width: 40%; border-radius: 3px;
+    background: linear-gradient(90deg, var(--gold-deep), var(--gold), var(--green));
+    animation: load 1.1s 1.8s ease-in-out infinite; }
+  @keyframes load { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+
+  .roles { display: flex; gap: 10px; opacity: 0; animation: fade .8s 1.9s forwards; }
+  .roles b { font-weight: 500; font-size: 12px; padding: 6px 12px; border-radius: 99px;
+    border: 1px solid rgba(232,196,92,.3); color: rgba(244,244,240,.8); background: rgba(255,255,255,.03); }
+
+  .leave { animation: out .45s ease-in forwards; }
+  @keyframes out { to { opacity: 0; transform: scale(1.04); filter: blur(4px); } }
+
+  .offline { display: none; text-align: center; max-width: 300px; gap: 14px; }
+  .offline.show { display: grid; }
+  .offline p { color: rgba(244,244,240,.7); font-size: 15px; line-height: 1.5; }
+  .offline button { justify-self: center; border: 0; border-radius: 99px; padding: 12px 26px; font-weight: 700;
+    font-size: 15px; color: #111; background: linear-gradient(135deg, var(--gold-deep), var(--gold)); }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important;
+    animation-delay: 0s !important; animation-iteration-count: 1 !important; } }
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"></div>
+<main class="stage" id="stage" aria-label="MyVila is starting">
+  <div class="emblem" aria-hidden="true"><div class="ring"></div><div class="ring"></div><div class="shield"></div></div>
+  <h1 class="word" aria-label="MyVila App">
+    <span style="animation-delay:.55s">M</span><span style="animation-delay:.6s">y</span><span class="v" style="animation-delay:.65s">V</span><span style="animation-delay:.7s">i</span><span style="animation-delay:.75s">l</span><span style="animation-delay:.8s">a</span><span class="app" style="animation-delay:.95s">App</span>
+  </h1>
+  <p class="tag">Better living, together</p>
+  <div class="roles" aria-hidden="true"><b>Residents</b><b>Security</b><b>Estate office</b></div>
+  <div class="bar" aria-hidden="true"><i></i></div>
+  <div class="offline" id="offline" role="alert">
+    <p>You're offline. MyVila needs an internet connection to reach your estate.</p>
+    <button type="button" id="retry">Try again</button>
+  </div>
+</main>
+<script>
+  // The app is the live MyVila site; this page only plays the intro and checks connectivity.
+  var SITE = "https://myvila.vilanow.com/login";
+  var MIN_INTRO_MS = 2600;
+  var started = Date.now();
+
+  try {
+    var sb = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.StatusBar;
+    if (sb) { sb.setBackgroundColor({ color: "#050505" }); sb.setStyle({ style: "DARK" }); }
+  } catch (e) {}
+
+  function go() {
+    if (location.hash === "#preview") return; // design preview: stay on the intro
+    if (!navigator.onLine) {
+      document.getElementById("offline").classList.add("show");
+      document.querySelector(".bar").style.display = "none";
+      return;
+    }
+    var wait = Math.max(0, MIN_INTRO_MS - (Date.now() - started));
+    setTimeout(function () {
+      document.getElementById("stage").classList.add("leave");
+      setTimeout(function () { window.location.replace(SITE); }, 380);
+    }, wait);
+  }
+  document.getElementById("retry").addEventListener("click", function () {
+    document.getElementById("offline").classList.remove("show");
+    document.querySelector(".bar").style.display = "";
+    started = Date.now() - MIN_INTRO_MS;
+    go();
+  });
+  window.addEventListener("online", function () {
+    if (document.getElementById("offline").classList.contains("show")) go();
+  });
+  go();
+</script>
+</body>
+</html>

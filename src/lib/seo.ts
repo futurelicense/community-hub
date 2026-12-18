@@ -19,7 +19,13 @@ export function absoluteUrl(path = "/"): string {
 }
 
 export function isPrivateRoute(pathname: string): boolean {
-  return pathname.startsWith("/app") || pathname.startsWith("/onboarding") || pathname === "/login";
+  return (
+    pathname.startsWith("/app") ||
+    pathname.startsWith("/onboarding") ||
+    pathname === "/login" ||
+    pathname === "/forgot-password" ||
+    pathname === "/reset-password"
+  );
 }
 
 export type PageSeoInput = {
