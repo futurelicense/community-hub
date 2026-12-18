@@ -90,6 +90,7 @@ export function useLevies() {
     levies: leviesQuery,
     paidLevyIds: paymentsQuery.data ?? new Set<string>(),
     paymentsLoading: paymentsQuery.isLoading,
+    paymentsError: paymentsQuery.error,
   };
 }
 

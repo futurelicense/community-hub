@@ -27,3 +27,14 @@ and wallet history. Do not fund a real account merely to run a platform check.
 Meeting transcription runs through the app server and separately requires
 `SUPABASE_SERVICE_ROLE_KEY` and `HUGGINGFACE_API_KEY` in Vercel. The optional legacy
 `transcribe-meeting` Edge Function is not used by the current app transcription hook.
+
+## Resident wallet update — 18 December 2026
+
+The supplied live public key is configured in the ignored local `.env.local`.
+No secret key was written to application source or client environment variables.
+The CLI still returns HTTP 403 when listing functions for this project, so the
+verification function and its live secret could not be configured in this session.
+An authorized Supabase account must deploy the existing function and set its
+`PAYSTACK_SECRET_KEY`; the matching public key must also be set in the hosting
+provider and the app redeployed before online funding can be accepted.
+No live charge was made. Rotate the secret supplied in chat before production use.
