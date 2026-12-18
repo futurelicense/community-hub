@@ -47,6 +47,7 @@ jobs:
       - run: psql -v ON_ERROR_STOP=1 -f review/manager-people.sql
       - run: psql -v ON_ERROR_STOP=1 -f review/platform-hardening.sql
       - run: psql -v ON_ERROR_STOP=1 -f review/estate-setup.sql
+      - run: psql -v ON_ERROR_STOP=1 -f review/push-notifications.sql
       - run: psql -v ON_ERROR_STOP=1 -f review/gate-verification.sql
       - run: psql -v ON_ERROR_STOP=1 -f review/membership-consistency.sql
       - run: psql -v ON_ERROR_STOP=1 -f review/complaint-lifecycle.sql

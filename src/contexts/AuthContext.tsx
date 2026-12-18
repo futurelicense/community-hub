@@ -1,3 +1,4 @@
+import { storedPushToken } from "@/lib/native-app";
 import { fetchMyProfile, fetchUsableMembership } from "@/lib/membership";
 import { clearSessionCache } from "@/lib/session-cache";
 import { claimEstateInvitations } from "@/lib/claim-estate-invitations";
@@ -118,6 +119,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    // Stop this device's security alerts before the session ends.
+    const pushToken = storedPushToken();
+    if (pushToken) {
+      await supabase.rpc("unregister_push_token", { p_token: pushToken }).then(
+        () => undefined,
+        () => undefined,
+      );
+    }
     await supabase.auth.signOut({ scope: "local" });
     clearSessionCache();
     queryClient.clear();
