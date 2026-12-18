@@ -83,10 +83,8 @@ jobs:
           script: |
             adb install -r apk/*.apk
             adb shell am start -n com.vilanow.myvila/.MainActivity
-            sleep 3 && adb exec-out screencap -p > launch-3s.png
-            sleep 2 && adb exec-out screencap -p > launch-5s.png
-            sleep 2 && adb exec-out screencap -p > launch-7s.png
-            sleep 10 && adb exec-out screencap -p > signin.png
+            for i in 01 02 03 04 05 06 07 08 09 10 11 12; do sleep 1.5; adb exec-out screencap -p > launch-$i.png; done
+            sleep 6 && adb exec-out screencap -p > signin.png
             adb shell dumpsys activity activities | grep -m1 "mResumedActivity" || true
             adb logcat -d | grep -iE "AndroidRuntime|FATAL|chromium.*Uncaught" | tail -20 || true
       - uses: actions/upload-artifact@v4
