@@ -1544,6 +1544,41 @@ export type Database = {
         };
         Relationships: [];
       };
+      push_tokens: {
+        Row: {
+          id: string;
+          user_id: string;
+          token: string;
+          platform: string;
+          created_at: string;
+          last_seen_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          token: string;
+          platform?: string;
+          created_at?: string;
+          last_seen_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          token?: string;
+          platform?: string;
+          created_at?: string;
+          last_seen_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "push_tokens_user_id_fkey";
+            columns: ["user_id"];
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+        ];
+      };
       security_incidents: {
         Row: {
           id: string;
@@ -2372,6 +2407,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      register_push_token: { Args: { p_token: string | null }; Returns: undefined };
       report_security_incident: {
         Args: {
           p_incident_type: "incident" | "panic" | null;
@@ -2406,6 +2442,7 @@ export type Database = {
       };
       seed_default_governance_roles: { Args: Record<string, never>; Returns: number };
       unread_notification_count: { Args: Record<string, never>; Returns: number };
+      unregister_push_token: { Args: { p_token: string | null }; Returns: undefined };
       update_complaint_status: {
         Args: { p_complaint_id: string | null; p_status: string | null };
         Returns: undefined;
