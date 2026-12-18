@@ -34,6 +34,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useLogout } from "@/hooks/useLogout";
 import { parseEstateBranding } from "@/lib/estate-branding";
 import { ResidentTabBar } from "@/components/resident/ResidentTabBar";
+import { StaffTabBar } from "@/components/StaffTabBar";
 import { ProfileAvatar } from "@/components/resident/ProfileAvatar";
 import { NotificationBell } from "@/components/NotificationBell";
 import { MyVilaLogo, MyVilaWordmark } from "@/components/MyVilaBrand";
@@ -128,6 +129,8 @@ export function AppShell({
   const activePersona: AppPersona = persona ?? role ?? "resident";
   const isMobile = useIsMobile();
   const isResidentOnPhone = role === "resident" && !isPlatformAdmin && isMobile;
+  // Guards and managers get a bottom tab bar on phones; the full menu opens from "More".
+  const staffRole = !isPlatformAdmin && (role === "guard" || role === "manager") ? role : null;
   const isSubPage =
     isResidentOnPhone &&
     (path.includes("/new") ||
@@ -376,7 +379,10 @@ export function AppShell({
         <header className="sticky top-0 z-30 flex min-h-16 items-center gap-3 border-b border-border bg-background/80 px-4 py-2 backdrop-blur-xl sm:px-6 md:px-8">
           <button
             onClick={() => setOpen((o) => !o)}
-            className="grid h-9 w-9 place-items-center rounded-lg hairline md:hidden"
+            className={
+              "grid h-9 w-9 place-items-center rounded-lg hairline md:hidden" +
+              (staffRole ? " hidden" : "")
+            }
             aria-label="Toggle menu"
           >
             {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
@@ -394,8 +400,17 @@ export function AppShell({
             {actions}
           </div>
         </header>
-        <main className="mx-auto w-full max-w-7xl p-4 sm:p-6 md:p-8">{children}</main>
+        <main
+          className={
+            "mx-auto w-full max-w-7xl p-4 sm:p-6 md:p-8" +
+            (staffRole ? " pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-8" : "")
+          }
+        >
+          {children}
+        </main>
       </div>
+
+      {staffRole && <StaffTabBar role={staffRole} onMenu={() => setOpen(true)} />}
 
       {open && (
         <div

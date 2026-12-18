@@ -234,10 +234,12 @@ function LoginPage() {
         </div>
 
         <p className="mt-6 text-center text-xs text-[var(--mv-muted)]">
-          <Link to="/" className="transition hover:mv-text-gold">
-            ← Back to home
-          </Link>
-          {" · "}
+          <span data-web-only>
+            <Link to="/" className="transition hover:mv-text-gold">
+              ← Back to home
+            </Link>
+            {" · "}
+          </span>
           <Link to="/onboarding/estate" className="transition hover:mv-text-green">
             Set up estate
           </Link>

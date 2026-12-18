@@ -19,3 +19,8 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# The website calls these through window.MyVilaNative; keep them through shrinking.
+-keepclassmembers class com.vilanow.myvila.NativeShare {
+    @android.webkit.JavascriptInterface <methods>;
+}
