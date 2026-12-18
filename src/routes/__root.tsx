@@ -5,6 +5,7 @@ import { ResidentLocationBeacon } from "@/components/ResidentLocationBeacon";
 import { NotificationStream } from "@/components/NotificationStream";
 import { ConfirmProvider } from "@/components/ConfirmProvider";
 import { NavigationProgress } from "@/components/NavigationProgress";
+import { NativeAppEffects } from "@/components/NativeAppEffects";
 import {
   Outlet,
   Link,
@@ -145,6 +146,7 @@ function RootComponent() {
       <AuthProvider>
         <ConfirmProvider>
           <NavigationProgress />
+          <NativeAppEffects />
           <EstateBrandingEffect />
           <ResidentLocationBeacon />
           <NotificationStream />
