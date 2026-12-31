@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { RefreshCw } from "lucide-react";
-import { installNativeBridges, isNativeApp } from "@/lib/native-app";
+import { installNativeBridges, isNativeApp, requestPushToken } from "@/lib/native-app";
+import { supabase } from "@/lib/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 
 const PULL_TRIGGER = 80;
 
@@ -22,6 +24,18 @@ export function NativeAppEffects() {
     document.documentElement.classList.add("in-app");
     installNativeBridges();
   }, []);
+
+  // Guards and managers get security alerts as pushes on this device.
+  const { role, user } = useAuth();
+  const staff = role === "guard" || role === "manager";
+  useEffect(() => {
+    if (!native || !staff || !user) return;
+    return requestPushToken((token) => {
+      void supabase.rpc("register_push_token", { p_token: token }).then(({ error }) => {
+        if (error) console.warn("[MyVila] push registration failed:", error.message);
+      });
+    });
+  }, [native, staff, user]);
 
   // The public landing page is for the website; the app opens on sign-in.
   useEffect(() => {

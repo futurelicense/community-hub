@@ -1,6 +1,14 @@
 package com.vilanow.myvila;
 
+import android.Manifest;
 import android.app.Activity;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.messaging.FirebaseMessaging;
+import org.json.JSONObject;
 import android.content.Intent;
 import android.net.Uri;
 import android.util.Base64;
@@ -91,5 +99,35 @@ public class NativeShare {
                 // A failed share must never crash the app.
             }
         });
+    }
+
+    /**
+     * Asks for notification permission (Android 13+) and hands this device's push token to the
+     * site through a "myvila-push-token" event. Does nothing when Firebase is not configured.
+     */
+    @JavascriptInterface
+    public void registerPush() {
+        onTrustedPage(() -> {
+            if (FirebaseApp.getApps(activity).isEmpty()) return;
+            if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(activity,
+                    Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(activity,
+                    new String[] {Manifest.permission.POST_NOTIFICATIONS}, 7101);
+            }
+            FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token -> {
+                if (token == null) return;
+                activity.getSharedPreferences(AlertMessagingService.PREFS, Activity.MODE_PRIVATE)
+                    .edit().putString("token", token).apply();
+                activity.runOnUiThread(() -> webView.evaluateJavascript(
+                    "window.dispatchEvent(new CustomEvent('myvila-push-token',{detail:{token:"
+                        + JSONObject.quote(token) + "}}))", null));
+            });
+        });
+    }
+
+    /** Whether this device can show alert notifications right now. */
+    @JavascriptInterface
+    public boolean notificationsEnabled() {
+        return androidx.core.app.NotificationManagerCompat.from(activity).areNotificationsEnabled();
     }
 }

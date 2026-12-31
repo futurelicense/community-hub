@@ -62,3 +62,6 @@ Desktop.ini
 # package-lock.json
 # bun.lock
 # pnpm-lock.yaml
+
+# Firebase config is injected by CI from a secret
+mobile/android/app/google-services.json

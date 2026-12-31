@@ -4,6 +4,7 @@ export function isNativeApp(): boolean {
 }
 
 type NativeBridge = {
+  registerPush?: () => void;
   shareText: (title: string, text: string) => void;
   shareFile: (base64: string, filename: string, mime: string, title: string, text: string) => void;
 };
@@ -87,4 +88,28 @@ export function installNativeBridges() {
     },
     true,
   );
+}
+
+const PUSH_TOKEN_KEY = "myvila-push-token";
+
+/** Ask the app for this device's push token; `onToken` runs when Android hands it over. */
+export function requestPushToken(onToken: (token: string) => void): () => void {
+  const b = bridge();
+  if (!b?.registerPush) return () => undefined;
+  const handler = (e: Event) => {
+    const token = (e as CustomEvent<{ token?: string }>).detail?.token;
+    if (typeof token === "string" && token.length >= 20) {
+      localStorage.setItem(PUSH_TOKEN_KEY, token);
+      onToken(token);
+    }
+  };
+  window.addEventListener("myvila-push-token", handler);
+  b.registerPush();
+  return () => window.removeEventListener("myvila-push-token", handler);
+}
+
+/** The token this device last registered, so sign-out can remove it. */
+export function storedPushToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(PUSH_TOKEN_KEY);
 }
