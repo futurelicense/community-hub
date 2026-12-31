@@ -915,6 +915,7 @@ export type Database = {
           rider_max_trip_minutes: number;
           rider_hours_start: string;
           rider_hours_end: string;
+          delivery_max_minutes: number;
         };
         Insert: {
           id?: string;
@@ -940,6 +941,7 @@ export type Database = {
           rider_max_trip_minutes?: number;
           rider_hours_start?: string;
           rider_hours_end?: string;
+          delivery_max_minutes?: number;
         };
         Update: {
           id?: string;
@@ -965,8 +967,102 @@ export type Database = {
           rider_max_trip_minutes?: number;
           rider_hours_start?: string;
           rider_hours_end?: string;
+          delivery_max_minutes?: number;
         };
         Relationships: [];
+      };
+      gate_deliveries: {
+        Row: {
+          id: string;
+          estate_id: string;
+          member_id: string | null;
+          unit_label: string;
+          rider_id: string | null;
+          rider_name: string;
+          rider_phone: string;
+          plate: string | null;
+          company: string | null;
+          status: string;
+          entered_at: string;
+          due_at: string;
+          exited_at: string | null;
+          entry_by: string | null;
+          exit_by: string | null;
+          overdue_alerted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          estate_id: string;
+          member_id?: string | null;
+          unit_label: string;
+          rider_id?: string | null;
+          rider_name: string;
+          rider_phone: string;
+          plate?: string | null;
+          company?: string | null;
+          status?: string;
+          entered_at?: string;
+          due_at: string;
+          exited_at?: string | null;
+          entry_by?: string | null;
+          exit_by?: string | null;
+          overdue_alerted_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          estate_id?: string;
+          member_id?: string | null;
+          unit_label?: string;
+          rider_id?: string | null;
+          rider_name?: string;
+          rider_phone?: string;
+          plate?: string | null;
+          company?: string | null;
+          status?: string;
+          entered_at?: string;
+          due_at?: string;
+          exited_at?: string | null;
+          entry_by?: string | null;
+          exit_by?: string | null;
+          overdue_alerted_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "gate_deliveries_entry_by_fkey";
+            columns: ["entry_by"];
+            referencedRelation: "estate_members";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+          {
+            foreignKeyName: "gate_deliveries_estate_id_fkey";
+            columns: ["estate_id"];
+            referencedRelation: "estates";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+          {
+            foreignKeyName: "gate_deliveries_exit_by_fkey";
+            columns: ["exit_by"];
+            referencedRelation: "estate_members";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+          {
+            foreignKeyName: "gate_deliveries_member_id_fkey";
+            columns: ["member_id"];
+            referencedRelation: "estate_members";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+          {
+            foreignKeyName: "gate_deliveries_rider_id_fkey";
+            columns: ["rider_id"];
+            referencedRelation: "estate_riders";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+        ];
       };
       governance_assignments: {
         Row: {
@@ -2264,6 +2360,7 @@ export type Database = {
         Args: Record<string, never>;
         Returns: "resident" | "guard" | "manager";
       };
+      deliveries_inside: { Args: Record<string, never>; Returns: Json };
       ensure_discussion_channels: { Args: Record<string, never>; Returns: undefined };
       ensure_discussion_channels_for_estate: {
         Args: { p_estate_id: string | null };
@@ -2292,6 +2389,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      flag_overdue_deliveries: { Args: Record<string, never>; Returns: number };
       flag_overdue_rider_trips: { Args: Record<string, never>; Returns: number };
       gate_rider_request_status: { Args: { p_request_id: string | null }; Returns: Json };
       get_estate_branding: { Args: { p_estate_id: string | null }; Returns: Json };
@@ -2302,6 +2400,18 @@ export type Database = {
         Args: { p_rider_id: string | null; p_member_id: string | null };
         Returns: Json;
       };
+      guard_log_delivery: {
+        Args: {
+          p_unit_label: string | null;
+          p_rider_name: string | null;
+          p_rider_phone: string | null;
+          p_plate: string | null;
+          p_company: string | null;
+          p_rider_code: string | null;
+        };
+        Returns: Json;
+      };
+      guard_log_delivery_exit: { Args: { p_delivery_id: string | null }; Returns: Json };
       guard_start_escorted_rider_trip: {
         Args: { p_rider_id: string | null; p_member_id: string | null };
         Returns: Json;
@@ -2341,6 +2451,7 @@ export type Database = {
         };
         Returns: string;
       };
+      lookup_rider_code: { Args: { p_code: string | null }; Returns: Json };
       manager_add_member: {
         Args: {
           p_email: string | null;

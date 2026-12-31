@@ -382,3 +382,90 @@ export function useRiderPhotoUrls(paths: (string | null | undefined)[]) {
     },
   });
 }
+
+export type DeliveryInside = {
+  id: string;
+  rider_name: string;
+  rider_phone: string;
+  plate: string | null;
+  company: string | null;
+  registered_tag: string | null;
+  entered_at: string;
+  due_at: string;
+  overdue: boolean;
+  unit_label: string;
+};
+
+export type RiderCodeLookup = {
+  status: "ok" | "denied" | "unknown";
+  message: string;
+  rider?: Rider;
+};
+
+/** Deliveries inside the estate now. Also raises overstay alerts while a security screen is open. */
+export function useDeliveriesInside() {
+  const { membership, role } = useAuth();
+  return useQuery({
+    queryKey: ["riders", "deliveries", membership?.estate_id],
+    enabled: role === "guard" || role === "manager",
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      await supabase.rpc("flag_overdue_deliveries");
+      const { data, error } = await supabase.rpc("deliveries_inside");
+      if (error) throw error;
+      return (data ?? []) as unknown as DeliveryInside[];
+    },
+  });
+}
+
+export async function lookupRiderCode(code: string) {
+  const { data, error } = await supabase.rpc("lookup_rider_code", { p_code: code });
+  if (error) throw error;
+  return data as unknown as RiderCodeLookup;
+}
+
+export type DeliveryForm = {
+  unitLabel: string;
+  riderName: string;
+  riderPhone: string;
+  plate: string;
+  company: string;
+  riderCode: string | null;
+};
+
+export function useLogDelivery() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (f: DeliveryForm) => {
+      const { data, error } = await supabase.rpc("guard_log_delivery", {
+        p_unit_label: f.unitLabel,
+        p_rider_name: f.riderName,
+        p_rider_phone: f.riderPhone,
+        p_plate: f.plate,
+        p_company: f.company,
+        p_rider_code: f.riderCode ?? "",
+      });
+      if (error) throw error;
+      return data as unknown as { delivery_id: string; message: string };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["riders"] });
+      qc.invalidateQueries({ queryKey: ["entries"] });
+    },
+  });
+}
+
+export function useLogDeliveryExit() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data, error } = await supabase.rpc("guard_log_delivery_exit", { p_delivery_id: id });
+      if (error) throw error;
+      return data as unknown as { message: string };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["riders"] });
+      qc.invalidateQueries({ queryKey: ["entries"] });
+    },
+  });
+}

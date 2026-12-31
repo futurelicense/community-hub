@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Modal } from "@/components/Modal";
 import { RiderGatePanel, type RiderAtGate } from "@/components/RiderGatePanel";
 import { RidersInsideCard } from "@/components/RidersInsideCard";
+import { DeliveryDialog } from "@/components/DeliveryDialog";
 import { useConfirm } from "@/hooks/useConfirm";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useRef, useState } from "react";
@@ -42,8 +43,6 @@ function Security() {
   const [incidentDesc, setIncidentDesc] = useState("");
   const [incidentLocation, setIncidentLocation] = useState("Gate 1");
   const [deliveryOpen, setDeliveryOpen] = useState(false);
-  const [deliveryWho, setDeliveryWho] = useState("");
-  const [deliveryUnit, setDeliveryUnit] = useState("");
   const { membership, estate, role } = useAuth();
   const qc = useQueryClient();
 
@@ -119,27 +118,6 @@ function Security() {
       setIncidentOpen(false);
       setIncidentDesc("");
       toast.success("Incident reported. Estate security has been notified.");
-    } catch (e) {
-      toast.error((e as Error).message);
-    }
-  };
-
-  const logDelivery = async () => {
-    try {
-      const { error } = await supabase.rpc("log_gate_entry", {
-        p_who: deliveryWho,
-        p_unit_label: deliveryUnit,
-        p_entry_type: "delivery",
-        p_direction: "in",
-      });
-      if (error) throw error;
-      setDeliveryOpen(false);
-      setDeliveryWho("");
-      setDeliveryUnit("");
-      if (membership) {
-        qc.invalidateQueries({ queryKey: queryKeys.entries(membership.estate_id) });
-      }
-      toast.success("Delivery logged at gate.");
     } catch (e) {
       toast.error((e as Error).message);
     }
@@ -334,42 +312,7 @@ function Security() {
         </div>
       </div>
 
-      {deliveryOpen && (
-        <Modal
-          open
-          onOpenChange={(next) => {
-            if (!next) setDeliveryOpen(false);
-          }}
-          title="Log delivery entry"
-        >
-          <div className="mt-4 grid gap-4">
-            <div>
-              <Label>Rider / company name</Label>
-              <Input
-                value={deliveryWho}
-                onChange={(e) => setDeliveryWho(e.target.value)}
-                placeholder="e.g. MarketGo Rider #284"
-              />
-            </div>
-            <div>
-              <Label>Delivering to unit</Label>
-              <Input
-                value={deliveryUnit}
-                onChange={(e) => setDeliveryUnit(e.target.value)}
-                placeholder="e.g. Unit 7A"
-              />
-            </div>
-          </div>
-          <div className="mt-5 flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setDeliveryOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={logDelivery} disabled={!deliveryWho.trim() || !deliveryUnit.trim()}>
-              Log entry
-            </Button>
-          </div>
-        </Modal>
-      )}
+      <DeliveryDialog open={deliveryOpen} onClose={() => setDeliveryOpen(false)} />
 
       {incidentOpen && (
         <Modal
