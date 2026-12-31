@@ -1,6 +1,8 @@
 import { ActiveAlerts } from "@/components/ActiveAlerts";
 import { toast } from "sonner";
 import { Modal } from "@/components/Modal";
+import { RiderGatePanel, type RiderAtGate } from "@/components/RiderGatePanel";
+import { RidersInsideCard } from "@/components/RidersInsideCard";
 import { useConfirm } from "@/hooks/useConfirm";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useRef, useState } from "react";
@@ -34,6 +36,8 @@ function Security() {
   const reportIncident = useReportIncident();
   const acknowledgeIncident = useAcknowledgeIncident();
   const [result, setResult] = useState<VerifyResult | null>(null);
+  const [riderAtGate, setRiderAtGate] = useState<RiderAtGate | null>(null);
+  const clearRider = useCallback(() => setRiderAtGate(null), []);
   const [incidentOpen, setIncidentOpen] = useState(false);
   const [incidentDesc, setIncidentDesc] = useState("");
   const [incidentLocation, setIncidentLocation] = useState("Gate 1");
@@ -67,8 +71,18 @@ function Security() {
       }
       verificationInFlight.current = true;
       setResult(null);
+      setRiderAtGate(null);
       try {
         const data = await verifyMutation.mutateAsync(code);
+        if (data.rider) {
+          setRiderAtGate({
+            rider: data.rider,
+            message: data.message,
+            needsReason: data.status === "rider_needs_reason",
+            callInEnabled: Boolean(data.call_in_enabled),
+          });
+          if (data.status === "rider_needs_reason") return;
+        }
         setResult({
           status: data.status === "ok" ? "ok" : "denied",
           message: data.message,
@@ -173,7 +187,7 @@ function Security() {
       )}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <GateScannerPanel
             estate={estate}
             pendingCodes={pendingCodes}
@@ -184,6 +198,9 @@ function Security() {
             onVerifyManual={runVerify}
             onClearResult={() => setResult(null)}
           />
+
+          {riderAtGate && <RiderGatePanel gate={riderAtGate} onDone={clearRider} />}
+          <RidersInsideCard />
 
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             <Button variant="outline" onClick={() => setIncidentOpen(true)}>

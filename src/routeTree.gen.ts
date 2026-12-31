@@ -16,6 +16,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppEstateUnavailableRouteImport } from './routes/app.estate-unavailable'
 import { Route as AppGuardRouteImport } from './routes/app.guard'
+import { Route as AppRidersRouteImport } from './routes/app.riders'
 import { Route as AppServiceSuspendedRouteImport } from './routes/app.service-suspended'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
 import { Route as OnboardingEstateRouteImport } from './routes/onboarding.estate'
@@ -37,6 +38,7 @@ import { Route as AppManagerMapRouteImport } from './routes/app.manager.map'
 import { Route as AppManagerOperationsRouteImport } from './routes/app.manager.operations'
 import { Route as AppManagerPeopleRouteImport } from './routes/app.manager.people'
 import { Route as AppManagerReconciliationRouteImport } from './routes/app.manager.reconciliation'
+import { Route as AppManagerRidersRouteImport } from './routes/app.manager.riders'
 import { Route as AppManagerSettingsRouteImport } from './routes/app.manager.settings'
 import { Route as AppManagerUnitsRouteImport } from './routes/app.manager.units'
 import { Route as AppManagerVehicleStickersRouteImport } from './routes/app.manager.vehicle-stickers'
@@ -98,6 +100,11 @@ const AppEstateUnavailableRoute = AppEstateUnavailableRouteImport.update({
 const AppGuardRoute = AppGuardRouteImport.update({
   id: '/app/guard',
   path: '/app/guard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppRidersRoute = AppRidersRouteImport.update({
+  id: '/app/riders',
+  path: '/app/riders',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppServiceSuspendedRoute = AppServiceSuspendedRouteImport.update({
@@ -206,6 +213,11 @@ const AppManagerReconciliationRoute =
     path: '/app/manager/reconciliation',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AppManagerRidersRoute = AppManagerRidersRouteImport.update({
+  id: '/app/manager/riders',
+  path: '/app/manager/riders',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppManagerSettingsRoute = AppManagerSettingsRouteImport.update({
   id: '/app/manager/settings',
   path: '/app/manager/settings',
@@ -353,6 +365,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/app/estate-unavailable': typeof AppEstateUnavailableRoute
   '/app/guard': typeof AppGuardRoute
+  '/app/riders': typeof AppRidersRoute
   '/app/service-suspended': typeof AppServiceSuspendedRoute
   '/app/settings': typeof AppSettingsRoute
   '/onboarding/estate': typeof OnboardingEstateRoute
@@ -369,6 +382,7 @@ export interface FileRoutesByFullPath {
   '/app/manager/operations': typeof AppManagerOperationsRoute
   '/app/manager/people': typeof AppManagerPeopleRoute
   '/app/manager/reconciliation': typeof AppManagerReconciliationRoute
+  '/app/manager/riders': typeof AppManagerRidersRoute
   '/app/manager/settings': typeof AppManagerSettingsRoute
   '/app/manager/units': typeof AppManagerUnitsRoute
   '/app/manager/vehicle-stickers': typeof AppManagerVehicleStickersRoute
@@ -410,6 +424,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/app/estate-unavailable': typeof AppEstateUnavailableRoute
   '/app/guard': typeof AppGuardRoute
+  '/app/riders': typeof AppRidersRoute
   '/app/service-suspended': typeof AppServiceSuspendedRoute
   '/app/settings': typeof AppSettingsRoute
   '/onboarding/estate': typeof OnboardingEstateRoute
@@ -426,6 +441,7 @@ export interface FileRoutesByTo {
   '/app/manager/operations': typeof AppManagerOperationsRoute
   '/app/manager/people': typeof AppManagerPeopleRoute
   '/app/manager/reconciliation': typeof AppManagerReconciliationRoute
+  '/app/manager/riders': typeof AppManagerRidersRoute
   '/app/manager/settings': typeof AppManagerSettingsRoute
   '/app/manager/units': typeof AppManagerUnitsRoute
   '/app/manager/vehicle-stickers': typeof AppManagerVehicleStickersRoute
@@ -468,6 +484,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/app/estate-unavailable': typeof AppEstateUnavailableRoute
   '/app/guard': typeof AppGuardRoute
+  '/app/riders': typeof AppRidersRoute
   '/app/service-suspended': typeof AppServiceSuspendedRoute
   '/app/settings': typeof AppSettingsRoute
   '/onboarding/estate': typeof OnboardingEstateRoute
@@ -484,6 +501,7 @@ export interface FileRoutesById {
   '/app/manager/operations': typeof AppManagerOperationsRoute
   '/app/manager/people': typeof AppManagerPeopleRoute
   '/app/manager/reconciliation': typeof AppManagerReconciliationRoute
+  '/app/manager/riders': typeof AppManagerRidersRoute
   '/app/manager/settings': typeof AppManagerSettingsRoute
   '/app/manager/units': typeof AppManagerUnitsRoute
   '/app/manager/vehicle-stickers': typeof AppManagerVehicleStickersRoute
@@ -527,6 +545,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/app/estate-unavailable'
     | '/app/guard'
+    | '/app/riders'
     | '/app/service-suspended'
     | '/app/settings'
     | '/onboarding/estate'
@@ -543,6 +562,7 @@ export interface FileRouteTypes {
     | '/app/manager/operations'
     | '/app/manager/people'
     | '/app/manager/reconciliation'
+    | '/app/manager/riders'
     | '/app/manager/settings'
     | '/app/manager/units'
     | '/app/manager/vehicle-stickers'
@@ -584,6 +604,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/app/estate-unavailable'
     | '/app/guard'
+    | '/app/riders'
     | '/app/service-suspended'
     | '/app/settings'
     | '/onboarding/estate'
@@ -600,6 +621,7 @@ export interface FileRouteTypes {
     | '/app/manager/operations'
     | '/app/manager/people'
     | '/app/manager/reconciliation'
+    | '/app/manager/riders'
     | '/app/manager/settings'
     | '/app/manager/units'
     | '/app/manager/vehicle-stickers'
@@ -641,6 +663,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/app/estate-unavailable'
     | '/app/guard'
+    | '/app/riders'
     | '/app/service-suspended'
     | '/app/settings'
     | '/onboarding/estate'
@@ -657,6 +680,7 @@ export interface FileRouteTypes {
     | '/app/manager/operations'
     | '/app/manager/people'
     | '/app/manager/reconciliation'
+    | '/app/manager/riders'
     | '/app/manager/settings'
     | '/app/manager/units'
     | '/app/manager/vehicle-stickers'
@@ -699,6 +723,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   AppEstateUnavailableRoute: typeof AppEstateUnavailableRoute
   AppGuardRoute: typeof AppGuardRoute
+  AppRidersRoute: typeof AppRidersRoute
   AppServiceSuspendedRoute: typeof AppServiceSuspendedRoute
   AppSettingsRoute: typeof AppSettingsRoute
   OnboardingEstateRoute: typeof OnboardingEstateRoute
@@ -715,6 +740,7 @@ export interface RootRouteChildren {
   AppManagerOperationsRoute: typeof AppManagerOperationsRoute
   AppManagerPeopleRoute: typeof AppManagerPeopleRoute
   AppManagerReconciliationRoute: typeof AppManagerReconciliationRoute
+  AppManagerRidersRoute: typeof AppManagerRidersRoute
   AppManagerSettingsRoute: typeof AppManagerSettingsRoute
   AppManagerUnitsRoute: typeof AppManagerUnitsRoute
   AppManagerVehicleStickersRoute: typeof AppManagerVehicleStickersRoute
@@ -799,6 +825,13 @@ declare module '@tanstack/react-router' {
       path: '/app/guard'
       fullPath: '/app/guard'
       preLoaderRoute: typeof AppGuardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/riders': {
+      id: '/app/riders'
+      path: '/app/riders'
+      fullPath: '/app/riders'
+      preLoaderRoute: typeof AppRidersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/service-suspended': {
@@ -946,6 +979,13 @@ declare module '@tanstack/react-router' {
       path: '/app/manager/reconciliation'
       fullPath: '/app/manager/reconciliation'
       preLoaderRoute: typeof AppManagerReconciliationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app/manager/riders': {
+      id: '/app/manager/riders'
+      path: '/app/manager/riders'
+      fullPath: '/app/manager/riders'
+      preLoaderRoute: typeof AppManagerRidersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/manager/settings': {
@@ -1147,6 +1187,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   AppEstateUnavailableRoute: AppEstateUnavailableRoute,
   AppGuardRoute: AppGuardRoute,
+  AppRidersRoute: AppRidersRoute,
   AppServiceSuspendedRoute: AppServiceSuspendedRoute,
   AppSettingsRoute: AppSettingsRoute,
   OnboardingEstateRoute: OnboardingEstateRoute,
@@ -1163,6 +1204,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppManagerOperationsRoute: AppManagerOperationsRoute,
   AppManagerPeopleRoute: AppManagerPeopleRoute,
   AppManagerReconciliationRoute: AppManagerReconciliationRoute,
+  AppManagerRidersRoute: AppManagerRidersRoute,
   AppManagerSettingsRoute: AppManagerSettingsRoute,
   AppManagerUnitsRoute: AppManagerUnitsRoute,
   AppManagerVehicleStickersRoute: AppManagerVehicleStickersRoute,

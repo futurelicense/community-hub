@@ -272,6 +272,12 @@ export type Estate = {
   center_latitude?: number | null;
   center_longitude?: number | null;
   geofence_radius_m?: number;
+  timezone?: string;
+  riders_enabled?: boolean;
+  rider_call_in_enabled?: boolean;
+  rider_max_trip_minutes?: number;
+  rider_hours_start?: string;
+  rider_hours_end?: string;
   created_at: string;
 };
 
