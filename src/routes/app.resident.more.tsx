@@ -24,6 +24,7 @@ import {
   Users,
   Settings,
   MessageCircle,
+  Bike,
 } from "lucide-react";
 
 export const Route = createFileRoute("/app/resident/more")({
@@ -45,6 +46,14 @@ const SERVICE_LINKS = [
     label: "My orders",
     desc: "Track marketplace deliveries",
     module: "marketplace" as const,
+  },
+  {
+    to: "/app/riders",
+    icon: Bike,
+    label: "Bike riders",
+    desc: "Registered riders for heavy loads",
+    module: null as null,
+    riders: true,
   },
   {
     to: "/app/complaints",
@@ -75,7 +84,11 @@ function ResidentMore() {
   const logout = useLogout();
   const { data: wallet } = useWallet();
   const { data: visitors = [] } = useVisitors();
-  const serviceLinks = SERVICE_LINKS.filter((l) => !l.module || isModuleEnabled(modules, l.module));
+  const serviceLinks = SERVICE_LINKS.filter(
+    (l) =>
+      (!l.module || isModuleEnabled(modules, l.module)) &&
+      (!("riders" in l) || Boolean(estate?.riders_enabled)),
+  );
   const activeVisitors = visitors.filter((v) => v.status !== "exited").length;
 
   return (

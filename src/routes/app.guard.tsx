@@ -1,5 +1,6 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { ActiveAlerts } from "@/components/ActiveAlerts";
+import { RidersInsideCard } from "@/components/RidersInsideCard";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, Card, Badge, Button } from "@/components/AppShell";
 import { timeAgo } from "@/lib/format";
@@ -140,6 +141,8 @@ function GuardHome() {
           </div>
         </Card>
       </div>
+
+      <RidersInsideCard className="mt-6" />
 
       <Card className="mt-6">
         <div className="mb-4 flex items-center justify-between">

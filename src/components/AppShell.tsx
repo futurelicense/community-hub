@@ -24,6 +24,7 @@ import {
   Scale,
   ChevronDown,
   SlidersHorizontal,
+  Bike,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -52,6 +53,7 @@ const navByRole: Record<Role, NavItem[]> = {
   resident: [
     { to: "/app/resident", label: "Overview", icon: LayoutDashboard },
     { to: "/app/visitors", label: "Visitors", icon: Users },
+    { to: "/app/riders", label: "Bike riders", icon: Bike },
     { to: "/app/wallet", label: "Wallet & Levies", icon: Wallet },
     { to: "/app/marketplace", label: "Marketplace", icon: ShoppingBag },
     { to: "/app/orders", label: "Orders", icon: Package },
@@ -88,6 +90,7 @@ const navByRole: Record<Role, NavItem[]> = {
       icon: Car,
       section: "Security",
     },
+    { to: "/app/manager/riders", label: "Bike riders", icon: Bike, section: "Security" },
     { to: "/app/manager/levies", label: "Levies", icon: Wallet, section: "Money" },
     { to: "/app/manager/reconciliation", label: "Reconciliation", icon: Scale, section: "Money" },
     { to: "/app/artisans", label: "Artisan network", icon: Wrench, section: "Services" },
@@ -158,11 +161,12 @@ export function AppShell({
         if (n.to.startsWith("/app/artisans")) return isModuleEnabled(modules, "artisans");
         if (n.to.startsWith("/app/governance")) return isModuleEnabled(modules, "governance");
         if (n.to.startsWith("/app/discussions")) return isModuleEnabled(modules, "discussions");
+        if (n.to === "/app/riders") return Boolean(estate?.riders_enabled);
         return true;
       });
     }
     return base;
-  }, [activePersona, modules]);
+  }, [activePersona, modules, estate?.riders_enabled]);
 
   const handleSignOut = async () => {
     setRoleMenu(false);
