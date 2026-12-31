@@ -394,7 +394,7 @@ export type Database = {
           estate_id: string;
           visitor_id: string | null;
           who: string;
-          entry_type: "visitor" | "delivery" | "artisan" | "resident";
+          entry_type: "visitor" | "delivery" | "artisan" | "resident" | "rider";
           unit_label: string | null;
           direction: "in" | "out";
           code: string | null;
@@ -406,7 +406,7 @@ export type Database = {
           estate_id: string;
           visitor_id?: string | null;
           who: string;
-          entry_type?: "visitor" | "delivery" | "artisan" | "resident";
+          entry_type?: "visitor" | "delivery" | "artisan" | "resident" | "rider";
           unit_label?: string | null;
           direction: "in" | "out";
           code?: string | null;
@@ -418,7 +418,7 @@ export type Database = {
           estate_id?: string;
           visitor_id?: string | null;
           who?: string;
-          entry_type?: "visitor" | "delivery" | "artisan" | "resident";
+          entry_type?: "visitor" | "delivery" | "artisan" | "resident" | "rider";
           unit_label?: string | null;
           direction?: "in" | "out";
           code?: string | null;
@@ -710,7 +710,8 @@ export type Database = {
             | "meeting_reminder_1h"
             | "complaint_routed"
             | "complaint_assigned"
-            | "security_alert";
+            | "security_alert"
+            | "rider_update";
           title: string;
           body: string;
           link: string | null;
@@ -728,7 +729,8 @@ export type Database = {
             | "meeting_reminder_1h"
             | "complaint_routed"
             | "complaint_assigned"
-            | "security_alert";
+            | "security_alert"
+            | "rider_update";
           title: string;
           body: string;
           link?: string | null;
@@ -746,7 +748,8 @@ export type Database = {
             | "meeting_reminder_1h"
             | "complaint_routed"
             | "complaint_assigned"
-            | "security_alert";
+            | "security_alert"
+            | "rider_update";
           title?: string;
           body?: string;
           link?: string | null;
@@ -766,6 +769,90 @@ export type Database = {
             foreignKeyName: "estate_notifications_member_id_fkey";
             columns: ["member_id"];
             referencedRelation: "estate_members";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+        ];
+      };
+      estate_riders: {
+        Row: {
+          id: string;
+          estate_id: string;
+          tag_number: string;
+          full_name: string;
+          phone: string;
+          bike_plate: string;
+          bike_description: string | null;
+          id_number: string | null;
+          guarantor_name: string | null;
+          guarantor_phone: string | null;
+          notes: string | null;
+          photo_path: string | null;
+          sticker_code: string;
+          status: string;
+          status_reason: string | null;
+          expires_on: string;
+          consent_at: string;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          estate_id: string;
+          tag_number: string;
+          full_name: string;
+          phone: string;
+          bike_plate: string;
+          bike_description?: string | null;
+          id_number?: string | null;
+          guarantor_name?: string | null;
+          guarantor_phone?: string | null;
+          notes?: string | null;
+          photo_path?: string | null;
+          sticker_code: string;
+          status?: string;
+          status_reason?: string | null;
+          expires_on?: string;
+          consent_at?: string;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          estate_id?: string;
+          tag_number?: string;
+          full_name?: string;
+          phone?: string;
+          bike_plate?: string;
+          bike_description?: string | null;
+          id_number?: string | null;
+          guarantor_name?: string | null;
+          guarantor_phone?: string | null;
+          notes?: string | null;
+          photo_path?: string | null;
+          sticker_code?: string;
+          status?: string;
+          status_reason?: string | null;
+          expires_on?: string;
+          consent_at?: string;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "estate_riders_created_by_fkey";
+            columns: ["created_by"];
+            referencedRelation: "estate_members";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+          {
+            foreignKeyName: "estate_riders_estate_id_fkey";
+            columns: ["estate_id"];
+            referencedRelation: "estates";
             referencedColumns: ["id"];
             isOneToOne: false;
           },
@@ -822,6 +909,13 @@ export type Database = {
           geofence_radius_m: number;
           vehicle_stickers_enabled: boolean;
           vehicle_sticker_resident_quota: number;
+          timezone: string;
+          riders_enabled: boolean;
+          rider_call_in_enabled: boolean;
+          rider_max_trip_minutes: number;
+          rider_hours_start: string;
+          rider_hours_end: string;
+          delivery_max_minutes: number;
         };
         Insert: {
           id?: string;
@@ -841,6 +935,13 @@ export type Database = {
           geofence_radius_m?: number;
           vehicle_stickers_enabled?: boolean;
           vehicle_sticker_resident_quota?: number;
+          timezone?: string;
+          riders_enabled?: boolean;
+          rider_call_in_enabled?: boolean;
+          rider_max_trip_minutes?: number;
+          rider_hours_start?: string;
+          rider_hours_end?: string;
+          delivery_max_minutes?: number;
         };
         Update: {
           id?: string;
@@ -860,8 +961,108 @@ export type Database = {
           geofence_radius_m?: number;
           vehicle_stickers_enabled?: boolean;
           vehicle_sticker_resident_quota?: number;
+          timezone?: string;
+          riders_enabled?: boolean;
+          rider_call_in_enabled?: boolean;
+          rider_max_trip_minutes?: number;
+          rider_hours_start?: string;
+          rider_hours_end?: string;
+          delivery_max_minutes?: number;
         };
         Relationships: [];
+      };
+      gate_deliveries: {
+        Row: {
+          id: string;
+          estate_id: string;
+          member_id: string | null;
+          unit_label: string;
+          rider_id: string | null;
+          rider_name: string;
+          rider_phone: string;
+          plate: string | null;
+          company: string | null;
+          status: string;
+          entered_at: string;
+          due_at: string;
+          exited_at: string | null;
+          entry_by: string | null;
+          exit_by: string | null;
+          overdue_alerted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          estate_id: string;
+          member_id?: string | null;
+          unit_label: string;
+          rider_id?: string | null;
+          rider_name: string;
+          rider_phone: string;
+          plate?: string | null;
+          company?: string | null;
+          status?: string;
+          entered_at?: string;
+          due_at: string;
+          exited_at?: string | null;
+          entry_by?: string | null;
+          exit_by?: string | null;
+          overdue_alerted_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          estate_id?: string;
+          member_id?: string | null;
+          unit_label?: string;
+          rider_id?: string | null;
+          rider_name?: string;
+          rider_phone?: string;
+          plate?: string | null;
+          company?: string | null;
+          status?: string;
+          entered_at?: string;
+          due_at?: string;
+          exited_at?: string | null;
+          entry_by?: string | null;
+          exit_by?: string | null;
+          overdue_alerted_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "gate_deliveries_entry_by_fkey";
+            columns: ["entry_by"];
+            referencedRelation: "estate_members";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+          {
+            foreignKeyName: "gate_deliveries_estate_id_fkey";
+            columns: ["estate_id"];
+            referencedRelation: "estates";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+          {
+            foreignKeyName: "gate_deliveries_exit_by_fkey";
+            columns: ["exit_by"];
+            referencedRelation: "estate_members";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+          {
+            foreignKeyName: "gate_deliveries_member_id_fkey";
+            columns: ["member_id"];
+            referencedRelation: "estate_members";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+          {
+            foreignKeyName: "gate_deliveries_rider_id_fkey";
+            columns: ["rider_id"];
+            referencedRelation: "estate_riders";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+        ];
       };
       governance_assignments: {
         Row: {
@@ -1579,6 +1780,165 @@ export type Database = {
           },
         ];
       };
+      rider_requests: {
+        Row: {
+          id: string;
+          estate_id: string;
+          member_id: string;
+          rider_id: string | null;
+          source: string;
+          status: string;
+          asked_by: string | null;
+          created_at: string;
+          expires_at: string;
+          decided_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          estate_id: string;
+          member_id: string;
+          rider_id?: string | null;
+          source: string;
+          status: string;
+          asked_by?: string | null;
+          created_at?: string;
+          expires_at: string;
+          decided_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          estate_id?: string;
+          member_id?: string;
+          rider_id?: string | null;
+          source?: string;
+          status?: string;
+          asked_by?: string | null;
+          created_at?: string;
+          expires_at?: string;
+          decided_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "rider_requests_asked_by_fkey";
+            columns: ["asked_by"];
+            referencedRelation: "estate_members";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+          {
+            foreignKeyName: "rider_requests_estate_id_fkey";
+            columns: ["estate_id"];
+            referencedRelation: "estates";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+          {
+            foreignKeyName: "rider_requests_member_id_fkey";
+            columns: ["member_id"];
+            referencedRelation: "estate_members";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+          {
+            foreignKeyName: "rider_requests_rider_id_fkey";
+            columns: ["rider_id"];
+            referencedRelation: "estate_riders";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+        ];
+      };
+      rider_trips: {
+        Row: {
+          id: string;
+          estate_id: string;
+          rider_id: string;
+          member_id: string | null;
+          request_id: string | null;
+          mode: string;
+          status: string;
+          entered_at: string;
+          due_at: string;
+          exited_at: string | null;
+          entry_by: string | null;
+          exit_by: string | null;
+          overdue_alerted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          estate_id: string;
+          rider_id: string;
+          member_id?: string | null;
+          request_id?: string | null;
+          mode: string;
+          status?: string;
+          entered_at?: string;
+          due_at: string;
+          exited_at?: string | null;
+          entry_by?: string | null;
+          exit_by?: string | null;
+          overdue_alerted_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          estate_id?: string;
+          rider_id?: string;
+          member_id?: string | null;
+          request_id?: string | null;
+          mode?: string;
+          status?: string;
+          entered_at?: string;
+          due_at?: string;
+          exited_at?: string | null;
+          entry_by?: string | null;
+          exit_by?: string | null;
+          overdue_alerted_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "rider_trips_entry_by_fkey";
+            columns: ["entry_by"];
+            referencedRelation: "estate_members";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+          {
+            foreignKeyName: "rider_trips_estate_id_fkey";
+            columns: ["estate_id"];
+            referencedRelation: "estates";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+          {
+            foreignKeyName: "rider_trips_exit_by_fkey";
+            columns: ["exit_by"];
+            referencedRelation: "estate_members";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+          {
+            foreignKeyName: "rider_trips_member_id_fkey";
+            columns: ["member_id"];
+            referencedRelation: "estate_members";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+          {
+            foreignKeyName: "rider_trips_request_id_fkey";
+            columns: ["request_id"];
+            referencedRelation: "rider_requests";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+          {
+            foreignKeyName: "rider_trips_rider_id_fkey";
+            columns: ["rider_id"];
+            referencedRelation: "estate_riders";
+            referencedColumns: ["id"];
+            isOneToOne: false;
+          },
+        ];
+      };
       security_incidents: {
         Row: {
           id: string;
@@ -2035,6 +2395,7 @@ export type Database = {
         Args: Record<string, never>;
         Returns: "resident" | "guard" | "manager";
       };
+      deliveries_inside: { Args: Record<string, never>; Returns: Json };
       ensure_discussion_channels: { Args: Record<string, never>; Returns: undefined };
       ensure_discussion_channels_for_estate: {
         Args: { p_estate_id: string | null };
@@ -2063,10 +2424,33 @@ export type Database = {
         };
         Returns: undefined;
       };
+      flag_overdue_deliveries: { Args: Record<string, never>; Returns: number };
+      flag_overdue_rider_trips: { Args: Record<string, never>; Returns: number };
+      gate_rider_request_status: { Args: { p_request_id: string | null }; Returns: Json };
       get_estate_branding: { Args: { p_estate_id: string | null }; Returns: Json };
       get_my_household: { Args: Record<string, never>; Returns: Json };
       get_my_profile: { Args: Record<string, never>; Returns: Json };
       governance_enabled: { Args: Record<string, never>; Returns: boolean };
+      guard_ask_resident_for_rider: {
+        Args: { p_rider_id: string | null; p_member_id: string | null };
+        Returns: Json;
+      };
+      guard_log_delivery: {
+        Args: {
+          p_unit_label: string | null;
+          p_rider_name: string | null;
+          p_rider_phone: string | null;
+          p_plate: string | null;
+          p_company: string | null;
+          p_rider_code: string | null;
+        };
+        Returns: Json;
+      };
+      guard_log_delivery_exit: { Args: { p_delivery_id: string | null }; Returns: Json };
+      guard_start_escorted_rider_trip: {
+        Args: { p_rider_id: string | null; p_member_id: string | null };
+        Returns: Json;
+      };
       haversine_m: {
         Args: {
           lat1: number | null;
@@ -2091,16 +2475,18 @@ export type Database = {
         Returns: string;
       };
       list_estate_members_for_governance: { Args: Record<string, never>; Returns: Json };
+      list_estate_riders: { Args: Record<string, never>; Returns: Json };
       list_my_notifications: { Args: { p_limit?: number | null }; Returns: Json };
       log_gate_entry: {
         Args: {
           p_who: string | null;
           p_unit_label: string | null;
-          p_entry_type?: "visitor" | "delivery" | "artisan" | "resident" | null;
+          p_entry_type?: "visitor" | "delivery" | "artisan" | "resident" | "rider" | null;
           p_direction?: "in" | "out" | null;
         };
         Returns: string;
       };
+      lookup_rider_code: { Args: { p_code: string | null }; Returns: Json };
       manager_add_member: {
         Args: {
           p_email: string | null;
@@ -2127,8 +2513,34 @@ export type Database = {
         Returns: Json;
       };
       manager_list_people: { Args: Record<string, never>; Returns: Json };
+      manager_list_riders: { Args: Record<string, never>; Returns: Json };
       manager_list_units: { Args: Record<string, never>; Returns: Json };
+      manager_reissue_rider_sticker: { Args: { p_id: string | null }; Returns: string };
       manager_revoke_vehicle_sticker: { Args: { p_sticker_id: string | null }; Returns: undefined };
+      manager_save_rider: {
+        Args: {
+          p_id: string | null;
+          p_full_name: string | null;
+          p_phone: string | null;
+          p_bike_plate: string | null;
+          p_bike_description: string | null;
+          p_id_number: string | null;
+          p_guarantor_name: string | null;
+          p_guarantor_phone: string | null;
+          p_notes: string | null;
+          p_expires_on: string | null;
+          p_consent: boolean | null;
+        };
+        Returns: Json;
+      };
+      manager_set_rider_photo: {
+        Args: { p_id: string | null; p_photo_path: string | null };
+        Returns: undefined;
+      };
+      manager_set_rider_status: {
+        Args: { p_id: string | null; p_status: string | null; p_reason: string | null };
+        Returns: undefined;
+      };
       manager_unsuspend_resident: { Args: { p_member_id: string | null }; Returns: undefined };
       manager_update_estate: {
         Args: {
@@ -2153,8 +2565,19 @@ export type Database = {
         };
         Returns: Json;
       };
+      manager_update_rider_settings: {
+        Args: {
+          p_enabled: boolean | null;
+          p_call_in_enabled: boolean | null;
+          p_max_trip_minutes: number | null;
+          p_hours_start: string | null;
+          p_hours_end: string | null;
+        };
+        Returns: undefined;
+      };
       mark_notifications_read: { Args: { p_ids?: string[] | null }; Returns: number };
       member_service_ok: { Args: Record<string, never>; Returns: boolean };
+      my_rider_activity: { Args: Record<string, never>; Returns: Json };
       normalize_unit_label: { Args: { p_label: string | null }; Returns: string };
       notify_estate_member: {
         Args: {
@@ -2167,6 +2590,7 @@ export type Database = {
             | "complaint_routed"
             | "complaint_assigned"
             | "security_alert"
+            | "rider_update"
             | null;
           p_title: string | null;
           p_body: string | null;
@@ -2419,6 +2843,12 @@ export type Database = {
         };
         Returns: string;
       };
+      resident_cancel_rider_request: { Args: { p_request_id: string | null }; Returns: undefined };
+      resident_request_rider: { Args: { p_rider_id: string | null }; Returns: Json };
+      resident_respond_rider_request: {
+        Args: { p_request_id: string | null; p_approve: boolean | null };
+        Returns: Json;
+      };
       resolve_complaint_route: {
         Args: {
           p_estate_id: string | null;
@@ -2440,6 +2870,7 @@ export type Database = {
         Args: { p_member_id: string | null; p_levy_id: string | null };
         Returns: undefined;
       };
+      rider_trips_inside: { Args: Record<string, never>; Returns: Json };
       seed_default_governance_roles: { Args: Record<string, never>; Returns: number };
       unread_notification_count: { Args: Record<string, never>; Returns: number };
       unregister_push_token: { Args: { p_token: string | null }; Returns: undefined };
@@ -2457,6 +2888,7 @@ export type Database = {
         Returns: boolean;
       };
       vehicle_sticker_summary: { Args: Record<string, never>; Returns: Json };
+      verify_gate_code: { Args: { p_code: string | null }; Returns: Json };
       verify_visitor_code: { Args: { p_code: string | null }; Returns: Json };
       wallet_pay_levy: { Args: { p_levy_id: string | null }; Returns: Json };
       wallet_send: {
@@ -2476,7 +2908,7 @@ export type Database = {
       discussion_channel_kind: "announcements" | "general" | "topic";
       discussion_post_policy: "managers_only" | "all_members";
       entry_direction: "in" | "out";
-      entry_type: "visitor" | "delivery" | "artisan" | "resident";
+      entry_type: "visitor" | "delivery" | "artisan" | "resident" | "rider";
       estate_status: "active" | "suspended" | "archived" | "pending";
       governance_scope: "estate" | "block" | "finance" | "security" | "maintenance";
       incident_status: "open" | "acknowledged" | "resolved";
@@ -2491,7 +2923,8 @@ export type Database = {
         | "meeting_reminder_1h"
         | "complaint_routed"
         | "complaint_assigned"
-        | "security_alert";
+        | "security_alert"
+        | "rider_update";
       support_ticket_priority: "low" | "normal" | "high";
       support_ticket_status: "open" | "in_progress" | "resolved";
       transcript_status: "none" | "processing" | "draft" | "published";

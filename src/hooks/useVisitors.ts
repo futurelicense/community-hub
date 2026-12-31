@@ -1,3 +1,4 @@
+import type { Rider } from "@/hooks/useRiders";
 import { uniqueChannelName } from "@/lib/realtime";
 import { useEffect } from "react";
 import { useMutation, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
@@ -107,18 +108,23 @@ export function useVerifyVisitor() {
 
   return useMutation({
     mutationFn: async (code: string) => {
-      const { data, error } = await supabase.rpc("verify_visitor_code", { p_code: code });
+      // verify_gate_code reads rider stickers itself and passes every other code
+      // to verify_visitor_code.
+      const { data, error } = await supabase.rpc("verify_gate_code", { p_code: code });
       if (error) throw error;
       return data as {
         status: string;
         message: string;
         visitor?: { name: string; host_unit?: string };
+        rider?: Rider;
+        call_in_enabled?: boolean;
       };
     },
     onSuccess: () => {
       if (membership) {
         qc.invalidateQueries({ queryKey: queryKeys.visitors(membership.estate_id) });
         qc.invalidateQueries({ queryKey: queryKeys.entries(membership.estate_id) });
+        qc.invalidateQueries({ queryKey: ["riders"] });
       }
     },
   });
